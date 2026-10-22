@@ -10,6 +10,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.SqlServer" Version="13.6.3" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\GuessAWord.ApiService\GuessAWord.ApiService.csproj" />
     <ProjectReference Include="..\GuessAWord.Web\GuessAWord.Web.csproj" />
   </ItemGroup>
