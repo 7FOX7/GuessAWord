@@ -37,3 +37,46 @@ answer: absolutely not. other users can only see WHO and WHEN guessed the word
 ----
 
 
+October 22, 2026:
+
+Making some changes to the data model based on this new logic: 
+- Checking how many attempts a user have 
+- Not letting a user enter the same words several times (that is, attempt is not used for the same words)
+
+
+- Users (id, email, username)
+- Guessed Words (id, word, date, user id) 
+- Balances (id, balance (virtual money), user id)
+- Balance Audit (id, operation type, balance before operation, balance after operation, operation date, user id)
+- Attempts (id, user id)
+- Tried Words (id, word, user id)
+
+
+NOTES:
+- user id in 'Guessed Words' is used to refer to the user who guessed the word. The idea is that a daily word which is randomly chosen is a word where user id is NULL (that is, no one guessed this word before)
+- date in 'Guessed Words' is used to show - when a word was guessed
+- 'Balances' stores a current balance of each user
+- 'Attempts' has user id. Every day this table will be emptied. If there are X records for the same user that means a user has used all attempts and they should not be allowed to guess a word until all records are deleted. 
+- 'Tried Words' stores all words a user has tried (incorrect words). Before adding a record to 'Attempts' table we'll be checking if there's a word in 'Tried Words', and, if there's the attempt is not used. Sample code: 
+
+
+```
+if (TriedWords.Contains(inputWord)) 
+{
+    ShowError("You have already tried this word")
+    return
+}
+
+Attempts.Add(userId)
+
+if (GuessedWord != inputWord) 
+{
+    TriedWords.Add(inputWord)
+}
+else 
+{
+    ShowMessage("You guessed the word")
+}
+```
+
+----
