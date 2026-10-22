@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="GuessAWord.ApiService/GuessAWord.ApiService.csproj" />
+  <Project Path="GuessAWord.AppHost/GuessAWord.AppHost.csproj" />
+  <Project Path="GuessAWord.ServiceDefaults/GuessAWord.ServiceDefaults.csproj" />
+  <Project Path="GuessAWord.Web/GuessAWord.Web.csproj" />
+</Solution>

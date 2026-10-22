@@ -1,0 +1,17 @@
+<Project Sdk="Aspire.AppHost.Sdk/13.6.2">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AspireUseCliBundle>true</AspireUseCliBundle>
+    <UserSecretsId>1a4f5497-e9f4-4d65-96b0-138a67216647</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GuessAWord.ApiService\GuessAWord.ApiService.csproj" />
+    <ProjectReference Include="..\GuessAWord.Web\GuessAWord.Web.csproj" />
+  </ItemGroup>
+
+</Project>

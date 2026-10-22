@@ -1,0 +1,5 @@
+{
+  "appHost": {
+    "path": "GuessAWord.AppHost/GuessAWord.AppHost.csproj"
+  }
+}
