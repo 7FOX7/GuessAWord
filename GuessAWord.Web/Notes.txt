@@ -1,0 +1,39 @@
+﻿October 21, 2026: 
+
+
+Tables:  
+
+- Users (id, email, username)
+- Words (id, word, date, user id) 
+- Balances (id, balance (virtual money), user id)
+- History Operations (id, operation type, balance before operation, balance after operation, operation date, user id)
+
+
+NOTES: 
+- user id in 'Words' is used to refer to the user who guessed the word. The idea is that a daily word which is randomly chosen is a word where user id is NULL (that is, no one guessed this word before)
+- date in 'Words' is used to show - when a word was guessed
+- 'Balances' stores a current balance of each user
+
+
+Things to unwrap: 
+- Consider how we can restrict a user to only 8 attempts per word
+
+- What happens if no one guessed the word? 
+answer: if no one guessed the word, after 24 hours all users will be able to see the right word in the main menu with no user mentioned (because no one guessed the word)
+
+- Can attempts be 'renewed' 
+answer: NO, they can't
+
+- Do we want to keep a history of words a user attempted that weren't correct? Should a user see attempted words? 
+answer: yes, we definetely want to have a history of words a user attempted. inside a web app, the user must also see words they've already attempted. 
+
+- What happens if a word a user enters is the word they've already entered? 
+answer: the system must prevent a user from entering the same word 
+
+- Can other users see how much a user got paid for the guessed word? 
+answer: absolutely not. other users can only see WHO and WHEN guessed the word
+
+
+----
+
+
