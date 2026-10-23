@@ -80,3 +80,28 @@ else
 ```
 
 ----
+
+October 23, 2026:
+
+AppHost: describes resources, starts local services, supplies configuration and connection information, and coordinates readiness
+
+breakdown: 
+- Describes resources. 
+Where can be seen: those .AddProject<> , .AddSqlServer<> ? Well, this is how you describe resources
+
+- Starts local services. 
+Where can be seen: In the end, after adding all resources to the application model where you call .Run() method on the builder.Build()
+
+- Supplies configuration and connection information. 
+Where can be seen: Basically, all resources you add to the application model can be configured. Supplying a connection information is more relevant to resources that are your databases and how you inject their connection data in your projects. So, for example: 
+
+```
+var db = builder.AddDbService();     // add a db resource
+builder.AddProject<>()
+    .WithReference(db)        // inject a connection string to the database (as an env) in your web app
+```
+
+- Coordinates readiness. 
+Where can be seen: some resources are dependent on other resources (like, the web application resource might be dependent on the database resource). We can configure the web app to start AFTER the database resource is ready (started)
+
+----
