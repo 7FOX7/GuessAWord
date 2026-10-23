@@ -17,6 +17,5 @@ builder.AddProject<Projects.GuessAWord_Web>($"{PROJECT_NAME}-WEB")
     // Injects the connection string and other db credentials as environment variables in the source (the source in this case is GuessAWord_Web). You can view the environment variables in the dashboard
     .WithReference(db)
     .WaitFor(db);
-    
 
 builder.Build().Run();

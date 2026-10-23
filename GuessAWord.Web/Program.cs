@@ -1,5 +1,9 @@
 using GuessAWord.Web;
 using GuessAWord.Web.Components;
+using GuessAWord.Web.Data.Contexts;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -7,8 +11,14 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 
 // Add an SQL connection service (will be used as a source to connection string)
-// 
-builder.AddSqlServerClient(connectionName: "GuessAWord"); 
+builder.AddSqlServerClient(connectionName: "GuessAWord");
+
+// This will create an instance of ApplicationDbContext; 
+builder.Services.AddDbContext<ApplicationDbContext>((serviceProvider, options) =>
+{
+    var connection = serviceProvider.GetRequiredService<SqlConnection>();
+    options.UseSqlServer(connection.ConnectionString);
+});
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -16,12 +26,16 @@ builder.Services.AddRazorComponents()
 
 builder.Services.AddOutputCache();
 
-builder.Services.AddHttpClient<WeatherApiClient>(client =>
-    {
-        // This URL uses "https+http://" to indicate HTTPS is preferred over HTTP.
-        // Learn more about service discovery scheme resolution at https://aka.ms/dotnet/sdschemes.
-        client.BaseAddress = new("https+http://apiservice");
-    });
+builder.Services.Configure<IdentityOptions>(options =>
+{
+    // password configuration
+    options.Password.RequireDigit = true;
+    options.Password.RequireNonAlphanumeric = true;
+    options.Password.RequiredLength = 8;
+
+    // user configuration
+    options.User.RequireUniqueEmail = true;
+}); 
 
 var app = builder.Build();
 
@@ -33,6 +47,8 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseAuthentication(); 
 
 app.UseAntiforgery();
 
