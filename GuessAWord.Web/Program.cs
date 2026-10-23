@@ -6,6 +6,8 @@ var builder = WebApplication.CreateBuilder(args);
 // Add service defaults & Aspire client integrations.
 builder.AddServiceDefaults();
 
+// Add an SQL connection service (will be used as a source to connection string)
+// 
 builder.AddSqlServerClient(connectionName: "GuessAWord"); 
 
 // Add services to the container.
