@@ -1,23 +1,22 @@
 var builder = DistributedApplication.CreateBuilder(args);
+const string PROJECT_NAME = "GuessAWord"; 
 
 // Add an sql server resource to the app model (builder). This will create a new instance of sql server
-// NOTE: The sql server user and password is already handled for you
-var sql = builder.AddSqlServer("sql")
-    .WithLifetime(ContainerLifetime.Persistent);
+// NOTE: The sql server user and password are already handled for you
+var sql = builder.AddSqlServer($"{PROJECT_NAME}-SQL")
+    .WithLifetime(ContainerLifetime.Persistent)      // switch to Persistent in production to keep all the databases. we're doing this in development to get rid of all junk databases
+    .WithDataVolume($"{PROJECT_NAME}-VOLUME"); 
 
 // Add a database resource to the app model (builder). This will create a database if it doesn't already exist
-var db = sql.AddDatabase("db"); 
+// NOTE: a container for the database won't be created because: a: it doens't make sense to create a container for the database, and b: because its a child of an sql server (which is a container)
+var db = sql.AddDatabase($"{PROJECT_NAME}"); 
 
-var apiService = builder.AddProject<Projects.GuessAWord_ApiService>("apiservice")
-    .WithHttpHealthCheck("/health");
-
-builder.AddProject<Projects.GuessAWord_Web>("webfrontend")
+builder.AddProject<Projects.GuessAWord_Web>($"{PROJECT_NAME}-WEB")
     .WithExternalHttpEndpoints()
     .WithHttpHealthCheck("/health")
-    .WithReference(apiService)
-    .WaitFor(apiService)
     // Injects the connection string and other db credentials as environment variables in the source (the source in this case is GuessAWord_Web). You can view the environment variables in the dashboard
     .WithReference(db)
-    .WaitFor(db); 
+    .WaitFor(db);
+    
 
 builder.Build().Run();

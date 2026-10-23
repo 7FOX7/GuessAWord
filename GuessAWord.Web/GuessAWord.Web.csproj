@@ -10,4 +10,8 @@
     <ProjectReference Include="..\GuessAWord.ServiceDefaults\GuessAWord.ServiceDefaults.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Aspire.Microsoft.Data.SqlClient" Version="13.6.3" />
+  </ItemGroup>
+
 </Project>
