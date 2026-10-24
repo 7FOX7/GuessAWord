@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="GuessAWord.AppHost/GuessAWord.AppHost.csproj" />
+  <Project Path="GuessAWord.Data/GuessAWord.Data.csproj" Id="9eba0d81-a743-476b-882e-5f789fc85a0f" />
   <Project Path="GuessAWord.ServiceDefaults/GuessAWord.ServiceDefaults.csproj" />
   <Project Path="GuessAWord.Web/GuessAWord.Web.csproj" />
 </Solution>
