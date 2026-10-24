@@ -1,9 +1,9 @@
 using GuessAWord.Web;
 using GuessAWord.Web.Components;
-using GuessAWord.Web.Data.Contexts;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using GuessAWord.Data.Contexts; 
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,12 +13,13 @@ builder.AddServiceDefaults();
 // Add an SQL connection service (will be used as a source to connection string)
 builder.AddSqlServerClient(connectionName: "GuessAWord");
 
-// This will create an instance of ApplicationDbContext; 
-builder.Services.AddDbContext<ApplicationDbContext>((serviceProvider, options) =>
+// Register a DbContext factory 
+// NOTE: we're registering a DbContext factory instead of a DbContext because the DbContext is registered as a scoped service and Blazor Server components are registered as singleton services. The DbContext factory allows us to create a new instance of the DbContext when needed, which is required for singleton services like Blazor Server components.
+builder.Services.AddDbContextFactory<ApplicationDbContext>((serviceProvider, options) =>
 {
-    var connection = serviceProvider.GetRequiredService<SqlConnection>();
-    options.UseSqlServer(connection.ConnectionString);
-});
+    string conString = serviceProvider.GetRequiredService<SqlConnection>().ConnectionString;
+    options.UseSqlServer(conString);
+}); 
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -48,7 +49,9 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.UseAuthentication(); 
+//app.UseRouting(); 
+
+//app.UseAuthentication(); 
 
 app.UseAntiforgery();
 

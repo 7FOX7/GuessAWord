@@ -1,5 +1,5 @@
 var builder = DistributedApplication.CreateBuilder(args);
-const string PROJECT_NAME = "GuessAWord"; 
+const string PROJECT_NAME = "GuessAWord";
 
 // Add an sql server resource to the app model (builder). This will create a new instance of sql server
 // NOTE: The sql server user and password are already handled for you
@@ -9,13 +9,18 @@ var sql = builder.AddSqlServer($"{PROJECT_NAME}-SQL")
 
 // Add a database resource to the app model (builder). This will create a database if it doesn't already exist
 // NOTE: a container for the database won't be created because: a: it doens't make sense to create a container for the database, and b: because its a child of an sql server (which is a container)
-var db = sql.AddDatabase($"{PROJECT_NAME}"); 
+var db = sql.AddDatabase($"{PROJECT_NAME}");
+
+var migrations = builder.AddProject<Projects.GuessAWord_MigrationService>($"{PROJECT_NAME}-MIGRATIONS")
+        // Injects the connection string and other db credentials as environment variables in the source (the source in this case is GuessAWord_MigrationService). You can view the environment variables in the dashboard
+        .WithReference(db)
+        .WaitFor(db);
 
 builder.AddProject<Projects.GuessAWord_Web>($"{PROJECT_NAME}-WEB")
     .WithExternalHttpEndpoints()
     .WithHttpHealthCheck("/health")
     // Injects the connection string and other db credentials as environment variables in the source (the source in this case is GuessAWord_Web). You can view the environment variables in the dashboard
     .WithReference(db)
-    .WaitFor(db);
+    .WaitForCompletion(migrations); 
 
 builder.Build().Run();
