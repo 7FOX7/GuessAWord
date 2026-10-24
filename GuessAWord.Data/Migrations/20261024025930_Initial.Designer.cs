@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace GuessAWord.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261023235923_Initial")]
+    [Migration("20261024025930_Initial")]
     partial class Initial
     {
         /// <inheritdoc />

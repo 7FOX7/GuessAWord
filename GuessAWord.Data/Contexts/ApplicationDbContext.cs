@@ -7,11 +7,10 @@ using System.Text;
 
 namespace GuessAWord.Data.Contexts
 {
-    internal class ApplicationDbContext : IdentityDbContext<ApplicationUser>
+    public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
-        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
         {
-            optionsBuilder.UseSqlServer(); 
         }
 
         protected override void OnModelCreating(ModelBuilder builder)
