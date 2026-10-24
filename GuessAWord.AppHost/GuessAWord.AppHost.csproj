@@ -11,13 +11,12 @@
 
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.SqlServer" Version="13.6.3" />
-	<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.13">
-		<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-		<PrivateAssets>all</PrivateAssets>
-	</PackageReference>
+	<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.13" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\GuessAWord.Data\GuessAWord.Data.csproj" />
+    <ProjectReference Include="..\GuessAWord.MigrationService\GuessAWord.MigrationService.csproj" />
     <ProjectReference Include="..\GuessAWord.Web\GuessAWord.Web.csproj" />
 	<PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
   </ItemGroup>
