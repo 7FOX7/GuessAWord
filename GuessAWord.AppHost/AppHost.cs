@@ -21,6 +21,10 @@ builder.AddProject<Projects.GuessAWord_Web>($"{PROJECT_NAME}-WEB")
     .WithHttpHealthCheck("/health")
     // Injects the connection string and other db credentials as environment variables in the source (the source in this case is GuessAWord_Web). You can view the environment variables in the dashboard
     .WithReference(db)
+    .WaitForCompletion(migrations);
+
+builder.AddProject<Projects.BlazorApp1>("Blazor")
+    .WithReference(db)
     .WaitForCompletion(migrations); 
 
 builder.Build().Run();

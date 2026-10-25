@@ -17,6 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\GuessAWord.Data\GuessAWord.Data.csproj" />
     <ProjectReference Include="..\GuessAWord.MigrationService\GuessAWord.MigrationService.csproj" />
+	  <ProjectReference Include="..\BlazorApp1\BlazorApp1.csproj" />
     <ProjectReference Include="..\GuessAWord.Web\GuessAWord.Web.csproj" />
 	<PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
   </ItemGroup>
