@@ -36,6 +36,9 @@ builder.Services.Configure<IdentityOptions>(options =>
     options.Password.RequireNonAlphanumeric = true;
     options.Password.RequiredLength = 8;
 
+    // set the lockout explicitly
+    options.Lockout.MaxFailedAccessAttempts = 5; 
+
     // user configuration
     options.User.RequireUniqueEmail = true;
 }); 
