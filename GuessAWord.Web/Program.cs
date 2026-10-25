@@ -13,16 +13,16 @@ var builder = WebApplication.CreateBuilder(args);
 // Add service defaults & Aspire client integrations.
 builder.AddServiceDefaults();
 
-// Add an SQL connection service (will be used as a source to connection string)
-builder.AddSqlServerClient(connectionName: "GuessAWord");
+// Add the SQL connection string from the Aspire-managed connection.
+var connectionString = builder.Configuration.GetConnectionString("GuessAWord")
+    ?? throw new InvalidOperationException("Connection string 'GuessAWord' was not found.");
 
-// Register a DbContext factory 
+// Register a DbContext factory.
 // NOTE: we're registering a DbContext factory instead of a DbContext because the DbContext is registered as a scoped service and Blazor Server components are registered as singleton services. The DbContext factory allows us to create a new instance of the DbContext when needed, which is required for singleton services like Blazor Server components.
-builder.Services.AddDbContextFactory<ApplicationDbContext>((serviceProvider, options) =>
+builder.Services.AddDbContextFactory<ApplicationDbContext>(options =>
 {
-    string conString = serviceProvider.GetRequiredService<SqlConnection>().ConnectionString;
-    options.UseSqlServer(conString);
-}); 
+    options.UseSqlServer(connectionString);
+});
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
