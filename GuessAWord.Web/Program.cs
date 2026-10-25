@@ -1,7 +1,6 @@
 using GuessAWord.Web;
 using GuessAWord.Web.Components;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using GuessAWord.Data.Contexts; 
 using GuessAWord.Web.Components.Account;
