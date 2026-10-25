@@ -105,3 +105,10 @@ builder.AddProject<>()
 Where can be seen: some resources are dependent on other resources (like, the web application resource might be dependent on the database resource). We can configure the web app to start AFTER the database resource is ready (started)
 
 ----
+
+October 24, 2026:
+
+- AddDbContextFactory<DbContext> registers DbContext as a scoped service for you, so, you don't need to register it separately
+- It's not recommended to do any cookies operation directly in the browser; instead, do those operations while handling http request / response
+
+----
