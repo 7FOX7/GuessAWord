@@ -15,6 +15,8 @@ builder.Services.AddRazorComponents()
 
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddScoped<IdentityRedirectManager>();
+
+// IdentityRevalidatingAuthenticationStateProvider inherits from a class which inherits from AuthenticationStateProvider. So, "IdentityRevalidatingAuthenticationStateProvider" is an enhanced, 'Identity'-specific version of "AuthenticationStateProvider"
 builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuthenticationStateProvider>();
 
 builder.Services.AddAuthentication(options =>
@@ -22,6 +24,9 @@ builder.Services.AddAuthentication(options =>
         options.DefaultScheme = IdentityConstants.ApplicationScheme;
         options.DefaultSignInScheme = IdentityConstants.ExternalScheme;
     })
+    // question: if I comment out the following line, will I be able to perform operations with cookies? For example, in IdentityRedirectManager, will I be able to use CookieBuilder to create a cookie? Or, it has nothing to do with that? 
+
+    // answer: If you comment out the line `AddIdentityCookies()`, you will not be able to perform operations with cookies related to Identity. The `AddIdentityCookies()` method configures the cookie authentication for Identity, which is necessary for managing user sessions, sign-ins, and other cookie-based operations. Without it, the application won't have the necessary cookie authentication setup, and any attempts to create or manage cookies for Identity will likely fail.
     .AddIdentityCookies();
 
 // Add the SQL connection string from the Aspire-managed connection.

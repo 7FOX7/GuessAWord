@@ -47,6 +47,10 @@ builder.Services.AddCascadingAuthenticationState();
 
 builder.Services.AddScoped<IdentityRedirectManager>();
 
+// IdentityRevalidatingAuthenticationStateProvider inherits from a class which inherits from AuthenticationStateProvider. So, "IdentityRevalidatingAuthenticationStateProvider" is an enhanced, 'Identity'-specific version of "AuthenticationStateProvider"
+
+// question: what's an authentication state? 
+// answer: An authentication state represents the current status of a user's authentication in an application. It indicates whether the user is authenticated (logged in) or not, and it may also include information about the user's identity, roles, and claims. In web applications, the authentication state is often used to control access to resources, display user-specific content, and manage user sessions.
 builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuthenticationStateProvider>();
 
 builder.Services.AddAuthentication(options =>
@@ -54,8 +58,15 @@ builder.Services.AddAuthentication(options =>
         options.DefaultScheme = IdentityConstants.ApplicationScheme;
         options.DefaultSignInScheme = IdentityConstants.ExternalScheme;
     })
+    // question: if I comment out the following line, will I be able to perform operations with cookies? For example, in IdentityRedirectManager, will I be able to use CookieBuilder to create a cookie? Or, it has nothing to do with that? 
+
+    // answer: If you comment out the line `AddIdentityCookies()`, you will not be able to perform operations with cookies related to Identity. The `AddIdentityCookies()` method configures the cookie authentication for Identity, which is necessary for managing user sessions, sign-ins, and other cookie-based operations. Without it, the application won't have the necessary cookie authentication setup, and any attempts to create or manage cookies for Identity will likely fail.
     .AddIdentityCookies();
 
+
+// the below code allows us to configure Identity options for the specified user (in this case ApplicationUser) and register the necessary services for Identity, including the DbContext for storing user data, the SignInManager for handling sign-in operations, and the default token providers for generating tokens for password resets, email confirmations, etc.
+
+// .AddIdentityCore<>() is just a wrapper method inside of which we're registering other services related to Identity.
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
     {
         options.SignIn.RequireConfirmedAccount = true;
