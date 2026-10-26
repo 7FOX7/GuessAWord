@@ -97,6 +97,18 @@
         }
     }
 
+    // question: what are "normal HTTP/static-SSR endpoints" ? 
+    // answer: In the context of web development, "normal HTTP/static-SSR endpoints" refer to traditional server-side rendered (SSR) web pages or static content that is served over standard HTTP requests. These endpoints typically return HTML content that is generated on the server and sent to the client's browser for rendering.
+
+    // follow-up question: so, does the procedure look like this: 1) user clicks on the navigation link, 2) the browser sends an HTTP GET request to the server, 3) the server processes the request and generates an HTML response, 4) the server sends the HTML response back to the browser, 5) the browser renders the HTML content for the user to view. Is that correct?
+
+    // answer: Yes, your understanding is correct. The procedure for normal HTTP/static-SSR endpoints typically follows these steps:
+    // 1) User clicks on a navigation link or enters a URL in the browser.
+    // 2) The browser sends an HTTP GET request to the server for the requested resource.
+    // 3) The server processes the request, which may involve querying a database, executing server-side logic, and generating an HTML response.
+    // 4) The server sends the generated HTML response back to the browser.
+    // 5) The browser receives the HTML response and renders the content for the user to view.
+
     public async Task LoginUser()
     {
         if (!string.IsNullOrEmpty(Input.Passkey?.Error))
