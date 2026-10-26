@@ -127,3 +127,32 @@ October 25, 2026:
 are NOT registered in Program.cs. Instead, they're registered "behind the scenes", inside ".AddIdentityCore<TUser>()". This also explains why "IdentityCore" is not available as a service - because it's not a service but rather a wrapper for registering 'UserManager' and 'UserStore' services - those you use in Register.razor file.
 
 ----
+
+October 26, 2026:
+
+1. Static SSR (all razor pages default to static SSR unless explicitly using @rendermode InteractiveServer in individual pages)
+• Browser sends a request to the server -> server renders the content -> server sends HTML to the browser.
+• Browser displays HTML; it doesn't execute C#.
+• HTML inputs and form submissions still work.
+• Blazor event handlers such as @onclick don’t work.
+• [ExcludeFromInteractiveRouting] excludes Account pages from interactive routing.
+
+2. Interactive Server
+• Enable per page with: @rendermode InteractiveServer
+• C# executes on the server through a persistent connection.
+• Events update the UI without full page reloads.
+
+3. Interactive WebAssembly
+• C# executes in the browser after downloading the app.
+• Requires WebAssembly configuration and a client project.
+• Never put secrets in client-side code.
+
+4. Login/Register pages
+• Default to Static SSR unless otherwise stated with @rendermode InteractiveServer
+• InputText produces ordinary HTML inputs, so we can still type in when HTML is sent to the browser.
+• Typing is native browser behavior (so, it can be a part of Static SSR).
+• Submitting sends an HTTP POST.
+• Server maps submitted values using [SupplyParameterFromForm], runs the form handler, and returns a response.
+• In callbacks which are triggered on submit, we can work with sensitive data like API keys, user sessions, identity cookies, etc. . As long as that data is not sent to the browser and only stays within the server (callbaks are executed in the server after browser sends POST request) - we're good.
+
+----
