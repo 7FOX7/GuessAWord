@@ -112,3 +112,18 @@ October 24, 2026:
 - It's not recommended to do any cookies operation directly in the browser; instead, do those operations while handling http request / response
 
 ----
+
+October 25, 2026:
+
+- disabling .AddIdentityCookies() in Program.cs doesn't mean you won't be able to use any cookies in your app. What that means is that you WON'T be able to use IDENTITY cookies only. All identity cookies you create must have "Identity." prefix. If you don't have .AddIdentityCookies() in your Program.cs you won't be able to create and use cookies with such a name. (read "question/answer" comment blocks from Program.cs and IdentityRedirectManager.cs for more explanation)
+
+- registering services might be a bit tricky. Not all services you inject are registered in your Program.cs file explicitly. Some services are registered in extension methods. For example, in a Blazor Register.razor page, a service you inject: 
+
+```
+@inject UserManager<ApplicationUser> UserManager
+@inject IUserStore<ApplicationUser> UserStore
+```
+
+are NOT registered in Program.cs. Instead, they're registered "behind the scenes", inside ".AddIdentityCore<TUser>()". This also explains why "IdentityCore" is not available as a service - because it's not a service but rather a wrapper for registering 'UserManager' and 'UserStore' services - those you use in Register.razor file.
+
+----
