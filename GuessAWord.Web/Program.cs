@@ -104,6 +104,7 @@ app.MapRazorComponents<App>()
 
 app.MapDefaultEndpoints();
 
-app.MapAdditionalIdentityEndpoints();;
+// this will add the endpoints defined in the IdentityComponentsEndpointRouteBuilderExtensions.cs file, which includes endpoints for logging out, passkey creation, etc.
+app.MapAdditionalIdentityEndpoints();
 
 app.Run();
