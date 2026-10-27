@@ -36,7 +36,7 @@ namespace GuessAWord.Web.Components.Account
             EmailAddress from = new EmailAddress("kheeugene@gmail.com");
             EmailAddress to = new EmailAddress(email);
 
-            var msg = MailHelper.CreateSingleEmail(from, to, "Confirm your email", null, $"Please confirm your account by <a href='{resetLink}'>clicking here</a>.");
+            var msg = MailHelper.CreateSingleEmail(from, to, "Reset your password", null, $"Please reset your password by <a href='{resetLink}'>clicking here</a>.");
 
             await sendGridClient.SendEmailAsync(msg);
         }
@@ -46,7 +46,7 @@ namespace GuessAWord.Web.Components.Account
             EmailAddress from = new EmailAddress("kheeugene@gmail.com");
             EmailAddress to = new EmailAddress(email);
 
-            var msg = MailHelper.CreateSingleEmail(from, to, "Confirm your email", null, $"Please confirm your account by <a href='{resetCode}'>clicking here</a>.");
+            var msg = MailHelper.CreateSingleEmail(from, to, "Reset your password", null, $"Please reset your password using the following code: {resetCode}");
 
             await sendGridClient.SendEmailAsync(msg);
         }
