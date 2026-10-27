@@ -10,8 +10,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Aspire.Hosting.SqlServer" Version="13.6.3" />
-	<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.13" />
+    <PackageReference Include="Aspire.Hosting.SqlServer" Version="13.6.4" />
+	<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14">
+	  <PrivateAssets>all</PrivateAssets>
+	  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+	</PackageReference>
   </ItemGroup>
 
   <ItemGroup>
@@ -19,7 +22,7 @@
     <ProjectReference Include="..\GuessAWord.MigrationService\GuessAWord.MigrationService.csproj" />
 	  <ProjectReference Include="..\BlazorApp1\BlazorApp1.csproj" />
     <ProjectReference Include="..\GuessAWord.Web\GuessAWord.Web.csproj" />
-	<PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
+	<PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
   </ItemGroup>
 
 </Project>
