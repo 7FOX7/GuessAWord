@@ -155,4 +155,26 @@ October 26, 2026:
 • Server maps submitted values using [SupplyParameterFromForm], runs the form handler, and returns a response.
 • In callbacks which are triggered on submit, we can work with sensitive data like API keys, user sessions, identity cookies, etc. . As long as that data is not sent to the browser and only stays within the server (callbaks are executed in the server after browser sends POST request) - we're good.
 
+
+
+- Authentication-aware routing: 
+in pages that you want to secure use 'Authorize' attribute; 
+inside pages we can also use <AuthorizeView> component to decide what will be shown to users who are authorized / not authorized. <AuthorizeRouteView> component in Routes.razor file doesn't seem to have any effect. That's, when a plain <RouteView> was used in place of <AuthorizeRouteView>, when navigating to a 'secure' page, it was showing content to users who weren't authorized.
+
+Bottomline: DON'T rely on abstract shit like <AuthorizeRouteView> in Routes.razor. Secure each page individually by using 'Authorize' attribute and decide the content to show with <AuthorizeView> component
+
+- Logout: 
+in Blazor web app clicking 'Logout' button usually sends a post request to 'Account/Logout' . 'Account/Logout' is not something a user is supposed to see - that's why you won't find in Account/Pages. Instead, you add a middleware '.MapAdditionalIdentityEndpoints()' to Program.cs which adds additional endpoints including 'Account/Logout', and, when executed - it logs out a user. 
+
+NOTE: IdentityRedirectManager.cs with its 'Redirect' methods doesn't get involved. The Logout logic is handled purely by additional endpoints added with '.MapAdditionalIdentityEndpoints()'
+
+
+- BRAINSTORMING while trying to figure out how to implement an email sender: 
+
+goal: create a service (identical to 'IdentityNoOpEmailSender') that would contain all the logic. 
+
+after adding the service: 
+- use it as the implementation of IEmailSender<ApplicationUser> (currently 'IdentityNoOpEmailSender' is its implementation)
+- injected EmailSender used in Registration.razor will then call the method 'SendConfirmationCode' and navigate the user to ConfirmRegistration.razor where the user will need to check their email before they're allowed to be authenticated in our app
+
 ----
