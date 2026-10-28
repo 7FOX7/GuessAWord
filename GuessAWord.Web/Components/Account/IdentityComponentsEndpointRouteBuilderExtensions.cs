@@ -20,6 +20,7 @@ namespace Microsoft.AspNetCore.Routing
         {
             ArgumentNullException.ThrowIfNull(endpoints);
 
+            // create a route group builder starting with '/Account' to which you'll be appending endpoints
             var accountGroup = endpoints.MapGroup("/Account");
 
             accountGroup.MapPost("/PerformExternalLogin", (
