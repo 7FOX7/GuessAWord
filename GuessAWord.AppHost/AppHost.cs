@@ -23,8 +23,4 @@ builder.AddProject<Projects.GuessAWord_Web>($"{PROJECT_NAME}-WEB")
     .WithReference(db)
     .WaitForCompletion(migrations);
 
-builder.AddProject<Projects.BlazorApp1>("Blazor")
-    .WithReference(db)
-    .WaitForCompletion(migrations); 
-
 builder.Build().Run();
