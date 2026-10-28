@@ -178,3 +178,13 @@ after adding the service:
 - injected EmailSender used in Registration.razor will then call the method 'SendConfirmationCode' and navigate the user to ConfirmRegistration.razor where the user will need to check their email before they're allowed to be authenticated in our app
 
 ----
+
+October 28, 2026:
+
+- Here's how authentication with an external provider like Google is handled and how the application behaves if a user has authenticated after entering their email and password. 
+
+There are two types of authentication methods: using email and password (local) and through an external provider (external). The difference is that when we authenticate locally for the first time (registration) we have to make sure that user's email and password are legit and then store them in database. Next time we sign in, we only need to compare user's password and email. 
+
+On the other hand, when we authenticate externally (for example, using google) for the first time (registration), we first send our user to Google where they confirm their identity. After confirming their identity in Google, the user is navigated to a specific url in our app. Because it's user's first time registering with Google, we still have them confirming their email (email is received from Google) in our app, and, after confirming their email, we mark the external provider the user has authenticated with in our database. NOTE: because during this process the user never had to enter their password, their only option to login in our app is through Google (unless they create a password associated with their email in our app). Next time, when the same user will try to log in with Google, we won't be asking to confirm their email again. Instead, we'll try to sign in a user with a previously registered external provider (Google) by checking the record that was created after successfully registering the user with Google. If an external provider record for this user was found in our database - we let them in.
+
+----
