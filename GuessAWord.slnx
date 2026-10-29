@@ -3,5 +3,6 @@
   <Project Path="GuessAWord.Data/GuessAWord.Data.csproj" Id="9eba0d81-a743-476b-882e-5f789fc85a0f" />
   <Project Path="GuessAWord.MigrationService/GuessAWord.MigrationService.csproj" />
   <Project Path="GuessAWord.ServiceDefaults/GuessAWord.ServiceDefaults.csproj" />
+  <Project Path="GuessAWord.Tests/GuessAWord.Tests.csproj" Id="69eed1ed-bba6-47f6-a76e-f4d57f6a4686" />
   <Project Path="GuessAWord.Web/GuessAWord.Web.csproj" />
 </Solution>
