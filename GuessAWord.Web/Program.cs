@@ -104,6 +104,7 @@ app.UseOutputCache();
 
 app.MapStaticAssets();
 
+// this middleware makes endpoints like /Home, /Counter, /Auth (the ones in the navigation bar) accessible (that is, without this middleware you won't be able to navigate to pages defined in App)
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
