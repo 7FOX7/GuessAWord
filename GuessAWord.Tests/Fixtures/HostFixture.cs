@@ -14,7 +14,7 @@ using System.Collections.Generic;
 using System.Security.Claims;
 using System.Text;
 
-namespace GuessAWord.Tests.ProtectedPageAccessAndLocalLogin
+namespace GuessAWord.Tests.Fixtures
 {
     public class HostFixture : IDisposable
     {

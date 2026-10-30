@@ -1,5 +1,6 @@
 ﻿using GuessAWord.Data.Contexts;
 using GuessAWord.Data.Entities;
+using GuessAWord.Tests.Fixtures;
 using GuessAWord.Tests.Helpers;
 using GuessAWord.Tests.MigrationsAndIdentityPersistence; 
 using Microsoft.AspNetCore.Identity;
