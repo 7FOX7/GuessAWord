@@ -1,6 +1,9 @@
 ﻿using GuessAWord.Data.Contexts;
 using GuessAWord.Data.Entities;
+using GuessAWord.Tests.Helpers;
+using GuessAWord.Tests.MigrationsAndIdentityPersistence; 
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -9,7 +12,7 @@ using System.Collections.Generic;
 using System.Security.Claims;
 using System.Text;
 
-namespace GuessAWord.Tests
+namespace GuessAWord.Tests.MigrationsAndIdentityPersistence
 {
     public class MigrationsAndIdentityPersistence : IClassFixture<HostFixture>
     {
@@ -29,6 +32,11 @@ namespace GuessAWord.Tests
         [Fact]
         public async Task ApplyMigrationsAndManageIdentity()
         {
+            const string USERNAME = "testuser";
+            const string EMAIL = "testemail@gmail.com";
+            // make sure password is complex enough, otherwise validation will fail when creating a user
+            const string PASSWORD = "testpasswordT123*";
+
             // create a new scope
             using var scope = host.Services.CreateScope();
             // create an instance of a db context for the current scope
@@ -42,33 +50,42 @@ namespace GuessAWord.Tests
             Assert.True(migrationApplied);
             Assert.Empty(await dbContext.Database.GetPendingMigrationsAsync());
 
+
+
+            // -------------------
+            // NOTE: copied directly from Blazor Web/Account/Pages/Register.razor "Register()" method
+            // -------------------
+            var user = AuthHelper.CreateUser();
+
             // create an instance of user manager for the current scope
             var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var userStore = scope.ServiceProvider.GetRequiredService<IUserStore<ApplicationUser>>(); 
+            // attach username to 'user'
+            await userStore.SetUserNameAsync(user, USERNAME, CancellationToken.None);
+
+            var emailStore = AuthHelper.GetEmailStore(userManager, userStore);
+            // attach email to 'user' 
+            await emailStore.SetEmailAsync(user, EMAIL, CancellationToken.None); 
 
             // create a new user
-            var resultCreate = await userManager.CreateAsync(new ApplicationUser
-            {
-                UserName = "testuser",
-                Email = "testuser@gmail.com"
-            });
-
-            // make sure the user was created successfully
+            var resultCreate = await userManager.CreateAsync(user, PASSWORD);
+            // make sure a user was created successfully
             Assert.True(resultCreate.Succeeded);
 
             // retrieve the user from the database
-            ApplicationUser user = await userManager.FindByNameAsync("testuser") ?? new ApplicationUser(); 
+            ApplicationUser foundUser = await userManager.FindByNameAsync(USERNAME) ?? new ApplicationUser(); 
 
             // make sure the user was retrieved successfully
-            Assert.Equal("testuser", user.UserName);
+            Assert.Equal(USERNAME, foundUser.UserName);
 
             // delete the user
-            var resultDelete = await userManager.DeleteAsync(user);
+            var resultDelete = await userManager.DeleteAsync(foundUser);
 
             // make sure the user was deleted successfully
             Assert.True(resultDelete.Succeeded);
 
             // make sure the user was deleted from the database
-            ApplicationUser? deletedUser = await userManager.FindByNameAsync("testuser"); 
+            ApplicationUser? deletedUser = await userManager.FindByNameAsync(USERNAME); 
 
             // make sure the deleted user is null
             Assert.Null(deletedUser);

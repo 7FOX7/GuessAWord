@@ -8,7 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace GuessAWord.Tests
+namespace GuessAWord.Tests.MigrationsAndIdentityPersistence
 {
     // this class will serve as a source for getting all service (like UserManager)
     public class HostFixture : IDisposable
@@ -32,7 +32,8 @@ namespace GuessAWord.Tests
             
             appBuilder.Services.AddIdentityCore<ApplicationUser>(options =>
                 {
-                    options.SignIn.RequireConfirmedAccount = true;
+                    options.SignIn.RequireConfirmedEmail = false; 
+                    options.SignIn.RequireConfirmedAccount = false;
                     // Match the Identity schema in the existing migration snapshot.
                     options.Stores.SchemaVersion = IdentitySchemaVersions.Version1;
                 })
