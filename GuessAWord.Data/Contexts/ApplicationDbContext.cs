@@ -17,6 +17,8 @@ namespace GuessAWord.Data.Contexts
         {
             // this will add a User Identity used for authentication
             base.OnModelCreating(builder);
+
+            builder.ApplyConfigurationsFromAssembly(System.Reflection.Assembly.GetExecutingAssembly());
         }
     }
 }
