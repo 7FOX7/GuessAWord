@@ -24,7 +24,10 @@ namespace GuessAWord.Data.EntityConfigurations
             builder
                 .HasOne(tw => tw.DailyRound)
                 .WithMany(d => d.TriedWords)
-                .HasForeignKey(tw => tw.DailyRoundId); 
+                .HasForeignKey(tw => tw.DailyRoundId);
+
+            builder.Property(p => p.Text)
+                .HasMaxLength(20);
         }
     }
 }
