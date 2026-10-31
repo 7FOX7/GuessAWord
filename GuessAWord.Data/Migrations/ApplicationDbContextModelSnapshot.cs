@@ -17,7 +17,7 @@ namespace GuessAWord.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -85,6 +85,163 @@ namespace GuessAWord.Data.Migrations
                         .HasFilter("[NormalizedUserName] IS NOT NULL");
 
                     b.ToTable("AspNetUsers", (string)null);
+                });
+
+            modelBuilder.Entity("GuessAWord.Data.Entities.BalanceTransaction", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<decimal>("BalanceAfter")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<decimal>("BalanceBefore")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUTC")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("DailyRoundId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OperationType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DailyRoundId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("BalanceTransactions", (string)null);
+                });
+
+            modelBuilder.Entity("GuessAWord.Data.Entities.DailyRound", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("EndsAtUTC")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateOnly>("RoundDateUTC")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset>("StartsAtUTC")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("WinnerUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTimeOffset?>("WonAtUTC")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("WordId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WinnerUserId");
+
+                    b.HasIndex("WordId")
+                        .IsUnique();
+
+                    b.ToTable("DailyRounds", (string)null);
+                });
+
+            modelBuilder.Entity("GuessAWord.Data.Entities.TriedWord", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DailyRoundId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsCorrect")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("TriedAtUTC")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DailyRoundId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("TriedWords", (string)null);
+                });
+
+            modelBuilder.Entity("GuessAWord.Data.Entities.Wallet", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("CurrentBalance")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("Wallets", (string)null);
+                });
+
+            modelBuilder.Entity("GuessAWord.Data.Entities.Word", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Words", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -220,6 +377,72 @@ namespace GuessAWord.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("GuessAWord.Data.Entities.BalanceTransaction", b =>
+                {
+                    b.HasOne("GuessAWord.Data.Entities.DailyRound", "DailyRound")
+                        .WithMany("BalanceTransactions")
+                        .HasForeignKey("DailyRoundId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("GuessAWord.Data.Entities.ApplicationUser", "User")
+                        .WithMany("BalanceTransactions")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("DailyRound");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("GuessAWord.Data.Entities.DailyRound", b =>
+                {
+                    b.HasOne("GuessAWord.Data.Entities.ApplicationUser", "WinnerUser")
+                        .WithMany("DailyRounds")
+                        .HasForeignKey("WinnerUserId");
+
+                    b.HasOne("GuessAWord.Data.Entities.Word", "Word")
+                        .WithOne("DailyRound")
+                        .HasForeignKey("GuessAWord.Data.Entities.DailyRound", "WordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("WinnerUser");
+
+                    b.Navigation("Word");
+                });
+
+            modelBuilder.Entity("GuessAWord.Data.Entities.TriedWord", b =>
+                {
+                    b.HasOne("GuessAWord.Data.Entities.DailyRound", "DailyRound")
+                        .WithMany("TriedWords")
+                        .HasForeignKey("DailyRoundId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("GuessAWord.Data.Entities.ApplicationUser", "User")
+                        .WithMany("TriedWords")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("DailyRound");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("GuessAWord.Data.Entities.Wallet", b =>
+                {
+                    b.HasOne("GuessAWord.Data.Entities.ApplicationUser", "User")
+                        .WithOne("Wallet")
+                        .HasForeignKey("GuessAWord.Data.Entities.Wallet", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -268,6 +491,31 @@ namespace GuessAWord.Data.Migrations
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("GuessAWord.Data.Entities.ApplicationUser", b =>
+                {
+                    b.Navigation("BalanceTransactions");
+
+                    b.Navigation("DailyRounds");
+
+                    b.Navigation("TriedWords");
+
+                    b.Navigation("Wallet")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("GuessAWord.Data.Entities.DailyRound", b =>
+                {
+                    b.Navigation("BalanceTransactions");
+
+                    b.Navigation("TriedWords");
+                });
+
+            modelBuilder.Entity("GuessAWord.Data.Entities.Word", b =>
+                {
+                    b.Navigation("DailyRound")
                         .IsRequired();
                 });
 #pragma warning restore 612, 618
