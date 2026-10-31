@@ -9,6 +9,8 @@ namespace GuessAWord.Data.Contexts
 {
     public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
+        public DbSet<SourceWord> SourceWords { get; set; }
+
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
         {
         }
