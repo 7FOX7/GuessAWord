@@ -188,3 +188,19 @@ There are two types of authentication methods: using email and password (local) 
 On the other hand, when we authenticate externally (for example, using google) for the first time (registration), we first send our user to Google where they confirm their identity. After confirming their identity in Google, the user is navigated to a specific url in our app. Because it's user's first time registering with Google, we still have them confirming their email (email is received from Google) in our app, and, after confirming their email, we mark the external provider the user has authenticated with in our database. NOTE: because during this process the user never had to enter their password, their only option to login in our app is through Google (unless they create a password associated with their email in our app). Next time, when the same user will try to log in with Google, we won't be asking to confirm their email again. Instead, we'll try to sign in a user with a previously registered external provider (Google) by checking the record that was created after successfully registering the user with Google. If an external provider record for this user was found in our database - we let them in.
 
 ----
+
+October 31, 2026:
+
+New game decisions made: 
+
+- language: all 'game' words must be in English - it will reject words that aren't in English; the UI language will depend on the language settings on user's machine; 
+
+- only English letters will be allowed (special characters and numbers will be rejected) (no attempt is spent)
+
+- word dictionary (a source for all words) will be in our database; 
+
+- the only hint for a word available is the word length; if a user is using a hint they'll get less reward; 
+
+- duplicate answers are rejected
+
+----
