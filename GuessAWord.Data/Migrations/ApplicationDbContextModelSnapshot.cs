@@ -165,6 +165,35 @@ namespace GuessAWord.Data.Migrations
                     b.ToTable("DailyRounds", (string)null);
                 });
 
+            modelBuilder.Entity("GuessAWord.Data.Entities.SourceWord", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("MonthIndex")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("YearIndex")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SourceWords", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SourceWords_MonthIndex", "[MonthIndex] BETWEEN 1 AND 12");
+
+                            t.HasCheckConstraint("CK_SourceWords_YearIndex", "[YearIndex] BETWEEN 1000 AND 9999");
+                        });
+                });
+
             modelBuilder.Entity("GuessAWord.Data.Entities.TriedWord", b =>
                 {
                     b.Property<int>("Id")
@@ -181,7 +210,8 @@ namespace GuessAWord.Data.Migrations
 
                     b.Property<string>("Text")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<DateTimeOffset>("TriedAtUTC")
                         .HasColumnType("datetimeoffset");
