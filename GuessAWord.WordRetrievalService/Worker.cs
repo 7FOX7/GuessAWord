@@ -5,23 +5,23 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using OpenAI;
 using OpenAI.Chat;
 using Polly;
 using System.Text;
+using static GuessAWord.WordRetrievalService.Constants;
 
 namespace GuessAWord.WordRetrievalService
 {
     // background service class is for long-running services
     internal class Worker(IServiceProvider serviceProvider, IHostApplicationLifetime hostApplication) : BackgroundService
     {
-        private readonly int MAX_BATCH = 35;
-
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            // when the background service is executed for the very first time (or after a host was shut down and we need the background service running again) we want to make sure there are words in the database by creating a fire-and-forget job
+            Console.WriteLine("Hangfire jobs started successfully!");
 
-            // will be executed once
-            BackgroundJob.Enqueue(() => RetrieveNewSourceWords()); 
+            // KEEP IT COMMENTED OUT WHILE IN DEVELOPMENT to avoid adding too many records to the db
+            BackgroundJob.Enqueue(() => RetrieveNewSourceWords());
             // will be executed monthly (first day of each month)
             RecurringJob.AddOrUpdate("sourceWordsRetrievalJob", () => RetrieveNewSourceWords(), Cron.Monthly());
         }
@@ -49,7 +49,7 @@ namespace GuessAWord.WordRetrievalService
                 string prompt = $"Generate {MAX_BATCH} random words in lowercase with the number of characters between 3 and 20 that are NOT in this list: {string.Join(", ", allSourceWords)} \n\n NOTE: separate each word with a single comma (,) WITHOUT spaces. Expected format: apple,banana,car,microservice ...";
 
                 // chat client is already configured for us by Aspire which provides an api key and other properties (I assume)
-                var client = scope.ServiceProvider.GetRequiredService<ChatClient>();
+                var client = scope.ServiceProvider.GetRequiredService<OpenAIClient>().GetChatClient(OPEN_AI_MODEL);
 
                 var resiliencePipeline = scope.ServiceProvider.GetRequiredKeyedService<ResiliencePipeline>("wordRetrievalPipeline");
 

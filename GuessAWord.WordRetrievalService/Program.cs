@@ -12,6 +12,7 @@ using Polly.Retry;
 var builder = Host.CreateApplicationBuilder();
 
 builder.AddServiceDefaults();
+
 builder.Services.AddHostedService<Worker>();
 
 builder.AddSqlServerDbContext<ApplicationDbContext>(connectionName: "GuessAWord");
@@ -28,19 +29,25 @@ builder.Services.AddResiliencePipeline("wordRetrievalPipeline", config =>
     config.AddRetry(options);
 });
 
-// register the OpenAI chat client as a singleton
-builder.AddOpenAIClient(connectionName: "OpenAI-CHAT")
-    .AddChatClient(); 
+// register the OpenAI client as a singleton
+// NOTE: don't register the chat - we won't be able to resolve it (it returns us a useless interface we're not able to use for chatting)
+builder.AddOpenAIClient(connectionName: "GuessAWord-OpenAI"); 
 
 // add the SQL connection string from the Aspire-managed connection.
 var hangfireConnectionString = builder.Configuration.GetConnectionString("Hangfire")
     ?? throw new InvalidOperationException("Connection string 'Hangfire' was not found.");
 
-// set Hangfire-specific configurations
-GlobalConfiguration.Configuration
-    .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
-    .UseRecommendedSerializerSettings()
-    .UseSqlServerStorage(hangfireConnectionString);
+// set hangfire configuration
+builder.Services.AddHangfire(config =>
+{
+    config
+        .UseSqlServerStorage(hangfireConnectionString)
+        .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+        .UseRecommendedSerializerSettings(); 
+});
+
+// register a hangfire server
+builder.Services.AddHangfireServer(); 
 
 var host = builder.Build();
 host.Run();
