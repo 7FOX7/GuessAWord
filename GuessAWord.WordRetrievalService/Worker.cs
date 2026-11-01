@@ -88,7 +88,7 @@ namespace GuessAWord.WordRetrievalService
             }
         }
 
-        private async Task<List<SourceWord>> GetSourceWordsForMonthAndYear(int monthIndex, int yearIndex, ApplicationDbContext dbContext)
+        private static async Task<List<SourceWord>> GetSourceWordsForMonthAndYear(int monthIndex, int yearIndex, ApplicationDbContext dbContext)
         {
             var sourceWords = await dbContext.SourceWords.AsNoTracking().Where(sw => sw.MonthIndex == monthIndex && sw.YearIndex == yearIndex).ToListAsync();
 
