@@ -5,4 +5,5 @@
   <Project Path="GuessAWord.ServiceDefaults/GuessAWord.ServiceDefaults.csproj" />
   <Project Path="GuessAWord.Tests/GuessAWord.Tests.csproj" Id="69eed1ed-bba6-47f6-a76e-f4d57f6a4686" />
   <Project Path="GuessAWord.Web/GuessAWord.Web.csproj" />
+  <Project Path="GuessAWord.WordRetrievalService/GuessAWord.WordRetrievalService.csproj" Id="4b9c9d4d-3ffc-4fe5-9ec0-9bb7a7375aff" />
 </Solution>
