@@ -4,8 +4,6 @@ using Hangfire;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.IdentityModel.Tokens;
-using OpenAI.Chat;
 using Polly;
 using Polly.Retry;
 
@@ -31,7 +29,8 @@ builder.Services.AddResiliencePipeline("wordRetrievalPipeline", config =>
 
 // register the OpenAI client as a singleton
 // NOTE: don't register the chat - we won't be able to resolve it (it returns us a useless interface we're not able to use for chatting)
-builder.AddOpenAIClient(connectionName: "GuessAWord-OpenAI"); 
+builder.AddOpenAIClient(connectionName: "OpenAI-CHAT")
+    .AddChatClient(); 
 
 // add the SQL connection string from the Aspire-managed connection.
 var hangfireConnectionString = builder.Configuration.GetConnectionString("Hangfire")

@@ -1,13 +1,17 @@
 var builder = DistributedApplication.CreateBuilder(args);
 const string PROJECT_NAME = "GuessAWord";
+const string OPEN_AI_MODEL = "gpt-4o-mini"; 
 
 
 var apiKey = builder.AddParameter("API-KEY-OpenAI", Environment.GetEnvironmentVariable("API-KEY--OpenAI") ?? throw new InvalidOperationException("API-KEY--OpenAI was not found"), secret: true);
 
-// NOTE: don't register the chat - we won't be able to resolve it (it returns us a useless interface we're not able to use for chatting)
+// add open ai resource
 var openai = builder.AddOpenAI($"{PROJECT_NAME}-OpenAI")
     .WithApiKey(apiKey);
 
+// add a child model resource
+// NOTE: this will expose an IChatClient interface on which you can directly call '.GetResponseAsync()' without needing to create a ChatComplete (less code) 
+var chat = openai.AddModel("OpenAI-CHAT", OPEN_AI_MODEL); 
 // Add an sql server resource to the app model (builder). This will create a new instance of sql server
 // NOTE: The sql server user and password are already handled for you
 var sql = builder.AddSqlServer($"{PROJECT_NAME}-SQL")
@@ -27,9 +31,8 @@ var migrations = builder.AddProject<Projects.GuessAWord_MigrationService>($"{PRO
 var hangfireDb = sql.AddDatabase("Hangfire"); 
 
 var sourceWordsRetrieval = builder.AddProject<Projects.GuessAWord_WordRetrievalService>($"{PROJECT_NAME}-WORDS-RETRIEVAL")
-    // get access to the open ai services
-    // NOTE: don't register the chat - we won't be able to resolve it (it returns us a useless interface we're not able to use for chatting)
-    .WithReference(openai)
+    // get direct access to chat
+    .WithReference(chat)
     // get access to the hangfire database connection string
     .WithReference(hangfireDb)
     // wait until hangfire database is running 
