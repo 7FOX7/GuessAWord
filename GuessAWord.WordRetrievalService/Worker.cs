@@ -18,6 +18,11 @@ namespace GuessAWord.WordRetrievalService
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
+            // when the background service is executed for the very first time (or after a host was shut down and we need the background service running again) we want to make sure there are words in the database by creating a fire-and-forget job
+
+            // will be executed once
+            BackgroundJob.Enqueue(() => RetrieveNewSourceWords()); 
+            // will be executed monthly (first day of each month)
             RecurringJob.AddOrUpdate("sourceWordsRetrievalJob", () => RetrieveNewSourceWords(), Cron.Monthly());
         }
 
