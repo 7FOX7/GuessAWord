@@ -2,6 +2,7 @@
 using GuessAWord.Data.Entities;
 using Hangfire;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using OpenAI.Chat;

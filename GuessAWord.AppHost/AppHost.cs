@@ -2,12 +2,12 @@ var builder = DistributedApplication.CreateBuilder(args);
 const string PROJECT_NAME = "GuessAWord";
 
 
-var paramOpenAI = builder.AddParameter("API-KEY-OpenAI", Environment.GetEnvironmentVariable("API-KEY--OpenAI") ?? throw new InvalidOperationException("API-KEY--OpenAI was not found"));
+var apiKey = builder.AddParameter("API-KEY-OpenAI", Environment.GetEnvironmentVariable("API-KEY--OpenAI") ?? throw new InvalidOperationException("API-KEY--OpenAI was not found"));
 
-var openai = builder.AddOpenAI($"{PROJECT_NAME}-OPENAI")
-    .WithApiKey(paramOpenAI);
+var openai = builder.AddOpenAI($"{PROJECT_NAME}-OpenAI")
+    .WithApiKey(apiKey);
 
-var chat = openai.AddModel("OPEN-AI-CHAT", "gpt-4o-mini"); 
+var chat = openai.AddModel("OpenAI-CHAT", "gpt-4o-mini"); 
 
 // Add an sql server resource to the app model (builder). This will create a new instance of sql server
 // NOTE: The sql server user and password are already handled for you

@@ -28,8 +28,9 @@ builder.Services.AddResiliencePipeline("wordRetrievalPipeline", config =>
     config.AddRetry(options);
 });
 
-// register the OpenAI client as singleton to avoid its recreation every time we access its instance
-builder.Services.AddSingleton<ChatClient>();
+// register the OpenAI chat client as a singleton
+builder.AddOpenAIClient(connectionName: "OpenAI-CHAT")
+    .AddChatClient(); 
 
 // add the SQL connection string from the Aspire-managed connection.
 var hangfireConnectionString = builder.Configuration.GetConnectionString("Hangfire")
