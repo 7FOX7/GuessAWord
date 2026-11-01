@@ -36,7 +36,7 @@ namespace GuessAWord.WordRetrievalService
 
                 var sourceWords = await GetSourceWordsForMonthAndYear(DateTimeOffset.UtcNow.Month, DateTimeOffset.UtcNow.Year, dbContext);
                 // if we already extracted the word - do nothing
-                if (sourceWords.Count == MAX_BATCH)
+                if (sourceWords.Any())
                 {
                     // don't extract another batch of words
                     return;
