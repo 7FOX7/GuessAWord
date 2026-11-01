@@ -22,6 +22,7 @@
     <ProjectReference Include="..\GuessAWord.Data\GuessAWord.Data.csproj" />
     <ProjectReference Include="..\GuessAWord.MigrationService\GuessAWord.MigrationService.csproj" />
     <ProjectReference Include="..\GuessAWord.Web\GuessAWord.Web.csproj" />
+    <ProjectReference Include="..\GuessAWord.WordRetrievalService\GuessAWord.WordRetrievalService.csproj" />
 	<PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
   </ItemGroup>
 
