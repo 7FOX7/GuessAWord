@@ -30,7 +30,7 @@ namespace GuessAWord.WordRetrievalService
         {
             try
             {
-                // before executing the a new retrieval - check if there are already 35 inserted words for the current month and year
+                // before executing the a new retrieval - check if there are already X inserted words for the current month and year
                 using var scope = serviceProvider.CreateScope();
                 var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
@@ -111,7 +111,7 @@ namespace GuessAWord.WordRetrievalService
 
             // split the words (given output - 'banana,apple,microservice ...')
             var words = output.Split(",", StringSplitOptions.None);
-            // make sure we have exactly 35 words
+            // make sure we have exactly X words
             if (words.Length != MAX_BATCH)
             {
                 return false;
