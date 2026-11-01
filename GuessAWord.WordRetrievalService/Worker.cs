@@ -41,7 +41,7 @@ namespace GuessAWord.WordRetrievalService
                 var allSourceWords = await dbContext.SourceWords.AsNoTracking().Select(sw => sw.Text).ToListAsync();
 
                 // a prompt to send to chat gpt
-                string prompt = $"Generate {MAX_BATCH} random words with the number of characters between 3 and 20 that are NOT in this list: {string.Join(", ", allSourceWords)}";
+                string prompt = $"Generate {MAX_BATCH} random words in lowercase with the number of characters between 3 and 20 that are NOT in this list: {string.Join(", ", allSourceWords)} \n\n NOTE: separate each word with a single comma (,) WITHOUT spaces. Expected format: apple,banana,car,microservice ...";
 
                 // chat client is already configured for us by Aspire which provides an api key and other properties (I assume)
                 var client = scope.ServiceProvider.GetRequiredService<ChatClient>();
