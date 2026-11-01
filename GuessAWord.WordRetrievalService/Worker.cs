@@ -77,7 +77,8 @@ namespace GuessAWord.WordRetrievalService
                 {
                     dbContext.SourceWords.Add(new SourceWord
                     {
-                        Text = word,
+                        // make sure to trim the word before adding it to source
+                        Text = word.Trim(),
                         MonthIndex = DateTimeOffset.UtcNow.Month,
                         YearIndex = DateTimeOffset.UtcNow.Year
                     });
@@ -102,21 +103,37 @@ namespace GuessAWord.WordRetrievalService
 
         private bool ExpectedOutput(string output, List<string> allSourceWords)
         {
-            var splittedWords = output.Split(",");
-            // separate the words using the expected separator
-            // if the number of words generated is not equal to the number expected - format is not valid; 
-            if (splittedWords.Length != MAX_BATCH)
+            // make sure we have all the data
+            if (string.IsNullOrWhiteSpace(output) || allSourceWords is null)
             {
                 return false;
             }
-            // get all duplicates
-            var duplicates = allSourceWords.Where(w => splittedWords.Contains(w));
-            // if there are duplicates - the output format is wrong
-            if (duplicates.Any())
+
+            // split the words (given output - 'banana,apple,microservice ...')
+            var words = output.Split(",", StringSplitOptions.None);
+            // make sure we have exactly 35 words
+            if (words.Length != MAX_BATCH)
             {
                 return false;
             }
-            // output format is as expected
+            
+            // make sure all words are unique by temporarily turning it into a hash set
+            if (new HashSet<string>(words, StringComparer.OrdinalIgnoreCase).Count != MAX_BATCH)
+            {
+                return false; 
+            }
+
+            // validate each word that was in the output
+            foreach (var word in words)
+            {
+                if (word.Length < 3 || word.Length > 20 ||
+                    word.Any(character => character is < 'a' or > 'z') ||
+                    allSourceWords.Contains(word))
+                {
+                    return false;
+                }
+            }
+
             return true;
         }
     }
