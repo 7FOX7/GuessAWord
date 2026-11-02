@@ -27,7 +27,12 @@ namespace GuessAWord.Data.EntityConfigurations
             builder
                 .HasOne(d => d.WinnerUser)
                 .WithMany(u => u.DailyRounds)
-                .HasForeignKey(d => d.WinnerUserId); 
+                .HasForeignKey(d => d.WinnerUserId);
+
+            // make sure the round date is always unique
+            builder
+                .HasIndex(p => p.RoundDateUTC)
+                .IsUnique();
         }
     }
 }
