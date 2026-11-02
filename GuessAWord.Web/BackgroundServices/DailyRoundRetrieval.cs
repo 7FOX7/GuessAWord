@@ -2,10 +2,11 @@
 using GuessAWord.Data.Contexts;
 using Hangfire;
 using Microsoft.EntityFrameworkCore;
+using Polly;
 
 namespace GuessAWord.Web.BackgroundServices
 {
-    internal class DailyRoundRetrieval(IDbContextFactory<ApplicationDbContext> dbContextFactory) : BackgroundService
+    internal class DailyRoundRetrieval(IDbContextFactory<ApplicationDbContext> dbContextFactory, ResiliencePipeline resiliencePipeline) : BackgroundService
     {
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
@@ -20,15 +21,28 @@ namespace GuessAWord.Web.BackgroundServices
 
         private async Task RetrieveDailyRound()
         {
-            // this will give us a scoped dbContext which is created from a singleton dbContextFactory service
-            // NOTE: don't forget to dispose of the dbContext after using it. DbContextFacotry doesn't manage the lifetime of the DbContext instances it creates, so it's important to dispose of them when they are no longer needed to free up resources and avoid potential memory leaks.
-            using var dbContext = await dbContextFactory.CreateDbContextAsync();
+            try
+            {
+                var dailyRound = await resiliencePipeline.ExecuteAsync(async token =>
+                {
+                    // this will give us a scoped dbContext which is created from a singleton dbContextFactory service
+                    // NOTE: don't forget to dispose of the dbContext after using it. DbContextFacotry doesn't manage the lifetime of the DbContext instances it creates, so it's important to dispose of them when they are no longer needed to free up resources and avoid potential memory leaks.
+                    using var dbContext = await dbContextFactory.CreateDbContextAsync(token);
 
-            // question: should I use ToLongDateString() for a more precise date format? or is ToShortDateString() enough?
-            // answer: ToShortDateString() is enough for this purpose, as it provides a concise representation of the date without the time component. It will return a string in the format "MM/dd/yyyy" (or the equivalent format based on the current culture), which is sufficient for creating a DailyRound record based on the current date. Using ToLongDateString() would include additional information such as the day of the week and the full month name, which is not necessary for this use case.
-            var dailyRound = await Ensurer.DailyRoundCreated(dbContext, DateOnly.Parse(DateTime.UtcNow.ToShortDateString())); 
-            
-            // use the daily round somewhere
+                    // question: should I use ToLongDateString() for a more precise date format? or is ToShortDateString() enough?
+                    // answer: ToShortDateString() is enough for this purpose, as it provides a concise representation of the date without the time component. It will return a string in the format "MM/dd/yyyy" (or the equivalent format based on the current culture), which is sufficient for creating a DailyRound record based on the current date. Using ToLongDateString() would include additional information such as the day of the week and the full month name, which is not necessary for this use case.
+                    var dailyRound = await Ensurer.DailyRoundCreated(dbContext, DateOnly.Parse(DateTime.UtcNow.ToShortDateString()));
+
+                    return dailyRound;
+                });
+
+                // do something with the daily round
+            }
+            catch (Exception ex)
+            {
+                // log the exception
+                Console.WriteLine($"An error occurred while retrieving the daily round at midnight: {ex.Message}");
+            }
         }
     }
 }
