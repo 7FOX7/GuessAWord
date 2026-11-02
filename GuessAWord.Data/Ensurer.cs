@@ -27,11 +27,15 @@ namespace GuessAWord.Data
                 return dailyRound;
             }
 
+            // extract a unique word id which is not already in DailyRounds
+            int wordId = await dbContext.Words.AsNoTracking().Select(w => w.Id).Where(id => !dbContext.DailyRounds.AsNoTracking().Any(d => d.WordId == id)).FirstAsync(); 
+
             var newDailyRound = new DailyRound
             {
                 RoundDateUTC = date,
                 StartsAtUTC = new TimeOnly(0, 0, 0),
                 EndsAtUTC = new TimeOnly(0, 0, 0),
+                WordId = wordId
             };
 
             dbContext.Add(newDailyRound); 
