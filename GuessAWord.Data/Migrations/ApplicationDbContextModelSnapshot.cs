@@ -137,25 +137,28 @@ namespace GuessAWord.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<DateTimeOffset>("EndsAtUTC")
-                        .HasColumnType("datetimeoffset");
+                    b.Property<TimeOnly>("EndsAtUTC")
+                        .HasColumnType("time");
 
                     b.Property<DateOnly>("RoundDateUTC")
                         .HasColumnType("date");
 
-                    b.Property<DateTimeOffset>("StartsAtUTC")
-                        .HasColumnType("datetimeoffset");
+                    b.Property<TimeOnly>("StartsAtUTC")
+                        .HasColumnType("time");
 
                     b.Property<string>("WinnerUserId")
                         .HasColumnType("nvarchar(450)");
 
-                    b.Property<DateTimeOffset?>("WonAtUTC")
-                        .HasColumnType("datetimeoffset");
+                    b.Property<DateTime?>("WonAtUTC")
+                        .HasColumnType("datetime2");
 
                     b.Property<int>("WordId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("RoundDateUTC")
+                        .IsUnique();
 
                     b.HasIndex("WinnerUserId");
 
@@ -163,35 +166,6 @@ namespace GuessAWord.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("DailyRounds", (string)null);
-                });
-
-            modelBuilder.Entity("GuessAWord.Data.Entities.SourceWord", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("MonthIndex")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Text")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<int>("YearIndex")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("SourceWords", null, t =>
-                        {
-                            t.HasCheckConstraint("CK_SourceWords_MonthIndex", "[MonthIndex] BETWEEN 1 AND 12");
-
-                            t.HasCheckConstraint("CK_SourceWords_YearIndex", "[YearIndex] BETWEEN 1000 AND 9999");
-                        });
                 });
 
             modelBuilder.Entity("GuessAWord.Data.Entities.TriedWord", b =>
@@ -261,17 +235,28 @@ namespace GuessAWord.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<bool>("IsEnabled")
-                        .HasColumnType("bit");
+                    b.Property<int>("MonthIndex")
+                        .HasColumnType("int");
 
                     b.Property<string>("Text")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<int>("YearIndex")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
-                    b.ToTable("Words", (string)null);
+                    b.HasIndex("Text")
+                        .IsUnique();
+
+                    b.ToTable("Words", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Words_MonthIndex", "[MonthIndex] BETWEEN 1 AND 12");
+
+                            t.HasCheckConstraint("CK_Words_YearIndex", "[YearIndex] BETWEEN 1000 AND 9999");
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
