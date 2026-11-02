@@ -19,7 +19,7 @@ namespace GuessAWord.Web.BackgroundServices
             RecurringJob.AddOrUpdate("ensureDailyRoundCreated", () => RetrieveDailyRound(), Cron.Daily); 
         }
 
-        private async Task RetrieveDailyRound()
+        public async Task RetrieveDailyRound()
         {
             try
             {
