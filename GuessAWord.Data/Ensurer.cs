@@ -38,7 +38,7 @@ namespace GuessAWord.Data
                 WordId = wordId
             };
 
-            dbContext.Add(newDailyRound); 
+            dbContext.DailyRounds.Add(newDailyRound); 
 
             // save just created daily round
             await dbContext.SaveChangesAsync();
