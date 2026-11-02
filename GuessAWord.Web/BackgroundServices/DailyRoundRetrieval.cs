@@ -9,14 +9,26 @@ namespace GuessAWord.Web.BackgroundServices
     {
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken: stoppingToken);
+            // question: if I create a dbcontext here, will it always be the same instance of the dbcontext until we restart the host? 
+            // answer: Yes, you are correct. ExecuteAsync is called only once when the background service is first started, and it will not be called again until the background service is restarted (e.g., on host restart). Therefore, the DbContext instance created in ExecuteAsync will be the same instance passed to the Ensurer.DailyRoundCreated method during that execution of the background service. However, if the background service is restarted, a new instance of the DbContext will be created when ExecuteAsync is called again.
+
             // fire-and-forget job will be executed every time we restart a web application (this is to ensure we have a daily round record available)
+            BackgroundJob.Enqueue(() => RetrieveDailyRound());
+            // will run every midnight
+            RecurringJob.AddOrUpdate("ensureDailyRoundCreated", () => RetrieveDailyRound(), Cron.Daily); 
+        }
+
+        private async Task RetrieveDailyRound()
+        {
+            // this will give us a scoped dbContext which is created from a singleton dbContextFactory service
+            // NOTE: don't forget to dispose of the dbContext after using it. DbContextFacotry doesn't manage the lifetime of the DbContext instances it creates, so it's important to dispose of them when they are no longer needed to free up resources and avoid potential memory leaks.
+            using var dbContext = await dbContextFactory.CreateDbContextAsync();
 
             // question: should I use ToLongDateString() for a more precise date format? or is ToShortDateString() enough?
             // answer: ToShortDateString() is enough for this purpose, as it provides a concise representation of the date without the time component. It will return a string in the format "MM/dd/yyyy" (or the equivalent format based on the current culture), which is sufficient for creating a DailyRound record based on the current date. Using ToLongDateString() would include additional information such as the day of the week and the full month name, which is not necessary for this use case.
-            BackgroundJob.Enqueue(() => Ensurer.DailyRoundCreated(dbContext, DateOnly.Parse(DateTime.UtcNow.ToShortDateString())));
-            // will run every midnight
-            RecurringJob.AddOrUpdate("ensureDailyRoundCreated", () => Ensurer.DailyRoundCreated(dbContext, DateOnly.Parse(DateTime.UtcNow.ToShortDateString())), Cron.Daily); 
+            var dailyRound = await Ensurer.DailyRoundCreated(dbContext, DateOnly.Parse(DateTime.UtcNow.ToShortDateString())); 
+            
+            // use the daily round somewhere
         }
     }
 }
