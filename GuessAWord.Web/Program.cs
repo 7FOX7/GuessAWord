@@ -9,11 +9,14 @@ using GuessAWord.Data.Entities;
 using Hangfire;
 using Polly;
 using Polly.Retry;
+using GuessAWord.Web.BackgroundServices;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add service defaults & Aspire client integrations.
 builder.AddServiceDefaults();
+
+builder.Services.AddHostedService<DailyRoundRetrieval>();
 
 // Add the SQL connection string from the Aspire-managed connection.
 var connectionString = builder.Configuration.GetConnectionString("GuessAWord")
