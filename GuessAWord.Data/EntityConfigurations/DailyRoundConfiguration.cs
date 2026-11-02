@@ -15,6 +15,9 @@ namespace GuessAWord.Data.EntityConfigurations
 
             builder.HasKey(p => p.Id);
             // 1:1 relationship between a daily round and a word
+
+            // question: does 1:1 relationship between a daily round and a word gurantee that all word ids in the DailyRounds table are unique?
+            // answer: Yes, a 1:1 relationship between a DailyRound and a Word means that each DailyRound is associated with exactly one Word, and each Word can be associated with at most one DailyRound. This implies that the WordId in the DailyRounds table will be unique, as no two DailyRounds can reference the same Word.
             builder
                 .HasOne(d => d.Word)
                 .WithOne(w => w.DailyRound)
