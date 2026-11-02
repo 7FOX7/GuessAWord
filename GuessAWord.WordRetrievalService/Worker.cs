@@ -102,7 +102,7 @@ namespace GuessAWord.WordRetrievalService
             return words;
         }
 
-        private bool ExpectedOutput(string output, List<string> allWords)
+        private static bool ExpectedOutput(string output, List<string> allWords)
         {
             // make sure we have all the data
             if (string.IsNullOrWhiteSpace(output) || allWords is null)
