@@ -46,7 +46,9 @@ builder.AddProject<Projects.GuessAWord_Web>($"{PROJECT_NAME}-WEB")
     .WithHttpHealthCheck("/health")
     // Injects the connection string and other db credentials as environment variables in the source (the source in this case is GuessAWord_Web). You can view the environment variables in the dashboard
     .WithReference(db)
+    // get access to the hangfire database connection string
+    .WithReference(hangfireDb)
     // Make sure to wait for the service that adds new words to the database to start
-    .WaitFor(sourceWordsRetrieval); 
+    .WaitForCompletion(sourceWordsRetrieval); 
 
 builder.Build().Run();
