@@ -1,7 +1,29 @@
 ﻿@page "/"
 
+@using GuessAWord.Data
+@using GuessAWord.Data.Contexts
+@using Microsoft.EntityFrameworkCore
+
+@inject IDbContextFactory<ApplicationDbContext> DbContextFactory; 
+
 <PageTitle>Home</PageTitle>
 
 <h1>Hello, world!</h1>
 
-Welcome to your new app.
+Here's the extracted daily round: @DailyRound?.ToString()
+
+@code {
+    private DailyRound? DailyRound { get; set; }
+
+    // this method will be called when the component is initialized (that is, when the page is loaded). it will retrieve the daily round from the database and set the DailyRound property.
+    protected override async Task OnInitializedAsync()
+    {
+        using var dbContext = await DbContextFactory.CreateDbContextAsync();
+
+        // question: should I use ToLongDateString() for a more precise date format? or is ToShortDateString() enough?
+        // answer: ToShortDateString() is enough for this purpose, as it provides a concise representation of the date without the time component. It will return a string in the format "MM/dd/yyyy" (or the equivalent format based on the current culture), which is sufficient for creating a DailyRound record based on the current date. Using ToLongDateString() would include additional information such as the day of the week and the full month name, which is not necessary for this use case.
+        var dailyRound = await Ensurer.DailyRoundCreated(dbContext, DateOnly.Parse(DateTime.UtcNow.ToShortDateString())); 
+
+        DailyRound = dailyRound; 
+    }
+}
