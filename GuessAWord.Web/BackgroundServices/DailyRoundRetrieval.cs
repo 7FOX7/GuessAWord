@@ -6,7 +6,7 @@ using Polly;
 
 namespace GuessAWord.Web.BackgroundServices
 {
-    internal class DailyRoundRetrieval(IDbContextFactory<ApplicationDbContext> dbContextFactory, ResiliencePipeline resiliencePipeline) : BackgroundService
+    internal class DailyRoundRetrieval(IDbContextFactory<ApplicationDbContext> dbContextFactory, IServiceProvider serviceProvider) : BackgroundService
     {
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
@@ -23,6 +23,9 @@ namespace GuessAWord.Web.BackgroundServices
         {
             try
             {
+                // extract the resilience pipeline from the service provider directly because we can't inject the resilience pipeline without using the key
+                var resiliencePipeline = serviceProvider.GetRequiredKeyedService<ResiliencePipeline>("webResiliencePipeline"); 
+
                 var dailyRound = await resiliencePipeline.ExecuteAsync(async token =>
                 {
                     // this will give us a scoped dbContext which is created from a singleton dbContextFactory service

@@ -6,7 +6,7 @@
 @using Polly
 
 @inject IDbContextFactory<ApplicationDbContext> dbContextFactory; 
-@inject ResiliencePipeline resiliencePipeline
+@inject IServiceProvider serviceProvider
 
 <PageTitle>Home</PageTitle>
 
@@ -22,6 +22,9 @@ Here's the extracted daily round: @DailyRound?.ToString()
     {
         try
         {
+            // extract the resilience pipeline from the service provider directly because we can't inject the resilience pipeline without using the key
+            var resiliencePipeline = serviceProvider.GetRequiredKeyedService<ResiliencePipeline>("webResiliencePipeline");
+
             var dailyRound = await resiliencePipeline.ExecuteAsync(async token =>
             {
                 // this will give us a scoped dbContext which is created from a singleton dbContextFactory service
