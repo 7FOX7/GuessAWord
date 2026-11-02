@@ -49,6 +49,6 @@ builder.AddProject<Projects.GuessAWord_Web>($"{PROJECT_NAME}-WEB")
     // get access to the hangfire database connection string
     .WithReference(hangfireDb)
     // Make sure to wait for the service that adds new words to the database to start
-    .WaitForCompletion(sourceWordsRetrieval); 
+    .WaitFor(sourceWordsRetrieval); 
 
 builder.Build().Run();
