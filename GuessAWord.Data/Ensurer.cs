@@ -1,0 +1,45 @@
+﻿using GuessAWord.Data.Contexts;
+using GuessAWord.Data.Entities;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace GuessAWord.Data
+{
+    public static class Ensurer
+    {
+        // a generic method for verifying if a record of a certain entity type exists in the database
+        public async static Task<T> RecordCreated<T>(ApplicationDbContext dbContext, DbSet<T> recordsSource)
+            where T : class
+        {
+            throw new NotImplementedException(); 
+        }
+
+        // ensure if a daily round matching a specific date exists. If not - create it
+        public async static Task<DailyRound> DailyRoundCreated(ApplicationDbContext dbContext, DateOnly date) 
+        {
+            var dailyRound = await dbContext.DailyRounds.AsNoTracking().Where(r => r.RoundDateUTC == date).FirstOrDefaultAsync();
+
+            // if daily round already exists just return it
+            if (dailyRound != null)
+            {
+                return dailyRound;
+            }
+
+            var newDailyRound = new DailyRound
+            {
+                RoundDateUTC = date,
+                StartsAtUTC = new TimeOnly(0, 0, 0),
+                EndsAtUTC = new TimeOnly(0, 0, 0),
+            };
+
+            dbContext.Add(newDailyRound); 
+
+            // save just created daily round
+            await dbContext.SaveChangesAsync();
+            // return a daily round
+            return newDailyRound; 
+        }  
+    }
+}
