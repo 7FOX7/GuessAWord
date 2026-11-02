@@ -6,6 +6,9 @@ using GuessAWord.Data.Contexts;
 using GuessAWord.Web.Components.Account;
 using Microsoft.AspNetCore.Components.Authorization;
 using GuessAWord.Data.Entities;
+using Hangfire;
+using Polly;
+using Polly.Retry;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,6 +18,10 @@ builder.AddServiceDefaults();
 // Add the SQL connection string from the Aspire-managed connection.
 var connectionString = builder.Configuration.GetConnectionString("GuessAWord")
     ?? throw new InvalidOperationException("Connection string 'GuessAWord' was not found.");
+
+// Add the SQL connection string from the Aspire-managed connection.
+var hangfireConnectionString = builder.Configuration.GetConnectionString("Hangfire")
+    ?? throw new InvalidOperationException("Connection string 'Hangfire' was not found.");
 
 // Register a DbContext factory.
 // NOTE: we're registering a DbContext factory instead of a DbContext because the DbContext is registered as a scoped service and Blazor Server components are registered as singleton services. The DbContext factory allows us to create a new instance of the DbContext when needed, which is required for singleton services like Blazor Server components.
@@ -82,6 +89,31 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
     .AddDefaultTokenProviders();
 
 builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentitySendGridEmailSender>();
+
+builder.Services.AddResiliencePipeline("webResiliencePipeline", config =>
+{
+    RetryStrategyOptions options = new RetryStrategyOptions
+    {
+        Delay = TimeSpan.FromSeconds(3),
+        MaxRetryAttempts = 2,
+        // set this to false to make sure 'Delay' is not affected
+        UseJitter = false
+    };
+
+    config.AddRetry(options);
+});
+
+// set hangfire configuration
+builder.Services.AddHangfire(config =>
+{
+    config
+        .UseSqlServerStorage(hangfireConnectionString)
+        .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+        .UseRecommendedSerializerSettings();
+});
+
+// register a hangfire server
+builder.Services.AddHangfireServer();
 
 var app = builder.Build();
 
