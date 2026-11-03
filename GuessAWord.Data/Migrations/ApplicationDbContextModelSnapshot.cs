@@ -137,14 +137,14 @@ namespace GuessAWord.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<TimeOnly>("EndsAtUTC")
-                        .HasColumnType("time");
+                    b.Property<DateTimeOffset>("EndsAtUTC")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<DateOnly>("RoundDateUTC")
                         .HasColumnType("date");
 
-                    b.Property<TimeOnly>("StartsAtUTC")
-                        .HasColumnType("time");
+                    b.Property<DateTimeOffset>("StartsAtUTC")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<string>("WinnerUserId")
                         .HasColumnType("nvarchar(450)");
