@@ -1,5 +1,7 @@
 ﻿using GuessAWord.Data;
 using GuessAWord.Data.Contexts;
+using GuessAWord.Data.Entities;
+using GuessAWord.Web.Services;
 using Hangfire;
 using Microsoft.EntityFrameworkCore;
 using Polly;
@@ -26,9 +28,11 @@ namespace GuessAWord.Web.BackgroundServices
             {
                 Console.WriteLine("Starting Daily Round retrieval..."); 
                 // extract the resilience pipeline from the service provider directly because we can't inject the resilience pipeline without using the key
-                var resiliencePipeline = serviceProvider.GetRequiredKeyedService<ResiliencePipeline>("webResiliencePipeline"); 
+                var resiliencePipeline = serviceProvider.GetRequiredKeyedService<ResiliencePipeline>("webResiliencePipeline");
+                // get the notify service
+                var notifyService = serviceProvider.GetRequiredService<NotifyService<DailyRound>>();
 
-                var dailyRound = await resiliencePipeline.ExecuteAsync(async token =>
+                await resiliencePipeline.ExecuteAsync(async token =>
                 {
                     // this will give us a scoped dbContext which is created from a singleton dbContextFactory service
                     // NOTE: don't forget to dispose of the dbContext after using it. DbContextFacotry doesn't manage the lifetime of the DbContext instances it creates, so it's important to dispose of them when they are no longer needed to free up resources and avoid potential memory leaks.
@@ -38,7 +42,8 @@ namespace GuessAWord.Web.BackgroundServices
                     // answer: ToShortDateString() is enough for this purpose, as it provides a concise representation of the date without the time component. It will return a string in the format "MM/dd/yyyy" (or the equivalent format based on the current culture), which is sufficient for creating a DailyRound record based on the current date. Using ToLongDateString() would include additional information such as the day of the week and the full month name, which is not necessary for this use case.
                     var dailyRound = await Ensurer.DailyRoundCreated(dbContext, DateOnly.Parse(DateTime.UtcNow.ToShortDateString()));
 
-                    return dailyRound;
+                    // call the Update() method and pass a new daily round
+                    await notifyService.Update("dailyRoundRetrieval", dailyRound);
                 });
 
                 // do something with the daily round
