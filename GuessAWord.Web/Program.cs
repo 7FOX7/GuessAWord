@@ -149,3 +149,38 @@ app.MapDefaultEndpoints();
 app.MapAdditionalIdentityEndpoints();
 
 app.Run();
+
+
+
+// goal: Figure out how to implement the notification service that would be notified by the background service when a daily round gets extracted at midnight, and then all services subscribed to this notification service will receive the daily round
+
+// this is how I think we'll implement this based on my knowledge: 
+
+// class NotificationService : BuiltInNotificationService
+// {
+//      protected override IAmWhatTheSenderNeeds(content)
+//      protected override IAmWhatSubsciberNeeds(out content)
+// }
+
+// 2. Register the notification service thus making it available - background services can use it through which a notfication will be sent, while subscribers will use it to subscribe to notifications
+
+// builder.Services.AddNotificationService(NotificationService)
+
+// 3. In razor pages (subscriber), inject the service, and in the initialize method subscribe to receive notifications
+
+// InitializeAsync()
+// {
+//      content = NotificationService.IAmWhatSubsciberNeeds()
+// }
+
+// 4. In a background service (sender), inject the service, and after a daily round record was extract it - send a notification
+
+// NotificationService.IAmWhatTheSenderNeeds(dailyRound)
+
+
+// in short and simple words: what's a blazor syncronization context and how it's related to the notification service?
+// answer: A Blazor synchronization context is a mechanism that ensures that UI updates and component rendering happen on the correct thread, typically the main UI thread. In Blazor, when you perform asynchronous operations (like fetching data or receiving notifications), the synchronization context helps to marshal the execution back to the UI thread so that you can safely update the UI components without running into threading issues.
+
+// follow-up question: so, that's not unique to Blazor, right? if it all comes down to ensuring that the UI thread doesn't get blocked, while doing async operations, then it's a general concept that applies to anything. Am I oversimplifying it? 
+
+// answer: You're correct that the concept of a synchronization context is not unique to Blazor. It is a general concept in programming that applies to any environment where you have a UI thread and need to perform asynchronous operations. The synchronization context ensures that after an asynchronous operation completes, the continuation (the code that runs after the async operation) is executed on the appropriate thread, typically the UI thread, to avoid threading issues and ensure that the UI remains responsive. So, while Blazor has its own implementation of a synchronization context, the underlying principle is applicable across different frameworks and platforms.
