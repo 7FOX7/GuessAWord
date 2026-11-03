@@ -89,8 +89,7 @@ namespace GuessAWord.WordRetrievalService
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Unexpected exception occurred when trying to retrieve new words: " + ex.Message);
-
+                Console.WriteLine("Unexpected exception occurred when trying to retrieve new words. Stopping the application: " + ex.Message);
                 hostApplication.StopApplication();
             }
         }
