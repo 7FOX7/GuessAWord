@@ -17,7 +17,7 @@
 
 <h1>Hello, world!</h1>
 
-Here's the extracted daily round: @DailyRound?.ToString()
+Here's the extracted daily round: Date: @DailyRound?.RoundDateUTC.ToShortDateString(), WordId: @DailyRound?.WordId
 
 @code {
     private DailyRound? DailyRound { get; set; }
