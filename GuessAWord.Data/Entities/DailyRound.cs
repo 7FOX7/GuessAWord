@@ -8,8 +8,8 @@ namespace GuessAWord.Data.Entities
     {
         public int Id { get; set; }
         public DateOnly RoundDateUTC { get; set; }
-        public TimeOnly StartsAtUTC { get; set; }
-        public TimeOnly EndsAtUTC { get; set; }
+        public DateTimeOffset StartsAtUTC { get; set; }
+        public DateTimeOffset EndsAtUTC { get; set; }
         public int WordId { get; set; }
         public virtual Word Word { get; set; }
         public string? WinnerUserId { get; set; }

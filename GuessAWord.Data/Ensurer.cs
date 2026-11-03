@@ -33,8 +33,8 @@ namespace GuessAWord.Data
             var newDailyRound = new DailyRound
             {
                 RoundDateUTC = date,
-                StartsAtUTC = new TimeOnly(0, 0, 0),
-                EndsAtUTC = new TimeOnly(0, 0, 0),
+                StartsAtUTC = new DateTimeOffset(date, new TimeOnly(0, 0, 0), TimeSpan.Zero), 
+                EndsAtUTC = new DateTimeOffset(date.AddDays(1), new TimeOnly(0, 0, 0), TimeSpan.Zero),
                 WordId = wordId
             };
 
