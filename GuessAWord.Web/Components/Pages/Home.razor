@@ -1,12 +1,17 @@
 ﻿@page "/"
+<!-- Have it so the page could be dinamically rerendered (for example, when event is triggered) -->
+@rendermode InteractiveServer
 
 @using GuessAWord.Data
 @using GuessAWord.Data.Contexts
+@using GuessAWord.Web.Services
 @using Microsoft.EntityFrameworkCore
 @using Polly
 
+@implements IDisposable
 @inject IDbContextFactory<ApplicationDbContext> dbContextFactory; 
 @inject IServiceProvider serviceProvider
+@inject NotifyService<DailyRound> NotifyService
 
 <PageTitle>Home</PageTitle>
 
@@ -20,6 +25,9 @@ Here's the extracted daily round: @DailyRound?.ToString()
     // this method will be called when the component is initialized (that is, when the page is loaded). it will retrieve the daily round from the database and set the DailyRound property.
     protected override async Task OnInitializedAsync()
     {
+        // subscribe to the event and receive a daily record every time notification is triggered
+        NotifyService.Notify += OnNotify;
+
         try
         {
             // extract the resilience pipeline from the service provider directly because we can't inject the resilience pipeline without using the key
@@ -47,4 +55,15 @@ Here's the extracted daily round: @DailyRound?.ToString()
             Console.WriteLine($"An error occurred while retrieving the daily round for the page: {ex.Message}");
         }
     }
+
+    public async Task OnNotify(string key, DailyRound dailyRound)
+    {
+        await InvokeAsync(() =>
+        {
+            DailyRound = dailyRound; 
+            StateHasChanged(); 
+        }); 
+    }
+
+    public void Dispose() => NotifyService.Notify -= OnNotify; 
 }
