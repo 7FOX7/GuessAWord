@@ -5,18 +5,21 @@
 @using GuessAWord.Data
 @using GuessAWord.Data.Contexts
 @using GuessAWord.Web.Services
+@using Microsoft.AspNetCore.Identity
 @using Microsoft.EntityFrameworkCore
 @using Polly
 
 @implements IDisposable
-@inject IDbContextFactory<ApplicationDbContext> dbContextFactory; 
+@inject IDbContextFactory<ApplicationDbContext> dbContextFactory
 @inject IServiceProvider serviceProvider
 @inject NotifyService<DailyRound> NotifyService
 @inject SubmissionService SubmissionService
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationState AuthenticationState
 
 <PageTitle>Home</PageTitle>
 
-Here's the extracted daily round: Date: @RoundDate, Word Length: @WordLength, Word: @Word
+Here's the extracted daily round: Date: @RoundDate, Word Length: @WordLength
 
 <EditForm EditContext="editContext" method="post" OnSubmit="VerifyAGuess" FormName="guess-form">
     <DataAnnotationsValidator />
@@ -27,12 +30,19 @@ Here's the extracted daily round: Date: @RoundDate, Word Length: @WordLength, Wo
     <button type="submit">Submit</button>
 </EditForm>
 
+Custom Error Message will appear here: @CustomErrorMessage
+
+
+
 @code {
+    // TODO: Make it nicer. For now, just reset it every time a word is submitted
+    private string CustomErrorMessage { get; set; } = string.Empty; 
+
+    private DailyRound DailyRound { get; set; }
+
     private string RoundDate { get; set; } = DateTime.UtcNow.ToShortDateString(); 
 
     private int WordLength { get; set; }
-
-    private string Word { get; set; }
 
     private EditContext editContext { get; set; } = default!; 
 
@@ -66,13 +76,14 @@ Here's the extracted daily round: Date: @RoundDate, Word Length: @WordLength, Wo
                 return dailyRound; 
             });
 
+            DailyRound = dailyRound; 
+
             // get the mapped word
             var mappedWord = GetMappedWord(dbContext, dailyRound); 
 
             // display values
             RoundDate = dailyRound.RoundDateUTC.ToShortDateString(); 
             WordLength = mappedWord!.Text.Length;
-            Word = mappedWord.Text; 
         }
         catch (Exception ex)
         {
@@ -83,10 +94,53 @@ Here's the extracted daily round: Date: @RoundDate, Word Length: @WordLength, Wo
 
     private async Task VerifyAGuess()
     {
-        // validate the form
-        if (!editContext.Validate())
+        try
         {
-            return;
+            // validate the form
+            if (!editContext.Validate())
+            {
+                return;
+            }
+
+            CustomErrorMessage = "";
+
+            // perform a basic input validation first
+            string? message = await SubmissionService.ValidateInput(Input.Guess.Trim().ToLower(), DailyRound.Id, UserManager.GetUserId(AuthenticationState.User));
+            // if input validation failed - display an error message
+            if (!string.IsNullOrEmpty(message))
+            {
+                CustomErrorMessage = message;
+                return;
+            }
+            // otherwise, compare it with a guessed word, save it, and then make a decision - whether it's correct or not
+            TriedWord triedWord = await SubmissionService.TryWord(Input.Guess.Trim().ToLower(), DailyRound.Id, UserManager.GetUserId(AuthenticationState.User));
+            // display the result using a just received word
+            DisplayResult(triedWord);
+
+            // if a guess is correct - do more work, enter a winner user record, trigger notifications, etc. 
+            if (triedWord.IsCorrect)
+            {
+                // get a daily round with updated info which will have a winner user id and a time they won
+                DailyRound dailyRound = await SubmissionService.FinishDailyRound(triedWord);
+            }
+
+
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Something went wrong while validating your word: {ex.Message}"); 
+        }
+    }
+
+    private void DisplayResult(TriedWord triedWord)
+    {
+        if (triedWord.IsCorrect)
+        {
+            // show a different UI
+        }
+        else
+        {
+            // show a different UI
         }
     }
 
@@ -104,6 +158,7 @@ Here's the extracted daily round: Date: @RoundDate, Word Length: @WordLength, Wo
             // display values
             RoundDate = dailyRound.RoundDateUTC.ToShortDateString();
             WordLength = mappedWord!.Text.Length;
+            
         }); 
     }
 

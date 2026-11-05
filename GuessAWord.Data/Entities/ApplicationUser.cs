@@ -12,5 +12,7 @@ namespace GuessAWord.Data.Entities
         public virtual ICollection<TriedWord> TriedWords { get; set; } = new List<TriedWord>();
         public virtual ICollection<DailyRound> DailyRounds { get; set; } = new List<DailyRound>(); 
         public virtual ICollection<BalanceTransaction> BalanceTransactions { get; set; } = new List<BalanceTransaction>();
+        // for preventing multiple concurrent operations
+        public int LockVersion { get; set; }
     }
 }

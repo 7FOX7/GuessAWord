@@ -96,6 +96,10 @@ builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentitySendGridEma
 
 // Register a custom notify service to send a daily round from a background service and then receive it on the subscriber
 builder.Services.AddSingleton<NotifyService<DailyRound>>();
+// register a submission service which is the main service in handling word submissions and notifying other services on winning, round completion, etc.
+builder.Services.AddSingleton<SubmissionService>();
+// add memory cache (it's Redis alternative)
+builder.Services.AddMemoryCache(); 
 
 builder.Services.AddResiliencePipeline("webResiliencePipeline", config =>
 {
