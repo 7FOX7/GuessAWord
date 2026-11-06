@@ -1,5 +1,4 @@
 ﻿@page "/"
-<!-- Have it so the page could be dinamically rerendered (for example, when event is triggered) -->
 @rendermode InteractiveServer
 
 @using GuessAWord.Data
@@ -15,56 +14,180 @@
 @inject NotifyService<DailyRound> NotifyService
 @inject SubmissionService SubmissionService
 @inject UserManager<ApplicationUser> UserManager
-@inject AuthenticationState AuthenticationState
+@inject AuthenticationStateProvider AuthenticationStateProvider
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Daily word | GuessAWord</PageTitle>
 
-Here's the extracted daily round: Date: @RoundDate, Word Length: @WordLength
+<div class="game-page">
+    <header class="game-header">
+        <p class="eyebrow">A little challenge, every day</p>
+        <h1>Guess today's word</h1>
+        <p class="muted">One hidden word. Type your guess and see how you did.</p>
+    </header>
 
-<EditForm EditContext="editContext" method="post" OnSubmit="VerifyAGuess" FormName="guess-form">
-    <DataAnnotationsValidator />
+    <section class="game-card" aria-labelledby="round-heading" aria-busy="@(IsLoading ? "true" : "false")">
+        <div class="round-header">
+            <div>
+                <h2 id="round-heading">Daily challenge</h2>
+                <p class="muted">@RoundDate <span class="utc-label">UTC</span></p>
+            </div>
+            @if (DailyRound is not null)
+            {
+                <span class="length-badge">@WordLength letters</span>
+            }
+        </div>
 
-    <label for="Input.Guess">Your Guess</label>
-    <InputText @bind-Value="Input.Guess" aria-required="true" placeholder="banana" />
-    <ValidationMessage For="@(() => Input.Guess)" />
-    <button type="submit">Submit</button>
-</EditForm>
+        @if (IsLoading)
+        {
+            <p role="status">Loading today's challenge…</p>
+        }
+        else
+        {
+            @if (!IsSignedIn)
+            {
+                <p class="sign-in-note"><a href="Account/Login">Sign in</a> to submit a guess. New here? <a href="Account/Register">Create an account</a>.</p>
+            }
+            <EditForm @key="editContext" EditContext="editContext" method="post" OnSubmit="VerifyAGuess" FormName="guess-form">
+                <DataAnnotationsValidator />
+                <fieldset disabled="@(IsSubmitting || DailyRound is null || !IsSignedIn)">
+                    <label for="guess">Your guess</label>
+                    <p id="guess-help" class="muted input-help">Use English letters only, between 3 and 20 characters.</p>
+                    <div class="guess-controls">
+                        <InputText id="guess" class="form-control guess-input" @bind-Value="Input.Guess"
+                                   aria-required="true" aria-describedby="guess-help" placeholder="Enter a word"
+                                   autocomplete="off" autocapitalize="none" spellcheck="false" />
 
-Custom Error Message will appear here: @CustomErrorMessage
+                        <button class="btn btn-primary submit-guess" type="submit">@(IsSubmitting ? "Checking…" : "Check guess")</button>
+                    </div>
+                    <ValidationMessage For="@(() => Input.Guess)" />
+                </fieldset>
+            </EditForm>
+        }
 
+        <div aria-live="polite" aria-atomic="true">
+            @if (!string.IsNullOrEmpty(ResultMessage))
+            {
+                <div class="feedback @(IsCorrectGuess == true ? "feedback-success" : "feedback-error")" role="status">
+                    <strong>@(IsCorrectGuess == true ? "Correct!" : "Not quite.")</strong> @ResultMessage
+                </div>
+            }
+        </div>
+        @if (!string.IsNullOrEmpty(CustomErrorMessage))
+        {
+            <div class="feedback feedback-error" role="alert">@CustomErrorMessage</div>
+        }
+    </section>
+
+    @if (HasSubmitted)
+    {
+        <section class="database-section" aria-labelledby="database-heading">
+            <header>
+                <p class="eyebrow">Submission snapshot</p>
+                <h2 id="database-heading">Database records</h2>
+                <p class="muted">All rows and stored columns, refreshed after each accepted guess. Times are shown in UTC.</p>
+            </header>
+            @if (!string.IsNullOrEmpty(SnapshotErrorMessage))
+            {
+                <div class="feedback feedback-error" role="alert">@SnapshotErrorMessage</div>
+            }
+            else
+            {
+                <div class="data-card">
+                    <h3 id="daily-rounds-heading">DailyRounds <span class="row-count">@DailyRounds.Count rows</span></h3>
+                    <div class="table-scroll" role="region" aria-labelledby="daily-rounds-heading" tabindex="0">
+                        <table class="records-table">
+                            <caption class="visually-hidden">All DailyRounds records</caption>
+                            <thead><tr><th scope="col">Id</th><th scope="col">RoundDateUTC</th><th scope="col">StartsAtUTC</th><th scope="col">EndsAtUTC</th><th scope="col">WordId</th><th scope="col">WinnerUserId</th><th scope="col">WonAtUTC</th></tr></thead>
+                            <tbody>
+                                @foreach (var round in DailyRounds)
+                                {
+                                    <tr><td>@round.Id</td><td>@round.RoundDateUTC.ToString("yyyy-MM-dd")</td><td>@FormatUtc(round.StartsAtUTC)</td><td>@FormatUtc(round.EndsAtUTC)</td><td>@round.WordId</td><td>@(round.WinnerUserId ?? "—")</td><td>@(round.WonAtUTC?.ToString("yyyy-MM-dd HH:mm:ss.fffffff") ?? "—")</td></tr>
+                                }
+                                @if (DailyRounds.Count == 0)
+                                {
+                                    <tr><td colspan="7" class="empty-state">No daily rounds yet.</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="data-card">
+                    <h3 id="wallets-heading">Wallets <span class="row-count">@Wallets.Count rows</span></h3>
+                    <div class="table-scroll" role="region" aria-labelledby="wallets-heading" tabindex="0">
+                        <table class="records-table">
+                            <caption class="visually-hidden">All Wallets records</caption>
+                            <thead><tr><th scope="col">Id</th><th scope="col">CurrentBalance</th><th scope="col">UserId</th></tr></thead>
+                            <tbody>
+                                @foreach (var wallet in Wallets)
+                                {
+                                    <tr><td>@wallet.Id</td><td>@wallet.CurrentBalance</td><td>@wallet.UserId</td></tr>
+                                }
+                                @if (Wallets.Count == 0)
+                                {
+                                    <tr><td colspan="3" class="empty-state">No wallets yet.</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="data-card">
+                    <h3 id="transactions-heading">BalanceTransactions <span class="row-count">@BalanceTransactions.Count rows</span></h3>
+                    <div class="table-scroll" role="region" aria-labelledby="transactions-heading" tabindex="0">
+                        <table class="records-table">
+                            <caption class="visually-hidden">All BalanceTransactions records</caption>
+                            <thead><tr><th scope="col">Id</th><th scope="col">OperationType</th><th scope="col">CreatedAtUTC</th><th scope="col">Amount</th><th scope="col">BalanceBefore</th><th scope="col">BalanceAfter</th><th scope="col">UserId</th><th scope="col">DailyRoundId</th></tr></thead>
+                            <tbody>
+                                @foreach (var transaction in BalanceTransactions)
+                                {
+                                    <tr><td>@transaction.Id</td><td>@transaction.OperationType (@((int)transaction.OperationType))</td><td>@FormatUtc(transaction.CreatedAtUTC)</td><td>@transaction.Amount</td><td>@transaction.BalanceBefore</td><td>@transaction.BalanceAfter</td><td>@transaction.UserId</td><td>@transaction.DailyRoundId</td></tr>
+                                }
+                                @if (BalanceTransactions.Count == 0)
+                                {
+                                    <tr><td colspan="8" class="empty-state">No balance transactions yet.</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+        </section>
+    }
+</div>
 
 
 @code {
-    // TODO: Make it nicer. For now, just reset it every time a word is submitted
-    private string CustomErrorMessage { get; set; } = string.Empty; 
-
-    private DailyRound DailyRound { get; set; }
-
-    private string RoundDate { get; set; } = DateTime.UtcNow.ToShortDateString(); 
-
+    private string CustomErrorMessage { get; set; } = string.Empty;
+    private string ResultMessage { get; set; } = string.Empty;
+    private string SnapshotErrorMessage { get; set; } = string.Empty;
+    private bool? IsCorrectGuess { get; set; }
+    private bool IsLoading { get; set; } = true;
+    private bool IsSubmitting { get; set; }
+    private bool IsSignedIn { get; set; }
+    private bool HasSubmitted { get; set; }
+    private DailyRound? DailyRound { get; set; }
+    private string RoundDate { get; set; } = DateTime.UtcNow.ToShortDateString();
     private int WordLength { get; set; }
-
-    private EditContext editContext { get; set; } = default!; 
+    private List<DailyRound> DailyRounds { get; set; } = [];
+    private List<Wallet> Wallets { get; set; } = [];
+    private List<BalanceTransaction> BalanceTransactions { get; set; } = [];
+    private EditContext editContext { get; set; } = default!;
 
     [SupplyParameterFromForm]
-    private InputModel Input { get; set; } = default!; 
+    private InputModel Input { get; set; } = default!;
 
-    // this method will be called when the component is initialized (that is, when the page is loaded). it will retrieve the daily round from the database and set the DailyRound property.
     protected override async Task OnInitializedAsync()
     {
-        Input ??= new(); 
+        Input ??= new();
         editContext = new EditContext(Input);
+        NotifyService.Notify += OnNotify;
 
         try
         {
-            // subscribe to the event and receive a daily record every time notification is triggered
-            NotifyService.Notify += OnNotify;
-
-            // extract the resilience pipeline from the service provider directly because we can't inject the resilience pipeline without using the key
+            var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            IsSignedIn = authenticationState.User.Identity?.IsAuthenticated == true;
             var resiliencePipeline = serviceProvider.GetRequiredKeyedService<ResiliencePipeline>("webResiliencePipeline");
-
-            // this will give us a scoped dbContext which is created from a singleton dbContextFactory service
-            // NOTE: don't forget to dispose of the dbContext after using it. DbContextFacotry doesn't manage the lifetime of the DbContext instances it creates, so it's important to dispose of them when they are no longer needed to free up resources and avoid potential memory leaks.
             using var dbContext = await dbContextFactory.CreateDbContextAsync();
 
             var dailyRound = await resiliencePipeline.ExecuteAsync(async token =>
@@ -73,106 +196,150 @@ Custom Error Message will appear here: @CustomErrorMessage
                 // answer: ToShortDateString() is enough for this purpose, as it provides a concise representation of the date without the time component. It will return a string in the format "MM/dd/yyyy" (or the equivalent format based on the current culture), which is sufficient for creating a DailyRound record based on the current date. Using ToLongDateString() would include additional information such as the day of the week and the full month name, which is not necessary for this use case.
                 var dailyRound = await Ensurer.DailyRoundCreated(dbContext, DateOnly.Parse(DateTime.UtcNow.ToShortDateString()));
 
-                return dailyRound; 
+                return dailyRound;
             });
 
-            DailyRound = dailyRound; 
+            var wordLength = await GetWordLengthAsync(dbContext, dailyRound);
 
-            // get the mapped word
-            var mappedWord = GetMappedWord(dbContext, dailyRound); 
-
-            // display values
-            RoundDate = dailyRound.RoundDateUTC.ToShortDateString(); 
-            WordLength = mappedWord!.Text.Length;
+            DailyRound = dailyRound;
+            RoundDate = dailyRound.RoundDateUTC.ToShortDateString();
+            WordLength = wordLength;
         }
         catch (Exception ex)
         {
-            // log the exception
+            CustomErrorMessage = "Today's challenge couldn't be loaded. Please refresh the page to try again.";
             Console.WriteLine($"An error occurred while retrieving the daily round for the page: {ex.Message}");
+        }
+        finally
+        {
+            IsLoading = false;
         }
     }
 
     private async Task VerifyAGuess()
     {
+        if (IsSubmitting || IsLoading || DailyRound is null)
+        {
+            return;
+        }
+
+        CustomErrorMessage = string.Empty;
+        ResultMessage = string.Empty;
+        IsCorrectGuess = null;
+        Input.Guess = Input.Guess?.Trim() ?? string.Empty;
+        if (!editContext.Validate())
+        {
+            return;
+        }
+
+        IsSubmitting = true;
+        
+        var dailyRoundId = DailyRound.Id;
+
         try
         {
-            // validate the form
-            if (!editContext.Validate())
+            var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            var userId = UserManager.GetUserId(authenticationState.User);
+            if (string.IsNullOrEmpty(userId))
             {
+                IsSignedIn = false;
+                CustomErrorMessage = "Please sign in before submitting a guess.";
                 return;
             }
 
-            CustomErrorMessage = "";
-
-            // perform a basic input validation first
-            string? message = await SubmissionService.ValidateInput(Input.Guess.Trim().ToLower(), DailyRound.Id, UserManager.GetUserId(AuthenticationState.User));
-            // if input validation failed - display an error message
+            var normalizedGuess = Input.Guess.ToLower();
+            string? message = await SubmissionService.ValidateInput(normalizedGuess, dailyRoundId, userId);
             if (!string.IsNullOrEmpty(message))
             {
                 CustomErrorMessage = message;
                 return;
             }
-            // otherwise, compare it with a guessed word, save it, and then make a decision - whether it's correct or not
-            TriedWord triedWord = await SubmissionService.TryWord(Input.Guess.Trim().ToLower(), DailyRound.Id, UserManager.GetUserId(AuthenticationState.User));
-            // display the result using a just received word
-            DisplayResult(triedWord);
 
-            // if a guess is correct - do more work, enter a winner user record, trigger notifications, etc. 
+            var triedWord = await SubmissionService.TryWord(normalizedGuess, dailyRoundId, userId);
+            // regardless of whether a user guessed a word - update a 'shared' UI
+            DisplayResult(triedWord);
+            // if the word is correct - do a bit more extra work
             if (triedWord.IsCorrect)
             {
-                // get a daily round with updated info which will have a winner user id and a time they won
-                DailyRound dailyRound = await SubmissionService.FinishDailyRound(triedWord);
+                var finishedDailyRound = await SubmissionService.FinishDailyRound(triedWord);
+                DailyRound = finishedDailyRound;
             }
 
-
+            HasSubmitted = true;
+            await RefreshTablesAsync();
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Something went wrong while validating your word: {ex.Message}"); 
+            CustomErrorMessage = "We couldn't complete your submission. Please try again.";
+            Console.WriteLine($"Something went wrong while validating your word: {ex.Message}");
+        }
+        finally
+        {
+            IsSubmitting = false;
         }
     }
 
     private void DisplayResult(TriedWord triedWord)
     {
-        if (triedWord.IsCorrect)
+        IsCorrectGuess = triedWord.IsCorrect;
+        ResultMessage = triedWord.IsCorrect
+            ? $"You guessed the word: '{triedWord.Text}'. Nicely done!"
+            : $"'{triedWord.Text}' isn't today's word. Try another guess!";
+    }
+
+    private async Task RefreshTablesAsync()
+    {
+        SnapshotErrorMessage = string.Empty;
+        try
         {
-            // show a different UI
+            // A fresh context reads committed values after FinishDailyRound has finished.
+            using var dbContext = await dbContextFactory.CreateDbContextAsync();
+            var rounds = await dbContext.DailyRounds.AsNoTracking().OrderBy(r => r.Id).ToListAsync();
+            var wallets = await dbContext.Wallets.AsNoTracking().OrderBy(w => w.Id).ToListAsync();
+            var transactions = await dbContext.BalanceTransactions.AsNoTracking().OrderBy(t => t.Id).ToListAsync();
+            DailyRounds = rounds;
+            Wallets = wallets;
+            BalanceTransactions = transactions;
         }
-        else
+        catch (Exception ex)
         {
-            // show a different UI
+            SnapshotErrorMessage = "Your guess was recorded, but the database tables couldn't be refreshed. They will refresh after your next accepted guess.";
+            Console.WriteLine($"Something went wrong while loading database records: {ex.Message}");
         }
     }
+
+    private static string FormatUtc(DateTimeOffset value) => value.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fffffff");
 
     public async Task OnNotify(string key, DailyRound dailyRound)
     {
-        // this will give us a scoped dbContext which is created from a singleton dbContextFactory service
-        // NOTE: don't forget to dispose of the dbContext after using it. DbContextFacotry doesn't manage the lifetime of the DbContext instances it creates, so it's important to dispose of them when they are no longer needed to free up resources and avoid potential memory leaks.
         using var dbContext = await dbContextFactory.CreateDbContextAsync();
-
-        // get the mapped word
-        var mappedWord = GetMappedWord(dbContext, dailyRound); 
+        var wordLength = await GetWordLengthAsync(dbContext, dailyRound);
 
         await InvokeAsync(() =>
         {
-            // display values
+            if (DailyRound?.Id != dailyRound.Id)
+            {
+                ResultMessage = string.Empty;
+                IsCorrectGuess = null;
+                CustomErrorMessage = string.Empty;
+                Input.Guess = string.Empty;
+                editContext = new EditContext(Input);
+            }
+
+            DailyRound = dailyRound;
             RoundDate = dailyRound.RoundDateUTC.ToShortDateString();
-            WordLength = mappedWord!.Text.Length;
-            
-        }); 
+            WordLength = wordLength;
+            StateHasChanged();
+        });
     }
 
-    public void Dispose() => NotifyService.Notify -= OnNotify;
-
-    private Word GetMappedWord(ApplicationDbContext dbContext, DailyRound dailyRound)
+    public void Dispose()
     {
-        if (dbContext is null || dailyRound is null)
-        {
-            throw new InvalidOperationException("Make sure dbContext and daily round are provided"); 
-        }
-
-        return dbContext.DailyRounds.AsNoTracking().Where(d => d.Id == dailyRound.Id).Include(d => d.Word).First().Word; 
+        NotifyService.Notify -= OnNotify;
     }
+
+    private static Task<int> GetWordLengthAsync(ApplicationDbContext dbContext, DailyRound dailyRound) =>
+        dbContext.DailyRounds.AsNoTracking().Where(d => d.Id == dailyRound.Id).Select(d => d.Word.Text.Length).FirstAsync();
 
     private sealed class InputModel
     {
