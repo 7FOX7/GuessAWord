@@ -18,6 +18,8 @@
 
 <PageTitle>Daily word | GuessAWord</PageTitle>
 
+<RewardModalWindow IsVisible="ShowRewardModalWindow" OnClose="() => ShowRewardModalWindow = false" WinnerUserName="WinnerUserName" RewardAmount="REWARD_AMOUNT"></RewardModalWindow>
+
 <div class="game-page">
     <header class="game-header">
         <p class="eyebrow">A little challenge, every day</p>
@@ -156,6 +158,10 @@
     }
 </div>
 
+Who won: @WinnerUserName
+When they won: @WonAt
+What the word was: @GuessedWord
+
 
 @code {
     private string CustomErrorMessage { get; set; } = string.Empty;
@@ -176,6 +182,12 @@
 
     [SupplyParameterFromForm]
     private InputModel Input { get; set; } = default!;
+
+    private string WinnerUserName { get; set; } = string.Empty; 
+    private string WonAt { get; set; } = string.Empty; 
+    private string GuessedWord { get; set; } = string.Empty; 
+
+    private bool ShowRewardModalWindow { get; set; } = false; 
 
     protected override async Task OnInitializedAsync()
     {
@@ -204,6 +216,19 @@
             DailyRound = dailyRound;
             RoundDate = dailyRound.RoundDateUTC.ToShortDateString();
             WordLength = wordLength;
+
+            // if we have a winner (for example, the event was triggered after we determined a winner for the current daily round), then display the winner info
+            if (dailyRound.WinnerUserId != null && dailyRound.WonAtUTC != null)
+            {
+                // display the winner user name, time they won and disable the form
+                WinnerUserName = await GetWinnerUserNameAsync(dbContext, dailyRound);
+                // NOTE: in theory ```dailyRound.WonAtUTC``` should not be null here. copiler is complaining for no reason, that's why we're using a fall back
+                WonAt = FormatUtc(dailyRound.WonAtUTC ?? DateTimeOffset.UtcNow);
+                GuessedWord = await GetGuessedWordAsync(dbContext, dailyRound);
+
+                // disable the form by setting the current Daily Round to null
+                DailyRound = null;
+            }
         }
         catch (Exception ex)
         {
@@ -238,8 +263,7 @@
 
         try
         {
-            var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-            var userId = UserManager.GetUserId(authenticationState.User);
+            var userId = await GetUserId(); 
             if (string.IsNullOrEmpty(userId))
             {
                 IsSignedIn = false;
@@ -314,20 +338,38 @@
         using var dbContext = await dbContextFactory.CreateDbContextAsync();
         var wordLength = await GetWordLengthAsync(dbContext, dailyRound);
 
-        await InvokeAsync(() =>
+        await InvokeAsync(async () =>
         {
-            if (DailyRound?.Id != dailyRound.Id)
-            {
-                ResultMessage = string.Empty;
-                IsCorrectGuess = null;
-                CustomErrorMessage = string.Empty;
-                Input.Guess = string.Empty;
-                editContext = new EditContext(Input);
-            }
+            // reset all the UI
+            ResultMessage = string.Empty;
+            IsCorrectGuess = null;
+            CustomErrorMessage = string.Empty;
+            Input.Guess = string.Empty;
+            editContext = new EditContext(Input);
 
             DailyRound = dailyRound;
             RoundDate = dailyRound.RoundDateUTC.ToShortDateString();
             WordLength = wordLength;
+
+            // if we have a winner (for example, the event was triggered after we determined a winner for the current daily round), then display the winner info
+            if (dailyRound.WinnerUserId != null && dailyRound.WonAtUTC != null)
+            {
+                // get the current user
+                string userId = await GetUserId() ?? "no user id";  
+
+                // make sure the reward modal window is shown only to a user who gussed the word correctly - other users should not see the reward window
+                ShowRewardModalWindow = dailyRound.WinnerUserId == userId; 
+
+                // display the winner user name, time they won and disable the form
+                WinnerUserName = await GetWinnerUserNameAsync(dbContext, dailyRound);
+                // NOTE: in theory ```dailyRound.WonAtUTC``` should not be null here. copiler is complaining for no reason, that's why we're using a fall back 
+                WonAt = FormatUtc(dailyRound.WonAtUTC ?? DateTimeOffset.UtcNow); 
+                GuessedWord = await GetGuessedWordAsync(dbContext, dailyRound); 
+
+                // disable the form by setting the current Daily Round to null
+                DailyRound = null; 
+            }
+
             StateHasChanged();
         });
     }
@@ -339,6 +381,28 @@
 
     private static Task<int> GetWordLengthAsync(ApplicationDbContext dbContext, DailyRound dailyRound) =>
         dbContext.DailyRounds.AsNoTracking().Where(d => d.Id == dailyRound.Id).Select(d => d.Word.Text.Length).FirstAsync();
+
+    private static async Task<string> GetWinnerUserNameAsync(ApplicationDbContext dbContext, DailyRound dailyRound) 
+    {
+        string winnerUserName = await dbContext.Users.AsNoTracking().Where(u => u.Id == dailyRound.WinnerUserId).Select(u => u.UserName).FirstAsync() ?? "[WINNER USERNAME]";
+
+        return winnerUserName;
+    }
+
+    private static async Task<string> GetGuessedWordAsync(ApplicationDbContext dbContext, DailyRound dailyRound)
+    {
+        string guessedWord = await dbContext.Words.AsNoTracking().Where(w => w.Id == dailyRound.WordId).Select(w => w.Text).FirstAsync(); 
+
+        return guessedWord; 
+    }
+
+    private async Task<string?> GetUserId()
+    {
+        var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var userId = UserManager.GetUserId(authenticationState.User); 
+
+        return userId; 
+    }
 
     private sealed class InputModel
     {
