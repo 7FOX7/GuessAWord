@@ -13,6 +13,8 @@ namespace GuessAWord.Data.Contexts
 
         public DbSet<DailyRound> DailyRounds { get; set; }
 
+        public DbSet<TriedWord> TriedWords { get; set; }
+
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
         {
         }
