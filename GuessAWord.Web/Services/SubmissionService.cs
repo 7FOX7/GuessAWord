@@ -9,7 +9,7 @@ using static GuessAWord.Web.Constants;
 namespace GuessAWord.Web.Services
 {
     // TODO: think about making this class a base class for specific scenarios. right now it's used solely for checking if the word submitted by a user is correct
-    public class SubmissionService(IDbContextFactory<ApplicationDbContext> dbContextFactory, IMemoryCache cache, AttemptsService attemptsService)
+    public class SubmissionService(IDbContextFactory<ApplicationDbContext> dbContextFactory, IMemoryCache cache, AttemptsService attemptsService, NotifyService<DailyRound> notifyService)
     {
         // Brainstorming: 
         // "
@@ -82,6 +82,9 @@ namespace GuessAWord.Web.Services
             // if 'finishedDailyRound' is null, something went wrong while assigning a win to a user - throw an exception, the daily round isn't finished yet
             DailyRound finishedDailyRound = await TryFinishDailyRoundAsync(triedWord) ?? throw new Exception("Couldn't determine a winner even though there were correct guesses");
 
+            // trigger the event to then display a winner and right correct guess
+            // NOTE: trigger all notifications from SERVICES; don't have a page that's subscribed to a certain event and generates that event itself. => don't have a home page subscribed to the event to receive a daily round that triggers that event itself
+            await notifyService.Update("daily-round-finish", finishedDailyRound); 
             return finishedDailyRound; 
         }
 
@@ -165,7 +168,7 @@ namespace GuessAWord.Web.Services
                         // set the won time
                         setters.SetProperty(
                             p => p.WonAtUTC,
-                            p => DateTime.UtcNow
+                            p => DateTimeOffset.UtcNow
                         );
                     });
 
