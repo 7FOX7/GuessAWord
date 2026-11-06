@@ -15,6 +15,10 @@ namespace GuessAWord.Data.Contexts
 
         public DbSet<TriedWord> TriedWords { get; set; }
 
+        public DbSet<Wallet> Wallets { get; set; }
+
+        public DbSet<BalanceTransaction> BalanceTransactions { get; set; }
+
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
         {
         }
