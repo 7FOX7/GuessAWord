@@ -1,0 +1,24 @@
+﻿@if (IsVisible)
+{
+    <div>
+        <p>Hello @WinnerUserName!</p>
+        Congratulations, you guessed a word correctly and just won @RewardAmount coins
+        Check your balance here <a href="Pages/Balance" />
+
+        <button @onclick="OnClose">Got It!</button>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public bool IsVisible { get; set; }
+
+    [Parameter]
+    public string WinnerUserName { get; set; } = string.Empty; 
+
+    [Parameter]
+    public int RewardAmount { get; set; }
+
+    [Parameter]
+    public Action OnClose { get; set; }
+}
