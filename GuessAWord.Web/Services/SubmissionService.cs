@@ -102,7 +102,7 @@ namespace GuessAWord.Web.Services
                 }
 
                 // count the number of attempts
-                int attemptsUsed = await attemptsService.GetAttemptsUsed(int.Parse(triedWord.UserId), triedWord.DailyRoundId);
+                int attemptsUsed = await attemptsService.GetAttemptsUsed(triedWord.UserId, triedWord.DailyRoundId);
                 // if a user used all their attempts - throw an error
                 if (attemptsUsed >= MAX_ATTEMPTS)
                 {
