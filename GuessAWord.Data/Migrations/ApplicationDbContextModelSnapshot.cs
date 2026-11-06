@@ -152,8 +152,8 @@ namespace GuessAWord.Data.Migrations
                     b.Property<string>("WinnerUserId")
                         .HasColumnType("nvarchar(450)");
 
-                    b.Property<DateTime?>("WonAtUTC")
-                        .HasColumnType("datetime2");
+                    b.Property<DateTimeOffset?>("WonAtUTC")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<int>("WordId")
                         .HasColumnType("int");
