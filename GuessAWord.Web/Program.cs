@@ -58,6 +58,11 @@ builder.Services.AddCascadingAuthenticationState();
 
 builder.Services.AddScoped<IdentityRedirectManager>();
 
+// register a submission service which is the main service in handling word submissions and notifying other services on winning, round completion, etc.
+builder.Services.AddSingleton<SubmissionService>();
+// add memory cache (it's Redis alternative)
+builder.Services.AddMemoryCache();
+
 // IdentityRevalidatingAuthenticationStateProvider inherits from a class which inherits from AuthenticationStateProvider. So, "IdentityRevalidatingAuthenticationStateProvider" is an enhanced, 'Identity'-specific version of "AuthenticationStateProvider"
 
 // question: what's an authentication state? 
