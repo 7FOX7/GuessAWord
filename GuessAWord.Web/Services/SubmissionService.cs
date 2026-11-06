@@ -40,14 +40,15 @@ namespace GuessAWord.Web.Services
             return null;
         }
 
-        public async Task<TriedWord> TryWord(string normalizedInputText, int dailyRoundId, string userId)
+        public async Task<bool> GuessAWord(string normalizedInputText, int dailyRoundId, string userId)
         {
             if (string.IsNullOrEmpty(normalizedInputText) || dailyRoundId <= 0 || string.IsNullOrEmpty(userId))
             {
-                throw new ArgumentException("Not all arguments were provided");
+                throw new ArgumentException("Not all arguments are provided");
             }
-            // try to get the guessed word from cache first
-            string? cachedWord = cache.Get<string>(GUESSED_WORD_CACHE_KEY);
+
+            string cachedWord = await GetCachedWordAsync(dailyRoundId); 
+            
             // will be storing the tried word info
             TriedWord triedWord = new TriedWord
             {
@@ -57,28 +58,27 @@ namespace GuessAWord.Web.Services
                 DailyRoundId = dailyRoundId
             };
 
-            // if there's no guessed word in cache - extract it from the db
-            if (string.IsNullOrEmpty(cachedWord))
-            {
-                // question: 'dbContext' declared here isn't avaialable outside of the 'if' block. so, is it disposed after the 'if' block ends or is it disposed after the method ends?
-                // answer: 'dbContext' is disposed after the 'if' block ends, because it is declared within the 'if' block. The 'using' statement ensures that the object is disposed of as soon as it goes out of scope, which in this case is at the end of the 'if' block. If you need to use 'dbContext' outside of the 'if' block, you should declare it outside of the block and then initialize it within the block if necessary.
-                using var dbContext = await dbContextFactory.CreateDbContextAsync();
-                // extract the guessed word from the db
-                Word guessedWord = dbContext.DailyRounds.AsNoTracking().Where(d => d.Id == dailyRoundId).Include(d => d.Word).First().Word;
-                // put the guessed word to cache, so next time we can get it from cache
-                cache.Set(GUESSED_WORD_CACHE_KEY, guessedWord.Text);
-                // the word is correct if it matches the guessed word
-                triedWord.IsCorrect = normalizedInputText == guessedWord.Text;
-            }
             // save the tried word regardless of whether it's correct or not
             bool saved = await SaveWordAsync(triedWord);
 
             if (!saved)
             {
-                throw new Exception("Ooops... couldn't validate the word");
+                throw new Exception("Failed to save a word");
+            }
+            // if the guess is incorrect - return early
+            if (!triedWord.IsCorrect)
+            {
+                return false; 
+            }
+            // if 'roundFinished' is true, the user won; 
+            // if 'roundFinished' is false, something went wrong while assigning a win to a user - throw an exception, it's not a win yet
+            bool roundFinished = await TryFinishDailyRoundAsync(triedWord);
+            if (!roundFinished)
+            {
+                throw new Exception("Couldn't determine a winner"); 
             }
 
-            return triedWord;
+            return true; 
         }
 
         private async Task<bool> SaveWordAsync(TriedWord triedWord)
@@ -137,7 +137,7 @@ namespace GuessAWord.Web.Services
         }
 
         // this method will be used to determine who a winner will be for the current daily round
-        public async Task<DailyRound> FinishDailyRound(TriedWord triedWord)
+        public async Task<bool> TryFinishDailyRoundAsync(TriedWord triedWord)
         {
             using var dbContext = await dbContextFactory.CreateDbContextAsync();
             // begin a transaction
@@ -184,11 +184,21 @@ namespace GuessAWord.Web.Services
                     // increase the balance by 100 for now
                     wallet.CurrentBalance += REWARD_AMOUNT;
                     // set the balance after
-                    balanceAfter = wallet.CurrentBalance;
+                    balanceAfter = wallet.CurrentBalance + REWARD_AMOUNT;
                     dbContext.Wallets.Entry(wallet).State = EntityState.Detached;
+                    // update the wallet
+                    dbContext.Wallets.Update(wallet);
                 }
-                // update the wallet
-                dbContext.Wallets.Update(wallet);
+                else
+                {
+                    dbContext.Wallets.Add(new Wallet()
+                    {
+                        CurrentBalance = REWARD_AMOUNT,
+                        UserId = triedWord.UserId,
+                    });
+                    balanceAfter = REWARD_AMOUNT; 
+                }
+
                 await dbContext.SaveChangesAsync();
 
                 // add a new transaction for the current user
@@ -206,21 +216,42 @@ namespace GuessAWord.Web.Services
 
                 // commit a transaction
                 await transaction.CommitAsync();
+                // return true indicating the user won
+                return true; 
             }
             catch (InvalidOperationException ex)
             {
-                await transaction.RollbackAsync();
                 Console.WriteLine(ex.Message);
             }
             catch (Exception ex)
             {
-                await transaction.RollbackAsync();
                 Console.WriteLine($"Something went wrong during a transaction: {ex.Message}");
             }
 
-            // regardless of whether transaction was commited, rolled back, or failed - return the current daily round
-            var dailyRound = dbContext.DailyRounds.Where(d => d.Id == triedWord.DailyRoundId).First();
-            return dailyRound;
+            await transaction.RollbackAsync();
+            return false; 
+        }
+
+        private async Task<string> GetCachedWordAsync(int dailyRoundId)
+        {
+            // question: why cachedWord is nullable? I thought if cache doesn't have it yet, then it's created on the fly and returned, otherwise, if it exists in cache, then it's returned. So, how can it be null?
+            // answer: cachedWord is nullable because the cache may not have the guessed word yet, and the database query to retrieve the guessed word may return null if the daily round does not exist or if there is no associated word for that daily round. In such cases, cachedWord will be null, and we need to handle that scenario appropriately in our code.
+            string cachedWord = await cache.GetOrCreateAsync(GUESSED_WORD_CACHE_KEY, async entry =>
+            {
+                // set the expiration options
+                MemoryCacheEntryOptions options = new MemoryCacheEntryOptions()
+                {
+                    AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(5)
+                };
+
+                using var dbContext = await dbContextFactory.CreateDbContextAsync();
+                // extract the guessed word from the db
+                Word guessedWord = dbContext.DailyRounds.AsNoTracking().Where(d => d.Id == dailyRoundId).Select(d => d.Word).First();
+                // by returning you store the guessed word in cache, and next time you're extracting the word from cache
+                return guessedWord.Text;
+            }) ?? throw new Exception("Guessed word is not found in cache or in the database");
+
+            return cachedWord;
         }
     }
 }

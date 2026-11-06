@@ -255,15 +255,14 @@
                 return;
             }
 
-            var triedWord = await SubmissionService.TryWord(normalizedGuess, dailyRoundId, userId);
-            // regardless of whether a user guessed a word - update a 'shared' UI
-            DisplayResult(triedWord);
-            // if the word is correct - do a bit more extra work
-            if (triedWord.IsCorrect)
+            bool isCorrect = await SubmissionService.GuessAWord(normalizedGuess, dailyRoundId, userId);
+            // if the word is correct (win) - do a bit some extra work
+            if (isCorrect)
             {
-                var finishedDailyRound = await SubmissionService.FinishDailyRound(triedWord);
-                DailyRound = finishedDailyRound;
-            }
+                // DailyRound = finishedDailyRound;
+            } 
+            // the result will be shown regardless of the outcome
+            DisplayResult(isCorrect);
 
             HasSubmitted = true;
             await RefreshTablesAsync();
@@ -271,7 +270,7 @@
         catch (Exception ex)
         {
             CustomErrorMessage = "We couldn't complete your submission. Please try again.";
-            Console.WriteLine($"Something went wrong while validating your word: {ex.Message}");
+            Console.WriteLine($"Something went wrong while validating a word: {ex.Message}");
         }
         finally
         {
@@ -279,12 +278,10 @@
         }
     }
 
-    private void DisplayResult(TriedWord triedWord)
+    private void DisplayResult(bool isCorrect)
     {
-        IsCorrectGuess = triedWord.IsCorrect;
-        ResultMessage = triedWord.IsCorrect
-            ? $"You guessed the word: '{triedWord.Text}'. Nicely done!"
-            : $"'{triedWord.Text}' isn't today's word. Try another guess!";
+        IsCorrectGuess = isCorrect;
+        ResultMessage = isCorrect ? "You guessed the word. Nicely done!" : "Ooops. Try another guess!";
     }
 
     private async Task RefreshTablesAsync()
