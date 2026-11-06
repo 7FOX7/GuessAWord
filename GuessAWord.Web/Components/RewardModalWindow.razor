@@ -1,11 +1,13 @@
 ﻿@if (IsVisible)
 {
-    <div>
-        <p>Hello @WinnerUserName!</p>
-        Congratulations, you guessed a word correctly and just won @RewardAmount coins
-        Check your balance here <a href="Pages/Balance" />
+    <div class="reward-modal-overlay" role="dialog" aria-modal="true">
+        <form class="reward-modal-card">
+            <p>Hello @WinnerUserName!</p>
+            Congratulations, you guessed a word correctly and just won @RewardAmount coins
+            Check your balance here <a href="Pages/Balance" />
 
-        <button @onclick="OnClose">Got It!</button>
+            <button type="button" @onclick="OnClose">Got It!</button>
+        </form>
     </div>
 }
 

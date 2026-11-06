@@ -1,0 +1,36 @@
+.reward-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: rgb(18 29 48 / 65%);
+}
+
+.reward-modal-card {
+    width: min(100%, 720px);
+    padding: clamp(1.25rem, 3vw, 2rem);
+    color: #203047;
+    background: #fff;
+    border: 1px solid #dce3ee;
+    border-top: 4px solid #4663a3;
+    border-radius: 14px;
+    box-shadow: 0 4px 18px rgb(32 48 71 / 12%);
+}
+
+.reward-modal-card p {
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+.reward-modal-card button {
+    display: block;
+    margin-top: 1.25rem;
+    padding: .75rem 1.25rem;
+    color: #fff;
+    font-weight: 600;
+    background: #1b6ec2;
+    border: 1px solid #1861ac;
+    border-radius: 8px;
+}
