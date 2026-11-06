@@ -44,6 +44,11 @@ namespace GuessAWord.Data
             await dbContext.SaveChangesAsync();
             // return a daily round
             return newDailyRound; 
-        }  
+        }
+
+        public static bool WordAlreadyTried(ApplicationDbContext dbContext, string text, int dailyRoundId, string userId)
+        {
+            return dbContext.TriedWords.Where(tw => tw.Text == text && tw.DailyRoundId == dailyRoundId && tw.UserId == userId).Any();
+        }
     }
 }
