@@ -31,6 +31,13 @@ namespace GuessAWord.Web.Services
             }
             // create db context using a factory, and then dispose it after the method is done
             using var dbContext = await dbContextFactory.CreateDbContextAsync();
+            
+            // if we already have a winner for the current daily round - reject all submissions
+            var currentDailyRound = dbContext.DailyRounds.AsNoTracking().Where(d => d.Id == dailyRoundId).First();
+            if (currentDailyRound.WinnerUserId != null)
+            {
+                return "The current round is finished. No new submissions will be considered";
+            }
             // check if a word was already submitted by a user
             if (Ensurer.WordAlreadyTried(dbContext, normalizedInputText, dailyRoundId, userId))
             {
@@ -40,7 +47,8 @@ namespace GuessAWord.Web.Services
             return null;
         }
 
-        public async Task<bool> GuessAWord(string normalizedInputText, int dailyRoundId, string userId)
+        // Daily round will only be returned if we have a winner. If null is returned that means a user guess was incorrect
+        public async Task<DailyRound?> GuessAWord(string normalizedInputText, int dailyRoundId, string userId)
         {
             if (string.IsNullOrEmpty(normalizedInputText) || dailyRoundId <= 0 || string.IsNullOrEmpty(userId))
             {
@@ -65,20 +73,16 @@ namespace GuessAWord.Web.Services
             {
                 throw new Exception("Failed to save a word");
             }
-            // if the guess is incorrect - return early
+            // if the guess is incorrect - return no daily round
             if (!triedWord.IsCorrect)
             {
-                return false; 
+                return null; 
             }
-            // if 'roundFinished' is true, the user won; 
-            // if 'roundFinished' is false, something went wrong while assigning a win to a user - throw an exception, it's not a win yet
-            bool roundFinished = await TryFinishDailyRoundAsync(triedWord);
-            if (!roundFinished)
-            {
-                throw new Exception("Couldn't determine a winner"); 
-            }
+            // if 'finishedDailyRound' is NOT null, we were able to create a winner successfully; 
+            // if 'finishedDailyRound' is null, something went wrong while assigning a win to a user - throw an exception, the daily round isn't finished yet
+            DailyRound finishedDailyRound = await TryFinishDailyRoundAsync(triedWord) ?? throw new Exception("Couldn't determine a winner even though there were correct guesses");
 
-            return true; 
+            return finishedDailyRound; 
         }
 
         private async Task<bool> SaveWordAsync(TriedWord triedWord)
@@ -137,7 +141,8 @@ namespace GuessAWord.Web.Services
         }
 
         // this method will be used to determine who a winner will be for the current daily round
-        public async Task<bool> TryFinishDailyRoundAsync(TriedWord triedWord)
+        // NOTE: daily round will be returned only if we determined a winner successfully
+        public async Task<DailyRound?> TryFinishDailyRoundAsync(TriedWord triedWord)
         {
             using var dbContext = await dbContextFactory.CreateDbContextAsync();
             // begin a transaction
@@ -216,8 +221,8 @@ namespace GuessAWord.Web.Services
 
                 // commit a transaction
                 await transaction.CommitAsync();
-                // return true indicating the user won
-                return true; 
+                // return the current daily round with winner user id set - indicating we have a winner
+                return dbContext.DailyRounds.Where(d => d.Id == triedWord.DailyRoundId).First(); 
             }
             catch (InvalidOperationException ex)
             {
@@ -229,7 +234,7 @@ namespace GuessAWord.Web.Services
             }
 
             await transaction.RollbackAsync();
-            return false; 
+            return null; 
         }
 
         private async Task<string> GetCachedWordAsync(int dailyRoundId)
