@@ -269,7 +269,7 @@
         }
         catch (Exception ex)
         {
-            CustomErrorMessage = "We couldn't complete your submission. Please try again.";
+            CustomErrorMessage = $"We couldn't complete your submission: {ex.Message}";
             Console.WriteLine($"Something went wrong while validating a word: {ex.Message}");
         }
         finally
