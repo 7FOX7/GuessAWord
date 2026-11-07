@@ -77,12 +77,6 @@
                     {
                         <div class="feedback feedback-error" role="alert">@GuessHistoryErrorMessage</div>
                     }
-                    @if (!string.IsNullOrEmpty(WinnerUserName))
-                    {
-                        <div class="round-complete" role="status">
-                            <strong>@WinnerUserName</strong> won at @WonAt UTC. The word was <strong>@GuessedWord</strong>.
-                        </div>
-                    }
 
                     <div class="tried-words">
                         <h2>Attempts left: @(MAX_ATTEMPTS - AttemptsUsed)</h2>
@@ -116,7 +110,7 @@
                             {
                                 <li>
                                     <span class="guess-description">
-                                        <span class="player-name">@guess.UserName</span> — @guess.Word | <time datetime="@(guess.TriedAtUtc.ToString("O"))">@guess.TriedAtUtc.ToString("h:mm")</time>
+                                        <span class="player-name">@guess.UserName</span> - @guess.Word | <time datetime="@(guess.TriedAtUtc)">@guess.TriedAtUtc</time>
                                     </span>
                                     @if (!guess.IsCorrect)
                                     {
