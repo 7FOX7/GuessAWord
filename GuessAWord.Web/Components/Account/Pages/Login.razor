@@ -20,9 +20,15 @@
             <StatusMessage Message="@errorMessage" />
             <EditForm EditContext="editContext" method="post" OnSubmit="LoginUser" FormName="login">
                 <DataAnnotationsValidator />
-                <h2>Use a local account to log in.</h2>
+                <h2>Please log in either with your username OR email</h2>
                 <hr />
                 <ValidationSummary class="text-danger" role="alert" />
+                <div class="form-floating mb-3">
+                    <InputText @bind-Value="Input.UserName" id="Input.UserName" class="form-control" autocomplete="username webauthn" aria-required="true" placeholder="username" />
+                    <label for="Input.UserName" class="form-label">Username</label>
+                    <ValidationMessage For="() => Input.UserName" class="text-danger" />
+                </div>
+                -- OR --
                 <div class="form-floating mb-3">
                     <InputText @bind-Value="Input.Email" id="Input.Email" class="form-control" autocomplete="username webauthn" aria-required="true" placeholder="name@example.com" />
                     <label for="Input.Email" class="form-label">Email</label>
@@ -45,7 +51,7 @@
                 <hr />
                 <div class="d-flex flex-column">
                     <span class="text-secondary mx-auto mt-2">OR</span>
-                    <PasskeySubmit Operation="PasskeyOperation.Request" Name="Input.Passkey" EmailName="Input.Email" class="btn btn-link mx-auto">Log in with a passkey</PasskeySubmit>
+                    <PasskeySubmit Operation="PasskeyOperation.Request" Name="Input.Passkey" EmailName="Input.UserName" class="btn btn-link mx-auto">Log in with a passkey</PasskeySubmit>
                 </div>
                 <hr />
                 <div>
@@ -131,9 +137,30 @@
                 return;
             }
 
-            result = await SignInManager.PasswordSignInAsync(Input.Email, Input.Password, Input.RememberMe, lockoutOnFailure: true);
+            // if the user is willing to sign in with their username
+            if (!string.IsNullOrEmpty(Input.UserName) && string.IsNullOrEmpty(Input.Email))
+            {
+                result = await SignInManager.PasswordSignInAsync(Input.UserName, Input.Password, Input.RememberMe, lockoutOnFailure: true);
+            }
+            // if the user is willing to sign in with their email
+            else if (string.IsNullOrEmpty(Input.UserName) && !string.IsNullOrEmpty(Input.Email))
+            {
+                // get the user entity using email 
+                var user = await UserManager.FindByEmailAsync(Input.Email); 
+                // if there's no user - do something
+                if (user is null)
+                {
+                    errorMessage = "Something went wrong during sign in with email. Try to sign in with your username or try again later"; 
+                    return; 
+                }
+                result = await SignInManager.PasswordSignInAsync(user!, Input.Password, Input.RememberMe, lockoutOnFailure: true); 
+            }
+            
+            // in all other cases - display an error
+            errorMessage = "Please log in either with your username OR email"; 
+            return; 
         }
-
+        
         if (result.Succeeded)
         {
             Logger.LogInformation("User logged in.");
@@ -158,7 +185,8 @@
 
     private sealed class InputModel
     {
-        [Required]
+        public string UserName { get; set; } = "";
+
         [EmailAddress]
         public string Email { get; set; } = "";
 
