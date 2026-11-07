@@ -1,6 +1,7 @@
 @page "/Account/Login"
 
 @using System.ComponentModel.DataAnnotations
+@using System.Text.RegularExpressions
 @using GuessAWord.Data.Entities
 @using Microsoft.AspNetCore.Authentication
 @using Microsoft.AspNetCore.Identity
@@ -145,20 +146,29 @@
             // if the user is willing to sign in with their email
             else if (string.IsNullOrEmpty(Input.UserName) && !string.IsNullOrEmpty(Input.Email))
             {
+                bool validEmail = Regex.IsMatch(Input.Email, "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"); 
+                // if the email isn't valid
+                if (!validEmail)
+                {
+                    errorMessage = "Invalid email"; 
+                    return; 
+                }
                 // get the user entity using email 
                 var user = await UserManager.FindByEmailAsync(Input.Email); 
                 // if there's no user - do something
                 if (user is null)
                 {
-                    errorMessage = "Something went wrong during sign in with email. Try to sign in with your username or try again later"; 
+                    errorMessage = "User with the given email couldn't be found"; 
                     return; 
                 }
                 result = await SignInManager.PasswordSignInAsync(user!, Input.Password, Input.RememberMe, lockoutOnFailure: true); 
             }
-            
-            // in all other cases - display an error
-            errorMessage = "Please log in either with your username OR email"; 
-            return; 
+            else
+            {
+                // in all other cases - display an error
+                errorMessage = "Please log in either with your username OR email";
+                return;
+            } 
         }
         
         if (result.Succeeded)
@@ -187,7 +197,6 @@
     {
         public string UserName { get; set; } = "";
 
-        [EmailAddress]
         public string Email { get; set; } = "";
 
         [Required]
