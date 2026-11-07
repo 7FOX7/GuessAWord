@@ -1,222 +1,303 @@
 .game-page {
-    max-width: 1120px;
-    margin: 1rem auto 3rem;
-    color: #203047;
-}
-
-.game-header {
-    margin-bottom: 1.75rem;
-}
-
-.eyebrow {
-    color: #4663a3;
-    font-size: .75rem;
-    font-weight: 700;
-    letter-spacing: .1em;
-    text-transform: uppercase;
-    margin-bottom: .5rem;
-}
-
-h1 {
-    font-size: clamp(1.8rem, 4vw, 2.5rem);
-    font-weight: 750;
-    letter-spacing: -.04em;
-}
-
-h2 {
-    font-size: 1.3rem;
-    font-weight: 700;
-}
-
-.muted {
-    color: #5c697c;
-    line-height: 1.6;
-}
-
-.game-card, .data-card {
-    background: #fff;
-    border: 1px solid #dce3ee;
-    border-radius: 14px;
-    box-shadow: 0 4px 18px rgb(32 48 71 / 5%);
-}
-
-.game-card {
-    max-width: 720px;
-    padding: clamp(1.25rem, 3vw, 2rem);
-    border-top: 4px solid #4663a3;
-}
-
-.round-header {
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 1rem;
-    flex-wrap: wrap;
-    margin-bottom: 1.25rem;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    max-width: 1220px;
+    min-height: 100%;
+    margin: 0 auto;
+    color: #d4d4d4;
 }
 
-    .round-header p {
-        margin-bottom: 0;
-    }
-
-.utc-label {
-    font-size: .75rem;
+.countdown-panel,
+.guess-panel,
+.round-guesses-panel {
+    min-width: 0;
+    background: #202020;
+    border: 2px solid;
+    border-radius: 24px;
 }
 
-.length-badge {
-    background: #edf2ff;
-    color: #354f89;
-    border-radius: 999px;
-    padding: .45rem .9rem;
+.countdown-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 86px;
+    padding: 0.65rem 1rem;
+    border-color: #ff6f78;
+    text-align: center;
+}
+
+.countdown-panel h1 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.countdown-value {
+    margin: 0.15rem 0;
+    font-size: clamp(1.35rem, 4vw, 2rem);
     font-weight: 700;
-    white-space: nowrap;
+    letter-spacing: 0.08em;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
 }
 
-fieldset {
+.countdown-caption,
+.panel-caption {
+    margin: 0;
+    color: #aaa;
+    font-size: 1rem;
+}
+
+.round-length {
+    margin-left: 0.15rem;
+}
+
+.game-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
     min-width: 0;
 }
 
-label {
-    font-weight: 650;
+.guess-panel,
+.round-guesses-panel {
+    padding: clamp(1rem, 3vw, 1.6rem);
+}
+
+.guess-panel {
+    border-color: #4da9ff;
+}
+
+.round-guesses-panel {
+    border-color: #dc7900;
+}
+
+.guess-panel fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
 }
 
 .input-help {
-    font-size: .875rem;
-    margin: .3rem 0 .75rem;
+    margin: 0 0 0.65rem;
+    color: #aaa;
+    font-size: 0.8rem;
 }
 
 .guess-controls {
     display: flex;
-    gap: .75rem;
+    flex-direction: column;
+    gap: 0.65rem;
 }
 
-.game-card ::deep .guess-input {
+.game-page ::deep .guess-input {
+    width: 100%;
     min-width: 0;
-    padding: .75rem 1rem;
-    border-radius: 8px;
-    font-size: 1.05rem;
+    min-height: 3.4rem;
+    padding: 0.65rem 1rem;
+    color: #eee;
+    background: #202020;
+    border: 2px solid #4da9ff;
+    border-radius: 16px;
+    font-size: 1.1rem;
 }
 
-.game-card ::deep .validation-message {
-    margin-top: .65rem;
-    font-size: .875rem;
+.game-page ::deep .guess-input::placeholder {
+    color: #aaa;
+    opacity: 1;
+}
+
+.game-page ::deep .guess-input:focus {
+    color: #fff;
+    background: #202020;
+    border-color: #83c5ff;
+    box-shadow: 0 0 0 0.15rem rgb(77 169 255 / 25%);
 }
 
 .submit-guess {
-    flex-shrink: 0;
-    border-radius: 8px;
-    padding: .75rem 1.25rem;
-    font-weight: 600;
+    min-height: 3.4rem;
+    padding: 0.65rem 1.2rem;
+    color: #eee;
+    background: #202020;
+    border: 2px solid #4da9ff;
+    border-radius: 16px;
+    font-size: 1.05rem;
+    font-weight: 700;
 }
 
-.sign-in-note {
-    padding: .85rem 1rem;
-    border-radius: 8px;
-    background: #f1f5fb;
-    line-height: 1.6;
+.submit-guess:hover:not(:disabled) {
+    color: #fff;
+    background: #293b4b;
+    border-color: #83c5ff;
+}
+
+.submit-guess:disabled {
+    color: #999;
+    opacity: 0.7;
+}
+
+.game-page ::deep .validation-message {
+    margin-top: 0.45rem;
+    color: #ff8b8b;
+    font-size: 0.85rem;
+}
+
+.sign-in-note,
+.round-complete {
+    margin: 0 0 1rem;
+    padding: 0.75rem;
+    border: 1px solid #555;
+    border-radius: 12px;
+    line-height: 1.5;
+}
+
+.sign-in-note a {
+    color: #83c5ff;
+}
+
+.round-complete {
+    margin-top: 1rem;
+    color: #c9f0d0;
+    border-color: #28a34a;
 }
 
 .feedback {
-    margin-top: 1.25rem;
-    padding: 1rem;
+    margin-top: 1rem;
+    padding: 0.75rem;
     border: 1px solid;
-    border-left-width: 4px;
-    border-radius: 8px;
-    line-height: 1.6;
+    border-radius: 12px;
+    line-height: 1.5;
     overflow-wrap: anywhere;
 }
 
 .feedback-success {
-    background: #edf9f1;
-    border-color: #83c89b;
-    color: #165b31;
+    color: #c9f0d0;
+    border-color: #28a34a;
 }
 
 .feedback-error {
-    background: #fff1f1;
-    border-color: #e6a2a2;
-    color: #922727;
+    color: #ffaaaa;
+    border-color: #ff6f78;
 }
 
-.database-section {
-    margin-top: 2.5rem;
+.tried-words {
+    margin-top: 1.3rem;
+}
+
+.tried-words h2,
+.round-guesses-panel h2 {
+    margin: 0;
+    color: #d4d4d4;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.tried-words ul {
+    margin: 0.45rem 0 0;
+    padding-left: 1.1rem;
+    color: #d4d4d4;
+}
+
+.tried-words li {
+    margin: 0.18rem 0;
+    overflow-wrap: anywhere;
+}
+
+.panel-caption {
+    margin-top: 0.3rem;
+}
+
+.empty-state {
+    margin: 0.65rem 0 0;
+    color: #aaa;
+    font-size: 0.9rem;
+}
+
+.round-guesses {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin: 0.8rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.round-guesses li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
     min-width: 0;
+    padding: 0.35rem 0;
 }
 
-.data-card {
-    margin-top: 1.25rem;
-    overflow: hidden;
+.guess-description {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
-    .data-card h3 {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: .75rem;
-        font-size: 1rem;
-        font-weight: 700;
-        padding: 1.1rem 1.25rem;
-        margin: 0;
-        overflow-wrap: anywhere;
-    }
+.player-name {
+    font-weight: 700;
+}
 
-.row-count {
-    font-size: .75rem;
+.guess-mark {
+    flex: 0 0 1.7rem;
+    font-size: 1.8rem;
     font-weight: 500;
-    color: #5c697c;
-    background: #f1f4f8;
-    border-radius: 999px;
-    padding: .25rem .6rem;
+    line-height: 1;
+    text-align: center;
 }
 
-.table-scroll {
-    overflow-x: auto;
+.incorrect-mark {
+    color: #ff6f78;
 }
 
-    .table-scroll:focus-visible {
-        outline: 2px solid #4663a3;
-        outline-offset: -2px;
-    }
-
-.records-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: .85rem;
-    white-space: nowrap;
+.correct-mark {
+    color: #55c978;
 }
 
-    .records-table th, .records-table td {
-        padding: .85rem 1.25rem;
-        border-top: 1px solid #e5eaf2;
-        text-align: left;
-    }
-
-    .records-table th {
-        background: #f4f6fa;
-        color: #4d5d73;
-        font-weight: 600;
-    }
-
-    .records-table tbody tr:nth-child(even) {
-        background: #fafbfd;
-    }
-
-    .records-table tbody tr:hover {
-        background: #edf2ff;
-    }
-
-    .records-table .empty-state {
-        padding: 1.5rem;
-        text-align: center;
-        color: #5c697c;
-    }
-
-@media (max-width: 600px) {
+@media (min-width: 700px) {
     .guess-controls {
-        flex-direction: column;
+        flex-direction: row;
+        align-items: stretch;
     }
 
     .submit-guess {
-        width: 100%;
+        flex: 0 0 auto;
+    }
+}
+
+@media (min-width: 900px) {
+    .game-page {
+        min-height: calc(100vh - 76px);
+    }
+
+    .countdown-panel {
+        min-height: 96px;
+    }
+
+    .game-grid {
+        flex: 1;
+        grid-template-columns: minmax(0, 1.35fr) minmax(290px, 1fr);
+        align-items: stretch;
+    }
+
+    .guess-panel,
+    .round-guesses-panel {
+        min-height: 430px;
+        border-radius: 30px;
+    }
+
+    .round-guesses-panel {
+        padding-top: 2rem;
+    }
+
+    .round-guesses {
+        gap: 0.55rem;
+        margin-top: 1rem;
     }
 }

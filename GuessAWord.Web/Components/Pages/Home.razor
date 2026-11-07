@@ -20,165 +20,137 @@
 
 <RewardModalWindow IsVisible="ShowRewardModalWindow" OnClose="() => ShowRewardModalWindow = false" WinnerUserName="WinnerUserName" RewardAmount="REWARD_AMOUNT"></RewardModalWindow>
 
-<div class="game-page">
-    <header class="game-header">
-        <p class="eyebrow">A little challenge, every day</p>
-        <h1>Guess today's word</h1>
-        <p class="muted">One hidden word. Type your guess and see how you did.</p>
-    </header>
-
-    <section class="game-card" aria-labelledby="round-heading" aria-busy="@(IsLoading ? "true" : "false")">
-        <div class="round-header">
-            <div>
-                <h2 id="round-heading">Daily challenge</h2>
-                <p class="muted">@RoundDate <span class="utc-label">UTC</span></p>
-            </div>
-            @if (DailyRound is not null)
-            {
-                <span class="length-badge">@WordLength letters</span>
-            }
-        </div>
-
-        @if (IsLoading)
-        {
-            <p role="status">Loading today's challenge…</p>
-        }
-        else
-        {
-            @if (!IsSignedIn)
-            {
-                <p class="sign-in-note"><a href="Account/Login">Sign in</a> to submit a guess. New here? <a href="Account/Register">Create an account</a>.</p>
-            }
-            <EditForm @key="editContext" EditContext="editContext" method="post" OnSubmit="VerifyAGuess" FormName="guess-form">
-                <DataAnnotationsValidator />
-                <fieldset disabled="@(IsSubmitting || DailyRound is null || !IsSignedIn)">
-                    <label for="guess">Your guess</label>
-                    <p id="guess-help" class="muted input-help">Use English letters only (no spaces), between 3 and 20 characters.</p>
-                    <div class="guess-controls">
-                        <InputText id="guess" class="form-control guess-input" @bind-Value="Input.Guess"
-                                   aria-required="true" aria-describedby="guess-help" placeholder="Enter a word"
-                                   autocomplete="off" autocapitalize="none" spellcheck="false" />
-
-                        <button class="btn btn-primary submit-guess" type="submit">@(IsSubmitting ? "Checking…" : "Check guess")</button>
-                    </div>
-                    <ValidationMessage For="@(() => Input.Guess)" />
-                </fieldset>
-            </EditForm>
-        }
-
-        <div aria-live="polite" aria-atomic="true">
-            @if (!string.IsNullOrEmpty(ResultMessage))
-            {
-                <div class="feedback @(IsCorrectGuess == true ? "feedback-success" : "feedback-error")" role="status">
-                    <strong>@(IsCorrectGuess == true ? "Correct!" : "Not quite.")</strong> @ResultMessage
-                </div>
-            }
-        </div>
-        @if (!string.IsNullOrEmpty(CustomErrorMessage))
-        {
-            <div class="feedback feedback-error" role="alert">@CustomErrorMessage</div>
-        }
+<div class="game-page" aria-busy="@(IsLoading ? "true" : "false")">
+    <section class="countdown-panel" aria-labelledby="countdown-heading">
+        <h1 id="countdown-heading">Round ends in</h1>
+        <p class="countdown-value" aria-live="off">@CountdownText</p>
+        <p class="countdown-caption">Today's word - @WordLength letters</p>
     </section>
 
-    @if (HasSubmitted)
-    {
-        <section class="database-section" aria-labelledby="database-heading">
-            <header>
-                <p class="eyebrow">Submission snapshot</p>
-                <h2 id="database-heading">Database records</h2>
-                <p class="muted">All rows and stored columns, refreshed after each accepted guess. Times are shown in UTC.</p>
-            </header>
-            @if (!string.IsNullOrEmpty(SnapshotErrorMessage))
+    <div class="game-grid">
+        <section class="guess-panel" aria-labelledby="guess-heading">
+            <h2 id="guess-heading" class="visually-hidden">Make a guess</h2>
+
+            @if (IsLoading)
             {
-                <div class="feedback feedback-error" role="alert">@SnapshotErrorMessage</div>
+                <p role="status">Loading today's challenge…</p>
             }
             else
             {
-                <div class="data-card">
-                    <h3 id="daily-rounds-heading">DailyRounds <span class="row-count">@DailyRounds.Count rows</span></h3>
-                    <div class="table-scroll" role="region" aria-labelledby="daily-rounds-heading" tabindex="0">
-                        <table class="records-table">
-                            <caption class="visually-hidden">All DailyRounds records</caption>
-                            <thead><tr><th scope="col">Id</th><th scope="col">RoundDateUTC</th><th scope="col">StartsAtUTC</th><th scope="col">EndsAtUTC</th><th scope="col">WordId</th><th scope="col">WinnerUserId</th><th scope="col">WonAtUTC</th></tr></thead>
-                            <tbody>
-                                @foreach (var round in DailyRounds)
-                                {
-                                    <tr><td>@round.Id</td><td>@round.RoundDateUTC.ToString("yyyy-MM-dd")</td><td>@FormatUtc(round.StartsAtUTC)</td><td>@FormatUtc(round.EndsAtUTC)</td><td>@round.WordId</td><td>@(round.WinnerUserId ?? "—")</td><td>@(round.WonAtUTC?.ToString("yyyy-MM-dd HH:mm:ss.fffffff") ?? "—")</td></tr>
-                                }
-                                @if (DailyRounds.Count == 0)
-                                {
-                                    <tr><td colspan="7" class="empty-state">No daily rounds yet.</td></tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+                @if (!IsSignedIn)
+                {
+                    <p class="sign-in-note"><a href="Account/Login">Sign in</a> to submit a guess. New here? <a href="Account/Register">Create an account</a>.</p>
+                }
+                <EditForm @key="editContext" EditContext="editContext" method="post" OnSubmit="VerifyAGuess" FormName="guess-form">
+                    <DataAnnotationsValidator />
+                    <fieldset disabled="@(IsSubmitting || DailyRound is null || !IsSignedIn)">
+                        <label class="visually-hidden" for="guess">Your guess</label>
+                        <p id="guess-help" class="input-help visually-hidden">Use English letters only, between 3 and 20 characters.</p>
+                        <div class="guess-controls">
+                            <InputText id="guess" class="form-control guess-input" @bind-Value="Input.Guess"
+                                       aria-required="true" aria-describedby="guess-help" placeholder="Enter a word"
+                                       autocomplete="off" autocapitalize="none" spellcheck="false" />
+                            <button class="btn btn-primary submit-guess" type="submit">@(IsSubmitting ? "Checking…" : "Submit")</button>
+                        </div>
+                        <ValidationMessage For="@(() => Input.Guess)" />
+                    </fieldset>
+                </EditForm>
+            }
 
-                <div class="data-card">
-                    <h3 id="wallets-heading">Wallets <span class="row-count">@Wallets.Count rows</span></h3>
-                    <div class="table-scroll" role="region" aria-labelledby="wallets-heading" tabindex="0">
-                        <table class="records-table">
-                            <caption class="visually-hidden">All Wallets records</caption>
-                            <thead><tr><th scope="col">Id</th><th scope="col">CurrentBalance</th><th scope="col">UserId</th></tr></thead>
-                            <tbody>
-                                @foreach (var wallet in Wallets)
-                                {
-                                    <tr><td>@wallet.Id</td><td>@wallet.CurrentBalance</td><td>@wallet.UserId</td></tr>
-                                }
-                                @if (Wallets.Count == 0)
-                                {
-                                    <tr><td colspan="3" class="empty-state">No wallets yet.</td></tr>
-                                }
-                            </tbody>
-                        </table>
+            <div aria-live="polite" aria-atomic="true">
+                @if (!string.IsNullOrEmpty(ResultMessage))
+                {
+                    <div class="feedback @(IsCorrectGuess == true ? "feedback-success" : "feedback-error")" role="status">
+                        <strong>@(IsCorrectGuess == true ? "Correct!" : "Not quite.")</strong> @ResultMessage
                     </div>
-                </div>
-
-                <div class="data-card">
-                    <h3 id="transactions-heading">BalanceTransactions <span class="row-count">@BalanceTransactions.Count rows</span></h3>
-                    <div class="table-scroll" role="region" aria-labelledby="transactions-heading" tabindex="0">
-                        <table class="records-table">
-                            <caption class="visually-hidden">All BalanceTransactions records</caption>
-                            <thead><tr><th scope="col">Id</th><th scope="col">OperationType</th><th scope="col">CreatedAtUTC</th><th scope="col">Amount</th><th scope="col">BalanceBefore</th><th scope="col">BalanceAfter</th><th scope="col">UserId</th><th scope="col">DailyRoundId</th></tr></thead>
-                            <tbody>
-                                @foreach (var transaction in BalanceTransactions)
-                                {
-                                    <tr><td>@transaction.Id</td><td>@transaction.OperationType (@((int)transaction.OperationType))</td><td>@FormatUtc(transaction.CreatedAtUTC)</td><td>@transaction.Amount</td><td>@transaction.BalanceBefore</td><td>@transaction.BalanceAfter</td><td>@transaction.UserId</td><td>@transaction.DailyRoundId</td></tr>
-                                }
-                                @if (BalanceTransactions.Count == 0)
-                                {
-                                    <tr><td colspan="8" class="empty-state">No balance transactions yet.</td></tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
+                }
+            </div>
+            @if (!string.IsNullOrEmpty(CustomErrorMessage))
+            {
+                <div class="feedback feedback-error" role="alert">@CustomErrorMessage</div>
+            }
+            @if (!string.IsNullOrEmpty(GuessHistoryErrorMessage))
+            {
+                <div class="feedback feedback-error" role="alert">@GuessHistoryErrorMessage</div>
+            }
+            @if (!string.IsNullOrEmpty(WinnerUserName))
+            {
+                <div class="round-complete" role="status">
+                    <strong>@WinnerUserName</strong> won at @WonAt UTC. The word was <strong>@GuessedWord</strong>.
                 </div>
             }
-        </section>
-    }
-</div>
 
-Who won: @WinnerUserName
-When they won: @WonAt
-What the word was: @GuessedWord
+            <div class="tried-words">
+                <h2>Words you tried</h2>
+                @if (!IsSignedIn)
+                {
+                    <p class="empty-state">Sign in to see your guesses.</p>
+                }
+                else if (MyGuesses.Count == 0)
+                {
+                    <p class="empty-state">Your guesses will appear here.</p>
+                }
+                else
+                {
+                    <ul>
+                        @foreach (var guess in MyGuesses)
+                        {
+                            <li>@guess.Word</li>
+                        }
+                    </ul>
+                }
+            </div>
+        </section>
+
+        <section class="round-guesses-panel" aria-labelledby="round-guesses-heading">
+            <h2 id="round-guesses-heading">Guesses this round</h2>
+            <p class="panel-caption">Latest guesses · UTC</p>
+            @if (RoundGuesses.Count == 0)
+            {
+                <p class="empty-state">No guesses yet.</p>
+            }
+            else
+            {
+                <ol class="round-guesses">
+                    @foreach (var guess in RoundGuesses)
+                    {
+                        <li>
+                            <span class="guess-description">
+                                <span class="player-name">@guess.UserName</span> — @guess.Word | <time datetime="@(guess.TriedAtUtc.ToString("O"))">@guess.TriedAtUtc.ToString("h:mm")</time>
+                            </span>
+                            @if (!guess.IsCorrect)
+                            {
+                                <span class="guess-mark incorrect-mark" role="img" aria-label="Incorrect guess">×</span>
+                            }
+                            else
+                            {
+                                <span class="guess-mark correct-mark" role="img" aria-label="Correct guess">✓</span>
+                            }
+                        </li>
+                    }
+                </ol>
+            }
+        </section>
+    </div>
+</div>
 
 
 @code {
     private string CustomErrorMessage { get; set; } = string.Empty;
     private string ResultMessage { get; set; } = string.Empty;
-    private string SnapshotErrorMessage { get; set; } = string.Empty;
+    private string GuessHistoryErrorMessage { get; set; } = string.Empty;
     private bool? IsCorrectGuess { get; set; }
     private bool IsLoading { get; set; } = true;
     private bool IsSubmitting { get; set; }
     private bool IsSignedIn { get; set; }
-    private bool HasSubmitted { get; set; }
     private DailyRound? DailyRound { get; set; }
     private string RoundDate { get; set; } = DateTime.UtcNow.ToShortDateString();
     private int WordLength { get; set; }
-    private List<DailyRound> DailyRounds { get; set; } = [];
-    private List<Wallet> Wallets { get; set; } = [];
-    private List<BalanceTransaction> BalanceTransactions { get; set; } = [];
+    private List<GuessEntry> RoundGuesses { get; set; } = [];
+    private List<GuessEntry> MyGuesses { get; set; } = [];
     private EditContext editContext { get; set; } = default!;
+    private Timer? CountdownTimer { get; set; }
+    private string? CountdownText { get; set; }
 
     [SupplyParameterFromForm]
     private InputModel Input { get; set; } = default!;
@@ -214,8 +186,10 @@ What the word was: @GuessedWord
             var wordLength = await GetWordLengthAsync(dbContext, dailyRound);
 
             DailyRound = dailyRound;
+            CountdownTimer = new Timer(async (d) => await RefreshCountdown(dailyRound), null, TimeSpan.Zero, TimeSpan.FromSeconds(1));
             RoundDate = dailyRound.RoundDateUTC.ToShortDateString();
             WordLength = wordLength;
+            await RefreshRoundGuessesAsync(dailyRound.Id);
 
             // if we have a winner (for example, the event was triggered after we determined a winner for the current daily round), then display the winner info
             if (dailyRound.WinnerUserId != null && dailyRound.WonAtUTC != null)
@@ -290,8 +264,7 @@ What the word was: @GuessedWord
             // the result will be shown regardless of the outcome
             DisplayResult(isCorrect);
 
-            HasSubmitted = true;
-            await RefreshTablesAsync();
+            await RefreshRoundGuessesAsync(dailyRoundId);
         }
         catch (Exception ex)
         {
@@ -310,33 +283,59 @@ What the word was: @GuessedWord
         ResultMessage = isCorrect ? "You guessed the word. Nicely done!" : "Try another guess!";
     }
 
-    private async Task RefreshTablesAsync()
+    private async Task RefreshRoundGuessesAsync(int dailyRoundId)
     {
-        SnapshotErrorMessage = string.Empty;
+        GuessHistoryErrorMessage = string.Empty;
         try
         {
-            // A fresh context reads committed values after FinishDailyRound has finished.
             using var dbContext = await dbContextFactory.CreateDbContextAsync();
-            var rounds = await dbContext.DailyRounds.AsNoTracking().OrderBy(r => r.Id).ToListAsync();
-            var wallets = await dbContext.Wallets.AsNoTracking().OrderBy(w => w.Id).ToListAsync();
-            var transactions = await dbContext.BalanceTransactions.AsNoTracking().OrderBy(t => t.Id).ToListAsync();
-            DailyRounds = rounds;
-            Wallets = wallets;
-            BalanceTransactions = transactions;
+            var guesses = await GetRoundGuessesAsync(dbContext, dailyRoundId);
+            var userId = await GetUserId();
+            RoundGuesses = guesses;
+            MyGuesses = userId is null ? [] : guesses.Where(guess => guess.UserId == userId).ToList();
         }
         catch (Exception ex)
         {
-            SnapshotErrorMessage = "Your guess was recorded, but the database tables couldn't be refreshed. They will refresh after your next accepted guess.";
-            Console.WriteLine($"Something went wrong while loading database records: {ex.Message}");
+            GuessHistoryErrorMessage = "The round's guesses couldn't be refreshed.";
+            Console.WriteLine($"Something went wrong while loading round guesses: {ex.Message}");
         }
     }
 
     private static string FormatUtc(DateTimeOffset value) => value.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fffffff");
 
+    private static Task<List<GuessEntry>> GetRoundGuessesAsync(ApplicationDbContext dbContext, int dailyRoundId) =>
+        dbContext.TriedWords
+            .AsNoTracking()
+            .Where(guess => guess.DailyRoundId == dailyRoundId)
+            .OrderByDescending(guess => guess.TriedAtUTC)
+            .Select(guess => new GuessEntry(
+                guess.User.UserName ?? "Player",
+                guess.Text,
+                guess.TriedAtUTC,
+                guess.IsCorrect,
+                guess.UserId))
+            .Take(8)
+            .ToListAsync();
+
+    private async Task RefreshCountdown(DailyRound dailyRound)
+    {
+        await InvokeAsync(() =>
+        {
+            var now = DateTimeOffset.UtcNow;
+            var nextRound = dailyRound.EndsAtUTC;
+            var remaining = nextRound - now;
+
+            CountdownText = $"{(int)remaining.TotalHours:00}:{remaining.Minutes:00}:{remaining.Seconds:00}";
+            StateHasChanged();
+        }); 
+    }
+
     public async Task OnNotify(string key, DailyRound dailyRound)
     {
         using var dbContext = await dbContextFactory.CreateDbContextAsync();
         var wordLength = await GetWordLengthAsync(dbContext, dailyRound);
+        var guesses = await GetRoundGuessesAsync(dbContext, dailyRound.Id);
+        var currentUserId = await GetUserId();
 
         await InvokeAsync(async () =>
         {
@@ -350,6 +349,9 @@ What the word was: @GuessedWord
             DailyRound = dailyRound;
             RoundDate = dailyRound.RoundDateUTC.ToShortDateString();
             WordLength = wordLength;
+            RoundGuesses = guesses;
+            MyGuesses = currentUserId is null ? [] : guesses.Where(guess => guess.UserId == currentUserId).ToList();
+            GuessHistoryErrorMessage = string.Empty;
 
             // if we have a winner (for example, the event was triggered after we determined a winner for the current daily round), then display the winner info
             if (dailyRound.WinnerUserId != null && dailyRound.WonAtUTC != null)
@@ -377,6 +379,7 @@ What the word was: @GuessedWord
     public void Dispose()
     {
         NotifyService.Notify -= OnNotify;
+        CountdownTimer?.Dispose();
     }
 
     private static Task<int> GetWordLengthAsync(ApplicationDbContext dbContext, DailyRound dailyRound) =>
@@ -403,6 +406,8 @@ What the word was: @GuessedWord
 
         return userId; 
     }
+
+    private sealed record GuessEntry(string UserName, string Word, DateTimeOffset TriedAtUtc, bool IsCorrect, string UserId);
 
     private sealed class InputModel
     {
