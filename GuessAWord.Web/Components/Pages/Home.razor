@@ -253,14 +253,8 @@
             }
 
             // daily round is considered finished only when the guess was correct AND we saved the winner
-            var finishedDailyRound = await SubmissionService.GuessAWord(normalizedGuess, dailyRoundId, userId);
-            bool isCorrect = finishedDailyRound != null; 
-            // if the word is correct (win) - do a bit some extra work
-            if (isCorrect)
-            {
-                DailyRound = finishedDailyRound;
-            } 
-            // the result will be shown regardless of the outcome
+            bool isCorrect = await SubmissionService.GuessAWord(normalizedGuess, dailyRoundId, userId);
+            // display the result
             DisplayResult(isCorrect);
 
             await RefreshRoundGuessesAsync(userId, dailyRoundId);

@@ -48,7 +48,7 @@ namespace GuessAWord.Web.Services
         }
 
         // Daily round will only be returned if we have a winner. If null is returned that means a user guess was incorrect
-        public async Task<DailyRound?> GuessAWord(string normalizedInputText, int dailyRoundId, string userId)
+        public async Task<bool> GuessAWord(string normalizedInputText, int dailyRoundId, string userId)
         {
             if (string.IsNullOrEmpty(normalizedInputText) || dailyRoundId <= 0 || string.IsNullOrEmpty(userId))
             {
@@ -66,29 +66,17 @@ namespace GuessAWord.Web.Services
                 DailyRoundId = dailyRoundId
             };
 
-            // save the tried word regardless of whether it's correct or not
-            bool saved = await SaveWordAsync(triedWord);
+            // if 'isFinished' is true, that means we saved the word successfully and determined a winner (the guess was correct)
+            // if 'isFinished' is false, that means we saved the word successfully but didn't determine a winner (the guess was incorrect)
+            // if 'isFinished' is null, that means at some point an exception was thrown and we rolled back both saving a guess and determining a winner
+            bool isFinished = await DetermineDailyRoundOutcomeAsync(triedWord) ?? throw new Exception("Couldn't determine the outcome for the daily round");
 
-            if (!saved)
-            {
-                throw new Exception("Failed to save a word");
-            }
-            // if the guess is incorrect - return no daily round
-            if (!triedWord.IsCorrect)
-            {
-                return null; 
-            }
-            // if 'finishedDailyRound' is NOT null, we were able to create a winner successfully; 
-            // if 'finishedDailyRound' is null, something went wrong while assigning a win to a user - throw an exception, the daily round isn't finished yet
-            DailyRound finishedDailyRound = await TryFinishDailyRoundAsync(triedWord) ?? throw new Exception("Couldn't determine a winner even though there were correct guesses");
-
-            // trigger the event to then display a winner and right correct guess
-            // NOTE: trigger all notifications from SERVICES; don't have a page that's subscribed to a certain event and generates that event itself. => don't have a home page subscribed to the event to receive a daily round that triggers that event itself
-            await notifyService.Update("daily-round-finish", finishedDailyRound); 
-            return finishedDailyRound; 
+            return isFinished; 
         }
 
-        private async Task<bool> SaveWordAsync(TriedWord triedWord)
+        // this method will be used to determine who a winner will be for the current daily round
+        // NOTE: daily round will be returned only if we determined a winner successfully
+        public async Task<bool?> DetermineDailyRoundOutcomeAsync(TriedWord triedWord)
         {
             using var dbContext = await dbContextFactory.CreateDbContextAsync();
             // begin a transaction
@@ -96,14 +84,14 @@ namespace GuessAWord.Web.Services
             try
             {
                 // acquire an exclusive lock on on Users in order to prevent the same user from multiple concurrent submissions
-                int affectedRows = await dbContext.Users
+                int affectedUserRows = await dbContext.Users
                     .Where(r => r.Id == triedWord.UserId)
                     .ExecuteUpdateAsync(setters => setters
                         .SetProperty(
                             r => r.LockVersion,
                             r => r.LockVersion + 1));
                 // in theory, the number of affected rows should always be one, in case it's not - throw an exception
-                if (affectedRows != 1)
+                if (affectedUserRows != 1)
                 {
                     throw new InvalidOperationException("More than 1 affected rows are detected when trying to update a 'LockVersion' on Daily Rounds");
                 }
@@ -119,39 +107,19 @@ namespace GuessAWord.Web.Services
                 // add a new tried word 
                 dbContext.TriedWords.Add(triedWord);
                 await dbContext.SaveChangesAsync();
-                // commit a transaction - after that other "concurrent" transactions for the current user can start their execution
-                await transaction.CommitAsync();
 
-                // return true on successful operation
-                return true;
-            }
-            catch (InvalidOperationException ex)
-            {
-                Console.WriteLine(ex.Message);
-            }
-            catch (FormatException ex)
-            {
-                Console.WriteLine($"User id provided is not convertable to int: user id - {triedWord.UserId}. More details: {ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Something went wrong during a transaction: {ex.Message}");
-            }
+                // if the word isn't correct - return early by only saving the word without determining a winner
+                if (!triedWord.IsCorrect)
+                {
+                    // make sure the word is saved 
+                    await transaction.CommitAsync();
+                    // return false - indicating we saved the word successfully but the daily round isn't finished yet
+                    return false;  
+                }
 
-            // will be executed if there's an exception 
-            await transaction.RollbackAsync();
-            return false;
-        }
 
-        // this method will be used to determine who a winner will be for the current daily round
-        // NOTE: daily round will be returned only if we determined a winner successfully
-        public async Task<DailyRound?> TryFinishDailyRoundAsync(TriedWord triedWord)
-        {
-            using var dbContext = await dbContextFactory.CreateDbContextAsync();
-            // begin a transaction
-            using var transaction = await dbContext.Database.BeginTransactionAsync();
-            try
-            {
+                // NOTE: when the word is correct we want to make sure the tried word is saved AND we set a winner (we want to do that as a single transaction). So, if the guess was correct and we were able to save the word, but the winner couldn't be set - roll back the whole transaction. 
+
                 // place a lock on the current daily round
                 int affectedRows = await dbContext.DailyRounds
                     .Where(d => d.Id == triedWord.DailyRoundId)
@@ -224,8 +192,13 @@ namespace GuessAWord.Web.Services
 
                 // commit a transaction
                 await transaction.CommitAsync();
-                // return the current daily round with winner user id set - indicating we have a winner
-                return dbContext.DailyRounds.Where(d => d.Id == triedWord.DailyRoundId).First(); 
+                // get the current daily round after saving a winner and the time they won
+                var currentDailyRound = dbContext.DailyRounds.Where(d => d.Id == triedWord.DailyRoundId).First();
+                // trigger the event to then display a winner and correct guess
+                // NOTE: trigger all notifications from SERVICES; don't have a page that's subscribed to a certain event and generates that event itself. => don't have a home page subscribed to the event to receive a daily round that triggers that event itself
+                await notifyService.Update("daily-round-outcome", currentDailyRound);
+                // return true - indicating we have a winner and the daily round is finished
+                return true; 
             }
             catch (InvalidOperationException ex)
             {
