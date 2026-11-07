@@ -1,0 +1,88 @@
+﻿@page "/Account/Manage/UserName"
+
+@using System.ComponentModel.DataAnnotations
+@using System.Text
+@using System.Text.Encodings.Web
+@using GuessAWord.Data.Entities
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.WebUtilities
+
+@inject UserManager<ApplicationUser> UserManager
+@inject NavigationManager NavigationManager
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Manage username</PageTitle>
+
+<h3>Manage username</h3>
+
+<StatusMessage Message="@message" />
+<div class="row">
+    <div class="col-xl-6">
+        <EditForm Model="Input" FormName="change-username" OnSubmit="OnSubmitAsync" method="post">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="text-danger" role="alert" />
+            
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="Input.NewUserName" id="Input.NewUserName" class="form-control" autocomplete="username" aria-required="true" placeholder="Enter a new username" />
+                <label for="Input.NewUserName" class="form-label">New username</label>
+                <ValidationMessage For="() => Input.NewUserName" class="text-danger" />
+            </div>
+            <button type="submit" class="w-100 btn btn-lg btn-primary">Change username</button>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    private string? message;
+    private ApplicationUser? user;
+    private string? username;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm(FormName = "change-username")]
+    private InputModel Input { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Input ??= new();
+
+        user = await UserManager.GetUserAsync(HttpContext.User);
+        if (user is null)
+        {
+            RedirectManager.RedirectToInvalidUser(UserManager, HttpContext);
+            return;
+        }
+
+        username = await UserManager.GetUserNameAsync(user);
+
+        Input.NewUserName ??= username;
+    }
+
+    private async Task OnSubmitAsync()
+    {
+        if (Input.NewUserName is null || Input.NewUserName == username)
+        {
+            message = "Your username is unchanged.";
+            return;
+        }
+
+        if (user is null)
+        {
+            RedirectManager.RedirectToInvalidUser(UserManager, HttpContext);
+            return;
+        }
+
+        await UserManager.SetUserNameAsync(user, Input.NewUserName); 
+
+        message = "Your username was changed successfully!";
+    }
+
+    private sealed class InputModel
+    {
+        [Required]
+        [Length(1, 256, ErrorMessage = "Username must be between 1 to 256 characters")]
+        [Display(Name = "New username")]
+        public string? NewUserName { get; set; }
+    }
+}
