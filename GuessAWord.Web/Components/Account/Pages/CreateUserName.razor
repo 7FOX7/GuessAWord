@@ -1,0 +1,98 @@
+﻿@page "/Account/CreateUserName"
+
+@using Microsoft.AspNetCore.Identity
+
+@inject IdentityRedirectManager RedirectManager
+@inject UserManager<ApplicationUser> UserManager
+@inject NavigationManager NavigationManager
+
+<h1>Hi, you need to create a username to continue. You'll be able to change it any time in settings</h1>
+
+<EditForm OnSubmit="SaveUserName">
+    <DataAnnotationsValidator />
+
+    <InputText>
+
+    </InputText>
+    <button type="submit">Submit</button>
+</EditForm>
+
+Status Text - @StatusMessage
+
+- OR -
+
+<button>Continue with my email (not recommended)</button>
+
+@code {
+    private EditContext? editContext { get; set; }
+
+    private InputModel Input { get; set; } = default!;
+
+    private string StatusMessage { get; set; } = string.Empty;
+
+    // will be supplied from the url we were redirected from
+    [SupplyParameterFromQuery]
+    private string? UserId { get; set; }
+
+    // will be supplied from the url we were redirected from
+    [SupplyParameterFromQuery]
+    private string? Code { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // user will be able to navigate to this page only after confirming their email (that's, they can't navigate to this page by simply entering the page name in the url)
+        if (UserId is null || Code is null)
+        {
+            RedirectManager.RedirectTo("");
+        }
+        // if a user already set up their username and they somehow ended up here (for example, when changing their email) - just navigate them to the login page
+        var user = await UserManager.FindByIdAsync(UserId!);
+        // ONLY if email and username are the same (meaning this is the first time user registers in our app) - let them set their username here. Otherwise, they must change it from the Profile page in our app
+        if (user!.Email != user!.UserName)
+        {
+            // on success - navigate the user to log in page where they can sign in using their email or just created username
+            RedirectManager.RedirectTo("Account/Login");
+            return; 
+        }
+
+        editContext ??= new EditContext(Input);
+    }
+
+    private async Task SaveUserName()
+    {
+        // validate the input
+        if (!editContext.Validate())
+        {
+            return;
+        }
+        // extract the username
+        string userName = Input.UserName;
+        // find a user by their id
+        var user = await UserManager.FindByIdAsync(UserId!);
+
+        // change the username
+        var result = await UserManager.SetUserNameAsync(user, userName);
+        // if somethign went wrong during sign in show a message
+        if (!result.Succeeded)
+        {
+            // log all errors
+            foreach (var error in result.Errors)
+            {
+                Console.WriteLine($"{error.Code}: {error.Description}");
+            }
+
+            StatusMessage = $"Something went wrong. Try again, or change your username from 'Profile' after signing in. Sign in here: {NavigationManager.BaseUri}/Account/Login";
+            return;
+        }
+        // on success - navigate the user to log in page where they can sign in using their email or just created username
+        RedirectManager.RedirectTo("Account/Login");
+    }
+
+    private sealed class InputModel
+    {
+        [Required]
+        [Length(1, 256, ErrorMessage = "Username must be between 1 to 256 characters")]
+        [Display(Name = "New username")]
+        public string UserName { get; set; } = string.Empty;
+    }
+}
