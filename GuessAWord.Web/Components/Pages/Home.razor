@@ -1,9 +1,12 @@
 ﻿@page "/"
 @rendermode InteractiveServer
 
+@attribute [Authorize]
+
 @using GuessAWord.Data
 @using GuessAWord.Data.Contexts
 @using GuessAWord.Web.Services
+@using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.EntityFrameworkCore
 @using Polly
@@ -13,6 +16,7 @@
 @inject IServiceProvider serviceProvider
 @inject NotifyService<DailyRound> NotifyService
 @inject SubmissionService SubmissionService
+@inject AttemptsService AttemptsService
 @inject UserManager<ApplicationUser> UserManager
 @inject AuthenticationStateProvider AuthenticationStateProvider
 
@@ -37,13 +41,9 @@
             }
             else
             {
-                @if (!IsSignedIn)
-                {
-                    <p class="sign-in-note"><a href="Account/Login">Sign in</a> to submit a guess. New here? <a href="Account/Register">Create an account</a>.</p>
-                }
                 <EditForm @key="editContext" EditContext="editContext" method="post" OnSubmit="VerifyAGuess" FormName="guess-form">
                     <DataAnnotationsValidator />
-                    <fieldset disabled="@(IsSubmitting || DailyRound is null || !IsSignedIn)">
+                    <fieldset disabled="@(IsSubmitting || DailyRound is null)">
                         <label class="visually-hidden" for="guess">Your guess</label>
                         <p id="guess-help" class="input-help visually-hidden">Use English letters only, between 3 and 20 characters.</p>
                         <div class="guess-controls">
@@ -81,12 +81,8 @@
             }
 
             <div class="tried-words">
-                <h2>Words you tried</h2>
-                @if (!IsSignedIn)
-                {
-                    <p class="empty-state">Sign in to see your guesses.</p>
-                }
-                else if (MyGuesses.Count == 0)
+                <h2>Attempts left: @(MAX_ATTEMPTS - AttemptsUsed)</h2>
+                @if (MyGuesses.Count == 0)
                 {
                     <p class="empty-state">Your guesses will appear here.</p>
                 }
@@ -142,7 +138,6 @@
     private bool? IsCorrectGuess { get; set; }
     private bool IsLoading { get; set; } = true;
     private bool IsSubmitting { get; set; }
-    private bool IsSignedIn { get; set; }
     private DailyRound? DailyRound { get; set; }
     private string RoundDate { get; set; } = DateTime.UtcNow.ToShortDateString();
     private int WordLength { get; set; }
@@ -151,7 +146,8 @@
     private EditContext editContext { get; set; } = default!;
     private Timer? CountdownTimer { get; set; }
     private string? CountdownText { get; set; }
-
+    private int AttemptsUsed { get; set; }
+    
     [SupplyParameterFromForm]
     private InputModel Input { get; set; } = default!;
 
@@ -169,8 +165,7 @@
 
         try
         {
-            var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-            IsSignedIn = authenticationState.User.Identity?.IsAuthenticated == true;
+            string userId = await GetUserId() ?? throw new Exception("Couldn't extract user id. Make sure user is authenticated"); 
             var resiliencePipeline = serviceProvider.GetRequiredKeyedService<ResiliencePipeline>("webResiliencePipeline");
             using var dbContext = await dbContextFactory.CreateDbContextAsync();
 
@@ -189,7 +184,7 @@
             CountdownTimer = new Timer(async (d) => await RefreshCountdown(dailyRound), null, TimeSpan.Zero, TimeSpan.FromSeconds(1));
             RoundDate = dailyRound.RoundDateUTC.ToShortDateString();
             WordLength = wordLength;
-            await RefreshRoundGuessesAsync(dailyRound.Id);
+            await RefreshRoundGuessesAsync(userId, dailyRound.Id);
 
             // if we have a winner (for example, the event was triggered after we determined a winner for the current daily round), then display the winner info
             if (dailyRound.WinnerUserId != null && dailyRound.WonAtUTC != null)
@@ -240,7 +235,6 @@
             var userId = await GetUserId(); 
             if (string.IsNullOrEmpty(userId))
             {
-                IsSignedIn = false;
                 CustomErrorMessage = "Please sign in before submitting a guess.";
                 return;
             }
@@ -264,7 +258,7 @@
             // the result will be shown regardless of the outcome
             DisplayResult(isCorrect);
 
-            await RefreshRoundGuessesAsync(dailyRoundId);
+            await RefreshRoundGuessesAsync(userId, dailyRoundId);
         }
         catch (Exception ex)
         {
@@ -283,16 +277,18 @@
         ResultMessage = isCorrect ? "You guessed the word. Nicely done!" : "Try another guess!";
     }
 
-    private async Task RefreshRoundGuessesAsync(int dailyRoundId)
+    private async Task RefreshRoundGuessesAsync(string userId, int dailyRoundId)
     {
         GuessHistoryErrorMessage = string.Empty;
         try
         {
             using var dbContext = await dbContextFactory.CreateDbContextAsync();
             var guesses = await GetRoundGuessesAsync(dbContext, dailyRoundId);
-            var userId = await GetUserId();
+            int attemptsUsed = await AttemptsService.GetAttemptsUsed(userId, dailyRoundId);
+
+            AttemptsUsed = attemptsUsed; 
             RoundGuesses = guesses;
-            MyGuesses = userId is null ? [] : guesses.Where(guess => guess.UserId == userId).ToList();
+            MyGuesses = guesses.Where(guess => guess.UserId == userId).ToList();
         }
         catch (Exception ex)
         {
