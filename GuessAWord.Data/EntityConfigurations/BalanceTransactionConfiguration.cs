@@ -20,12 +20,6 @@ namespace GuessAWord.Data.EntityConfigurations
                 .WithMany(u => u.BalanceTransactions)
                 .HasForeignKey(b => b.UserId); 
 
-            // 1:M relationship between a balance transaction and a daily round
-            builder
-                .HasOne(b => b.DailyRound)
-                .WithMany(d => d.BalanceTransactions)
-                .HasForeignKey(b => b.DailyRoundId);
-
             // TODO: set 'required' to all properties explicitly (using ANNOTATIONS) if columns are nullable by default
             builder.Property(p => p.Amount).HasPrecision(10, 2);
 

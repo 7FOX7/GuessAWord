@@ -147,7 +147,7 @@ namespace GuessAWord.Web.Services
                 }
 
                 // update the current balance and transactions for the current user and store them in cache
-                await balanceService.DepositAsync(dbContext, triedWord.UserId, triedWord.DailyRoundId); 
+                await balanceService.DepositAsync(dbContext, triedWord.UserId); 
 
                 // commit a transaction
                 await transaction.CommitAsync();

@@ -16,6 +16,5 @@ namespace GuessAWord.Data.Entities
         public virtual ApplicationUser? WinnerUser { get; set; }
         public DateTimeOffset? WonAtUTC { get; set; }
         public virtual ICollection<TriedWord> TriedWords { get; set; } = new List<TriedWord>();
-        public virtual ICollection<BalanceTransaction> BalanceTransactions { get; set; } = new List<BalanceTransaction>();
     }
 }

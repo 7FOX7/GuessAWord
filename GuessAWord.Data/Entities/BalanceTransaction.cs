@@ -19,7 +19,5 @@ namespace GuessAWord.Data.Entities
         public decimal BalanceAfter { get; set; }
         public string UserId { get; set; }
         public virtual ApplicationUser User { get; set; }
-        public int DailyRoundId { get; set; }
-        public virtual DailyRound DailyRound { get; set; }
     }
 }
