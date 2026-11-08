@@ -9,7 +9,7 @@ using static GuessAWord.Web.Constants;
 namespace GuessAWord.Web.Services
 {
     // TODO: think about making this class a base class for specific scenarios. right now it's used solely for checking if the word submitted by a user is correct
-    public class SubmissionService(IDbContextFactory<ApplicationDbContext> dbContextFactory, IMemoryCache cache, AttemptsService attemptsService, NotifyService<DailyRound> notifyService)
+    public class SubmissionService(IDbContextFactory<ApplicationDbContext> dbContextFactory, IMemoryCache cache, AttemptsService attemptsService, NotifyService<DailyRound> notifyService, BalanceService balanceService)
     {
         // Brainstorming: 
         // "
@@ -146,49 +146,8 @@ namespace GuessAWord.Web.Services
                     throw new InvalidOperationException("Couldn't change a daily round row. That's most likely because a subsequent transaction was trying to change a daily round which already has a winner");
                 }
 
-                // otherwise, proceed with 'setting up' a winner
-                // get the current user's wallet if exists
-                var wallet = dbContext.Wallets.Where(w => w.UserId == triedWord.UserId).FirstOrDefault();
-
-                decimal balanceBefore = 0m;
-                decimal balanceAfter = 0m;
-                // set the state to detached so EF Core doesn't track its state
-                if (wallet != null)
-                {
-                    // set the balance before
-                    balanceBefore = wallet.CurrentBalance;
-                    // increase the balance by 100 for now
-                    wallet.CurrentBalance += REWARD_AMOUNT;
-                    // set the balance after
-                    balanceAfter = wallet.CurrentBalance + REWARD_AMOUNT;
-                    dbContext.Wallets.Entry(wallet).State = EntityState.Detached;
-                    // update the wallet
-                    dbContext.Wallets.Update(wallet);
-                }
-                else
-                {
-                    dbContext.Wallets.Add(new Wallet()
-                    {
-                        CurrentBalance = REWARD_AMOUNT,
-                        UserId = triedWord.UserId,
-                    });
-                    balanceAfter = REWARD_AMOUNT; 
-                }
-
-                await dbContext.SaveChangesAsync();
-
-                // add a new transaction for the current user
-                dbContext.BalanceTransactions.Add(new BalanceTransaction()
-                {
-                    OperationType = OperationType.Deposit,
-                    CreatedAtUTC = DateTimeOffset.UtcNow,
-                    Amount = REWARD_AMOUNT,
-                    BalanceBefore = balanceBefore,
-                    BalanceAfter = balanceAfter,
-                    UserId = triedWord.UserId,
-                    DailyRoundId = triedWord.DailyRoundId
-                });
-                await dbContext.SaveChangesAsync();
+                // update the current balance and transactions for the current user and store them in cache
+                await balanceService.DepositAsync(dbContext, triedWord.UserId, triedWord.DailyRoundId); 
 
                 // commit a transaction
                 await transaction.CommitAsync();
