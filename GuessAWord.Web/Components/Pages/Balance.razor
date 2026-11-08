@@ -1,7 +1,113 @@
 ﻿@page "/balance"
 
+@rendermode InteractiveServer
+
+@using GuessAWord.Web.Services
+@using Microsoft.AspNetCore.Identity
+
+@implements IDisposable
+@inject BalanceService BalanceService 
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject UserManager<ApplicationUser> UserManager
+@inject NotifyService<Tuple<decimal, List<BalanceTransaction>>> NotifyService
+
 <h3>Balance</h3>
 
-@code {
+Your current balance: @(CurrentBalance != null ? CurrentBalance : "[YOUR CURRENT BALANCE]")
+Transaction History: 
 
+@if (Transactions != null && Transactions.Any())
+{
+    foreach (var transaction in Transactions)
+    {
+        <p>@transaction.ToString()</p>
+    }
+}
+else
+{
+    <p>[YOUR TRANSACTION HISTORY]</p>
+}
+
+<button @onclick="WithdrawAsync">Withdraw</button>
+
+@(StatusMessage != null ? StatusMessage : "")
+
+@code {
+    private decimal? CurrentBalance { get; set; }
+    private List<BalanceTransaction>? Transactions { get; set; }
+    private string StatusMessage { get; set; } = string.Empty; 
+
+    protected async override Task OnInitializedAsync()
+    {
+        NotifyService.Notify += OnNotify; 
+
+        try
+        {
+            string userId = await GetUserIdAsync(); 
+            // every time a user navigates to this page - extract their current balance and transactions
+            CurrentBalance = await BalanceService.GetBalaceForUserAsync(userId); 
+            Transactions = await BalanceService.GetTransactionsForUserAsync(userId); 
+        }
+        catch (InvalidOperationException ex)
+        {
+            StatusMessage = ex.Message; 
+            Console.WriteLine(ex.Message); 
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = "Something went wrong"; 
+            Console.WriteLine($"Unexpected exception: {ex.Message}"); 
+        }
+    }
+
+    private async Task WithdrawAsync()
+    {
+        try
+        {
+            string userId = await GetUserIdAsync();
+            // on successful withdraw an event will be triggered
+            await BalanceService.WithdrawAsync(userId); 
+        }
+        catch (InvalidOperationException ex)
+        {
+            StatusMessage = ex.Message;
+            Console.WriteLine(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = "Something went wrong";
+            Console.WriteLine($"Unexpected exception: {ex.Message}");
+        }
+    }
+
+    private async Task<string> GetUserIdAsync()
+    {
+        var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync(); 
+        string? userId = UserManager.GetUserId(authenticationState.User);
+
+        if (string.IsNullOrEmpty(userId))
+        {
+            throw new InvalidOperationException("Couldn't extract user id. Make sure user is authenticated");
+        }
+
+        return userId;
+    }
+
+    public async Task OnNotify(string key, Tuple<decimal, List<BalanceTransaction>> tuple)
+    {
+        await InvokeAsync(() =>
+        {
+            CurrentBalance = tuple.Item1; 
+            Transactions = tuple.Item2; 
+
+            StatusMessage = "Your reward has been withdrawn!"; 
+
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose()
+    {
+        NotifyService.Notify -= OnNotify;
+    }
 }
