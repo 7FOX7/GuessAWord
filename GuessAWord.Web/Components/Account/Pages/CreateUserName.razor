@@ -1,31 +1,38 @@
 ﻿@page "/Account/CreateUserName"
 
+@rendermode InteractiveServer
+
 @using Microsoft.AspNetCore.Identity
 
 @inject IdentityRedirectManager RedirectManager
 @inject UserManager<ApplicationUser> UserManager
 @inject NavigationManager NavigationManager
 
+<PageTitle>Create username</PageTitle>
+
 <h1>Hi, you need to create a username to continue. You'll be able to change it any time in settings</h1>
 
-<EditForm OnSubmit="SaveUserName">
+<EditForm EditContext="editContext" method="post" OnSubmit="SaveUserName" FormName="createUserName-form">
     <DataAnnotationsValidator />
 
-    <InputText>
+    <InputText @bind-Value="Input.UserName" id="Input.UserName" />
+    <label for="Input.UserName">Username</label>
+    <ValidationMessage For="() => Input.UserName" />
 
-    </InputText>
     <button type="submit">Submit</button>
 </EditForm>
 
+- OR -
+<!-- Perform no validation, a user wants to use their email as username -->
+<button @onclick='() => RedirectManager.RedirectTo("Account/Login")'>Continue with my email (not recommended)</button>
+
 Status Text - @StatusMessage
 
-- OR -
-
-<button>Continue with my email (not recommended)</button>
 
 @code {
-    private EditContext? editContext { get; set; }
+    private EditContext editContext { get; set; }= default!; 
 
+    [SupplyParameterFromForm]
     private InputModel Input { get; set; } = default!;
 
     private string StatusMessage { get; set; } = string.Empty;
@@ -40,6 +47,9 @@ Status Text - @StatusMessage
 
     protected override async Task OnInitializedAsync()
     {
+        Input ??= new();
+        editContext = new EditContext(Input);
+
         // user will be able to navigate to this page only after confirming their email (that's, they can't navigate to this page by simply entering the page name in the url)
         if (UserId is null || Code is null)
         {
@@ -54,11 +64,9 @@ Status Text - @StatusMessage
             RedirectManager.RedirectTo("Account/Login");
             return; 
         }
-
-        editContext ??= new EditContext(Input);
     }
 
-    private async Task SaveUserName()
+    public async Task SaveUserName()
     {
         // validate the input
         if (!editContext.Validate())
