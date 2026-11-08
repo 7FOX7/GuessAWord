@@ -63,6 +63,7 @@ builder.Services.AddSingleton<SubmissionService>();
 // add memory cache (it's Redis alternative)
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<AttemptsService>(); 
+builder.Services.AddSingleton<BalanceService>();
 
 // IdentityRevalidatingAuthenticationStateProvider inherits from a class which inherits from AuthenticationStateProvider. So, "IdentityRevalidatingAuthenticationStateProvider" is an enhanced, 'Identity'-specific version of "AuthenticationStateProvider"
 
