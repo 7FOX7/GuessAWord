@@ -113,9 +113,6 @@ namespace GuessAWord.Data.Migrations
                     b.Property<DateTimeOffset>("CreatedAtUTC")
                         .HasColumnType("datetimeoffset");
 
-                    b.Property<int>("DailyRoundId")
-                        .HasColumnType("int");
-
                     b.Property<int>("OperationType")
                         .HasColumnType("int");
 
@@ -124,8 +121,6 @@ namespace GuessAWord.Data.Migrations
                         .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("DailyRoundId");
 
                     b.HasIndex("UserId");
 
@@ -397,19 +392,11 @@ namespace GuessAWord.Data.Migrations
 
             modelBuilder.Entity("GuessAWord.Data.Entities.BalanceTransaction", b =>
                 {
-                    b.HasOne("GuessAWord.Data.Entities.DailyRound", "DailyRound")
-                        .WithMany("BalanceTransactions")
-                        .HasForeignKey("DailyRoundId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("GuessAWord.Data.Entities.ApplicationUser", "User")
                         .WithMany("BalanceTransactions")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.Navigation("DailyRound");
 
                     b.Navigation("User");
                 });
@@ -526,8 +513,6 @@ namespace GuessAWord.Data.Migrations
 
             modelBuilder.Entity("GuessAWord.Data.Entities.DailyRound", b =>
                 {
-                    b.Navigation("BalanceTransactions");
-
                     b.Navigation("TriedWords");
                 });
 
