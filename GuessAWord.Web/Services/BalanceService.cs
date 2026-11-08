@@ -7,7 +7,7 @@ using static GuessAWord.Web.Constants;
 
 namespace GuessAWord.Web.Services
 {
-    public sealed class BalanceService(IMemoryCache cache, IDbContextFactory<ApplicationDbContext> dbContextFactory)
+    public sealed class BalanceService(IMemoryCache cache, IDbContextFactory<ApplicationDbContext> dbContextFactory, NotifyService<Tuple<decimal, List<BalanceTransaction>>> notifyService)
     {
         public async Task<decimal> GetBalaceForUserAsync(string userId)
         {
@@ -79,11 +79,13 @@ namespace GuessAWord.Web.Services
 
             // store balance and transactions in cache
             // after withdrawing user's balance will ALWAYS be 0
-            cache.Set(USER_CURRENT_BALANCE_CACHE_KEY, balanceAfter);
+            decimal updatedBalance = cache.Set(USER_CURRENT_BALANCE_CACHE_KEY, balanceAfter);
             // get the latest transactions
             var transactions = await dbContext.BalanceTransactions.AsNoTracking().Where(t => t.UserId == userId).ToListAsync();
 
-            cache.Set(USER_TRANSACTIONS_CACHE_KEY, transactions);
+            var updatedTransactions = cache.Set(USER_TRANSACTIONS_CACHE_KEY, transactions);
+            // trigger an event to update the current balance and transactions, subscribers will be subscribed to and be getting an updated balance and transactions
+            await notifyService.Update("balance-and-transactions", new Tuple<decimal, List<BalanceTransaction>>(updatedBalance, updatedTransactions));
         }
 
         public async Task DepositAsync(ApplicationDbContext dbContext, string userId)
