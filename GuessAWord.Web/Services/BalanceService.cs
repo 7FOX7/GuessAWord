@@ -7,24 +7,86 @@ using static GuessAWord.Web.Constants;
 
 namespace GuessAWord.Web.Services
 {
-    public sealed class BalanceService(IMemoryCache cache)
+    public sealed class BalanceService(IMemoryCache cache, IDbContextFactory<ApplicationDbContext> dbContextFactory)
     {
-        public async Task<decimal> GetBalaceForUserAsync()
+        public async Task<decimal> GetBalaceForUserAsync(string userId)
         {
+            // try to get the balance from cache. if the balance isn't in cache - extract it from the db using user id and then save it in cache
+            decimal balance = await cache.GetOrCreateAsync(USER_CURRENT_BALANCE_CACHE_KEY, async entry =>
+            {
+                using var dbContext = await dbContextFactory.CreateDbContextAsync();
 
+                decimal balance = await dbContext.Wallets.AsNoTracking().Where(w => w.UserId == userId).Select(w => w.CurrentBalance).FirstAsync();
+
+                return balance;
+            });
+
+            return balance; 
         }
 
-        public async Task<List<BalanceTransaction>> GetTransactionsForUserAsync()
+        public async Task<List<BalanceTransaction>> GetTransactionsForUserAsync(string userId)
         {
+            // try to get transactions from cache. if transactions aren't in cache - extract them from the db using user id and then save them in cache
+            List<BalanceTransaction> transactions = await cache.GetOrCreateAsync(USER_TRANSACTIONS_CACHE_KEY, async entry =>
+            {
+                using var dbContext = await dbContextFactory.CreateDbContextAsync();
 
+                List<BalanceTransaction> transactions = await dbContext.BalanceTransactions.AsNoTracking().Where(t => t.UserId == userId).ToListAsync() ?? throw new InvalidOperationException("Couldn't extract transactions"); 
+
+                return transactions;
+            });
+
+            return transactions;
         }
 
-        public async Task<bool> WithdrawAsync()
+        public async Task WithdrawAsync(string userId)
         {
+            using var dbContext = await dbContextFactory.CreateDbContextAsync();
+            
+            var wallet = dbContext.Wallets.AsNoTracking().Where(w => w.UserId == userId).FirstOrDefault() ?? throw new InvalidOperationException("Make sure you guess at least one word");
 
+            // user can't withdraw a balance which is 0 or less
+            if (wallet.CurrentBalance <= 0)
+            {
+                throw new InvalidOperationException("Make sure your balance is greater than 0"); 
+            }
+
+            decimal balanceBefore = 0m;
+            // will always be 0
+            decimal balanceAfter = 0m;
+
+            // set the balance before
+            balanceBefore = wallet.CurrentBalance;
+            // withdraw ALL the existing balance
+            wallet.CurrentBalance = 0m;
+            // update the wallet
+            dbContext.Wallets.Update(wallet);
+
+            await dbContext.SaveChangesAsync();
+
+            // add a new transaction for the current user
+            dbContext.BalanceTransactions.Add(new BalanceTransaction()
+            {
+                OperationType = OperationType.Withdraw,
+                CreatedAtUTC = DateTimeOffset.UtcNow,
+                Amount = balanceBefore,
+                BalanceBefore = balanceBefore,
+                BalanceAfter = balanceAfter,
+                UserId = userId
+            });
+
+            await dbContext.SaveChangesAsync();
+
+            // store balance and transactions in cache
+            // after withdrawing user's balance will ALWAYS be 0
+            cache.Set(USER_CURRENT_BALANCE_CACHE_KEY, balanceAfter);
+            // get the latest transactions
+            var transactions = await dbContext.BalanceTransactions.AsNoTracking().Where(t => t.UserId == userId).ToListAsync();
+
+            cache.Set(USER_TRANSACTIONS_CACHE_KEY, transactions);
         }
 
-        public async Task DepositAsync(ApplicationDbContext dbContext, string userId, int dailyRoundId)
+        public async Task DepositAsync(ApplicationDbContext dbContext, string userId)
         {
             // otherwise, proceed with 'setting up' a winner
             // get the current user's wallet if exists
@@ -64,15 +126,14 @@ namespace GuessAWord.Web.Services
                 Amount = REWARD_AMOUNT,
                 BalanceBefore = balanceBefore,
                 BalanceAfter = balanceAfter,
-                UserId = userId,
-                DailyRoundId = dailyRoundId
+                UserId = userId
             });
 
             await dbContext.SaveChangesAsync();
 
             // store balance and transactions in cache
             // if there's an existing wallet - use an updated current balance. Otherwise, use the Reward amount
-            cache.Set(USER_CURRENT_BALANCE_CACHE_KEY, wallet != null ? wallet.CurrentBalance : REWARD_AMOUNT);
+            cache.Set(USER_CURRENT_BALANCE_CACHE_KEY, balanceAfter);
             // get the latest transactions
             var transactions = await dbContext.BalanceTransactions.AsNoTracking().Where(t => t.UserId == userId).ToListAsync();
 
