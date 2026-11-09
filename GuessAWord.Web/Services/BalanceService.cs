@@ -148,5 +148,11 @@ namespace GuessAWord.Web.Services
 
             cache.Set($"{USER_TRANSACTIONS_CACHE_KEY}-{userId}", transactions); 
         }
+
+        public void RemoveCache(string userId)
+        {
+            cache.Remove($"{USER_CURRENT_BALANCE_CACHE_KEY}-{userId}");
+            cache.Remove($"{USER_TRANSACTIONS_CACHE_KEY}-{userId}"); 
+        }
     }
 }
