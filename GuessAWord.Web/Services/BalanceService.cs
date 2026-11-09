@@ -48,7 +48,7 @@ namespace GuessAWord.Web.Services
             // user can't withdraw a balance which is 0 or less
             if (wallet.CurrentBalance <= 0)
             {
-                throw new InvalidOperationException("Make sure your balance is greater than 0"); 
+                throw new InvalidOperationException("Can't withdraw when balance is 0"); 
             }
 
             decimal balanceBefore = 0m;
