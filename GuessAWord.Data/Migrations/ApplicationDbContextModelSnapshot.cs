@@ -405,7 +405,8 @@ namespace GuessAWord.Data.Migrations
                 {
                     b.HasOne("GuessAWord.Data.Entities.ApplicationUser", "WinnerUser")
                         .WithMany("DailyRounds")
-                        .HasForeignKey("WinnerUserId");
+                        .HasForeignKey("WinnerUserId")
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.HasOne("GuessAWord.Data.Entities.Word", "Word")
                         .WithOne("DailyRound")
@@ -423,7 +424,7 @@ namespace GuessAWord.Data.Migrations
                     b.HasOne("GuessAWord.Data.Entities.DailyRound", "DailyRound")
                         .WithMany("TriedWords")
                         .HasForeignKey("DailyRoundId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("GuessAWord.Data.Entities.ApplicationUser", "User")
