@@ -204,3 +204,24 @@ New game decisions made:
 - duplicate answers are rejected
 
 ----
+
+November 8, 2026:
+
+things to do: 
+
+- Add a page "Balance" from where users will be able to see their real-time balance transactions showing all deposits, and withdrawals with the dates
+- On the same page, users are able to "Withdraw" the game money. NOTE: when withdrawing money - it will withdraw money from the current balance; 
+
+
+functional / non-functional requirements: 
+- functional: 
+1. Users must be able to see their current balance which is updated real-time: Implemented - every time a user visits 'Balance' page we extract cached balance and transactions and then displaying them on the page. Every time a user withdraws or deposits - we update cached values and trigger an event that 'Balance' page is subscribed to, and after receiving updated balance and transactions it re-renders. 
+
+2. Users must be able see all their transactions - Done
+3. Users must be able to withdraw which immediately updates the balance showing and transactions list: Implemented - after successful withdraw, we extract updated balance and transactions from the database, and then we cache them, and trigger an event passing both balance and transactions. The 'Balance' page is subscribed to the event, and every time it's triggered it displays updated balance and transactions
+4. Transactions list is provided as is, so users could scroll through it without a delay - Done
+
+- non-functional: 
+1. Transactions list must be cached where possible, because extracting it from the database every time a user visits Balance page is very ineffective especially if the user has many transactions. At the same time we want to make sure it's not stale and is updated every time the user guesses a word correct or withdraws - Done
+
+----
