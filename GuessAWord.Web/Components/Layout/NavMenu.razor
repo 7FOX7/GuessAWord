@@ -30,7 +30,7 @@
                     <div class="nav-item px-3">
                         <form action="Account/Logout" method="post">
                             <AntiforgeryToken />
-                            <input type="hidden" name="ReturnUrl" value="@currentUrl" />
+                            <input type="hidden" name="ReturnUrl" value="Account/Login" />
                             <button type="submit">
                                 <span aria-hidden="true"></span> Logout
                             </button>
