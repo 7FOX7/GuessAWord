@@ -31,7 +31,7 @@
         </section>
 
         <section class="transactions-panel" aria-labelledby="transactions-heading">
-            <h2 id="transactions-heading">Transaction History</h2>
+            <h2 id="transactions-heading">Transaction History (latest first)</h2>
 
             @if (Transactions is { Count: > 0 })
             {
@@ -131,7 +131,7 @@
     {
         await InvokeAsync(() =>
         {
-            CurrentBalance = tuple.Item1; 
+            CurrentBalance = tuple.Item1;
             Transactions = tuple.Item2; 
 
             StatusMessage = "Your reward has been withdrawn!"; 

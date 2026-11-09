@@ -31,7 +31,10 @@ namespace GuessAWord.Web.Services
             {
                 using var dbContext = await dbContextFactory.CreateDbContextAsync();
 
-                List<BalanceTransaction> transactions = await dbContext.BalanceTransactions.AsNoTracking().Where(t => t.UserId == userId).ToListAsync() ?? throw new InvalidOperationException("Couldn't extract transactions"); 
+                List<BalanceTransaction> transactions = await dbContext.BalanceTransactions.AsNoTracking().Where(t => t.UserId == userId).ToListAsync() ?? throw new InvalidOperationException("Couldn't extract transactions");
+                
+                // this is to make sure latest transactions are shown first
+                transactions.Reverse(); 
 
                 return transactions;
             });
@@ -82,6 +85,8 @@ namespace GuessAWord.Web.Services
             decimal updatedBalance = cache.Set($"{USER_CURRENT_BALANCE_CACHE_KEY}-{userId}", balanceAfter);
             // get the latest transactions
             var transactions = await dbContext.BalanceTransactions.AsNoTracking().Where(t => t.UserId == userId).ToListAsync();
+            // this is to make sure latest transactions are shown first
+            transactions.Reverse();
 
             var updatedTransactions = cache.Set($"{USER_TRANSACTIONS_CACHE_KEY}-{userId}", transactions);
             // trigger an event to update the current balance and transactions, subscribers will be subscribed to and be getting an updated balance and transactions
@@ -138,6 +143,8 @@ namespace GuessAWord.Web.Services
             cache.Set($"{USER_CURRENT_BALANCE_CACHE_KEY}-{userId}", balanceAfter);
             // get the latest transactions
             var transactions = await dbContext.BalanceTransactions.AsNoTracking().Where(t => t.UserId == userId).ToListAsync();
+            // this is to make sure latest transactions are shown first
+            transactions.Reverse();
 
             cache.Set($"{USER_TRANSACTIONS_CACHE_KEY}-{userId}", transactions); 
         }
