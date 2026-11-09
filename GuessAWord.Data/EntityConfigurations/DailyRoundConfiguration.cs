@@ -21,13 +21,14 @@ namespace GuessAWord.Data.EntityConfigurations
             builder
                 .HasOne(d => d.Word)
                 .WithOne(w => w.DailyRound)
-                .HasForeignKey<DailyRound>(d => d.WordId); 
+                .HasForeignKey<DailyRound>(d => d.WordId);
 
             // 1:M relationship between a daily round and a user
             builder
                 .HasOne(d => d.WinnerUser)
                 .WithMany(u => u.DailyRounds)
-                .HasForeignKey(d => d.WinnerUserId);
+                .HasForeignKey(d => d.WinnerUserId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             // make sure the round date is always unique
             builder

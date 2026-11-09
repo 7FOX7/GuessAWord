@@ -18,13 +18,15 @@ namespace GuessAWord.Data.EntityConfigurations
             builder
                 .HasOne(tw => tw.User)
                 .WithMany(u => u.TriedWords)
-                .HasForeignKey(tw => tw.UserId);
+                .HasForeignKey(tw => tw.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             // 1:M relationship between a tried word and a daily round
             builder
                 .HasOne(tw => tw.DailyRound)
                 .WithMany(d => d.TriedWords)
-                .HasForeignKey(tw => tw.DailyRoundId);
+                .HasForeignKey(tw => tw.DailyRoundId)
+                .OnDelete(DeleteBehavior.Restrict); 
 
             builder.Property(p => p.Text)
                 .HasMaxLength(20);
