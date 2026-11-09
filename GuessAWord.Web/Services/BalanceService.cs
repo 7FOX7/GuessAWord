@@ -12,7 +12,7 @@ namespace GuessAWord.Web.Services
         public async Task<decimal> GetBalaceForUserAsync(string userId)
         {
             // try to get the balance from cache. if the balance isn't in cache - extract it from the db using user id and then save it in cache
-            decimal balance = await cache.GetOrCreateAsync(USER_CURRENT_BALANCE_CACHE_KEY, async entry =>
+            decimal balance = await cache.GetOrCreateAsync($"{USER_CURRENT_BALANCE_CACHE_KEY}-{userId}", async entry =>
             {
                 using var dbContext = await dbContextFactory.CreateDbContextAsync();
 
@@ -27,7 +27,7 @@ namespace GuessAWord.Web.Services
         public async Task<List<BalanceTransaction>> GetTransactionsForUserAsync(string userId)
         {
             // try to get transactions from cache. if transactions aren't in cache - extract them from the db using user id and then save them in cache
-            List<BalanceTransaction> transactions = await cache.GetOrCreateAsync(USER_TRANSACTIONS_CACHE_KEY, async entry =>
+            List<BalanceTransaction> transactions = await cache.GetOrCreateAsync($"{USER_TRANSACTIONS_CACHE_KEY}-{userId}", async entry =>
             {
                 using var dbContext = await dbContextFactory.CreateDbContextAsync();
 
@@ -79,11 +79,11 @@ namespace GuessAWord.Web.Services
 
             // store balance and transactions in cache
             // after withdrawing user's balance will ALWAYS be 0
-            decimal updatedBalance = cache.Set(USER_CURRENT_BALANCE_CACHE_KEY, balanceAfter);
+            decimal updatedBalance = cache.Set($"{USER_CURRENT_BALANCE_CACHE_KEY}-{userId}", balanceAfter);
             // get the latest transactions
             var transactions = await dbContext.BalanceTransactions.AsNoTracking().Where(t => t.UserId == userId).ToListAsync();
 
-            var updatedTransactions = cache.Set(USER_TRANSACTIONS_CACHE_KEY, transactions);
+            var updatedTransactions = cache.Set($"{USER_TRANSACTIONS_CACHE_KEY}-{userId}", transactions);
             // trigger an event to update the current balance and transactions, subscribers will be subscribed to and be getting an updated balance and transactions
             await notifyService.Update("balance-and-transactions", new Tuple<decimal, List<BalanceTransaction>>(updatedBalance, updatedTransactions));
         }
@@ -135,11 +135,11 @@ namespace GuessAWord.Web.Services
 
             // store balance and transactions in cache
             // if there's an existing wallet - use an updated current balance. Otherwise, use the Reward amount
-            cache.Set(USER_CURRENT_BALANCE_CACHE_KEY, balanceAfter);
+            cache.Set($"{USER_CURRENT_BALANCE_CACHE_KEY}-{userId}", balanceAfter);
             // get the latest transactions
             var transactions = await dbContext.BalanceTransactions.AsNoTracking().Where(t => t.UserId == userId).ToListAsync();
 
-            cache.Set(USER_TRANSACTIONS_CACHE_KEY, transactions); 
+            cache.Set($"{USER_TRANSACTIONS_CACHE_KEY}-{userId}", transactions); 
         }
     }
 }
