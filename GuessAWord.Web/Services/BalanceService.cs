@@ -109,7 +109,7 @@ namespace GuessAWord.Web.Services
                 // increase the balance by 100 for now
                 wallet.CurrentBalance += REWARD_AMOUNT;
                 // set the balance after
-                balanceAfter = wallet.CurrentBalance + REWARD_AMOUNT;
+                balanceAfter = balanceBefore + REWARD_AMOUNT;
                 // update the wallet
                 dbContext.Wallets.Update(wallet);
             }
