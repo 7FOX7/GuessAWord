@@ -10,23 +10,35 @@
 
 <PageTitle>Create username</PageTitle>
 
-<h1>Hi, you need to create a username to continue. You'll be able to change it any time in settings</h1>
-
-<EditForm EditContext="editContext" method="post" OnSubmit="SaveUserName" FormName="createUserName-form">
-    <DataAnnotationsValidator />
-
-    <InputText @bind-Value="Input.UserName" id="Input.UserName" />
-    <label for="Input.UserName">Username</label>
-    <ValidationMessage For="() => Input.UserName" />
-
-    <button type="submit">Submit</button>
-</EditForm>
-
-- OR -
-<!-- Perform no validation, a user wants to use their email as username -->
-<button @onclick='() => RedirectManager.RedirectTo("Account/Login")'>Continue with my email (not recommended)</button>
-
-Status Text - @StatusMessage
+<div class="row">
+    <div class="col-lg-6">
+        <section>
+            <h1 class="h2 mb-4">Create a username to continue. You'll be able to change it any time in settings</h1>
+            <EditForm EditContext="editContext" method="post" OnSubmit="SaveUserName" FormName="createUserName-form">
+                <DataAnnotationsValidator />
+                <div class="form-floating mb-3">
+                    <InputText @bind-Value="Input.UserName" id="Input.UserName" class="form-control" autocomplete="username" aria-required="true" placeholder="Username" />
+                    <label for="Input.UserName" class="form-label">Username</label>
+                    <ValidationMessage For="() => Input.UserName" class="text-danger" />
+                </div>
+                <div>
+                    <button type="submit" class="w-100 btn btn-lg btn-primary">Submit</button>
+                </div>
+            </EditForm>
+            <div class="d-flex align-items-center my-4">
+                <hr class="flex-grow-1" />
+                <span class="text-secondary px-3">OR</span>
+                <hr class="flex-grow-1" />
+            </div>
+            <!-- Perform no validation, a user wants to use their email as username -->
+            <div class="d-flex align-items-center">
+                <button class="btn btn-warning" @onclick='() => RedirectManager.RedirectTo("Account/Login")'>Continue with my email (not recommended)</button>
+                <span class="badge rounded-circle text-bg-secondary ms-2" title="Other players will be able to see your email in a dashboard when you guess a word. If you're concerned about privacy - create a username. You'll be able to change your username any time in settings after you log in" aria-label="Privacy explanation" role="img" tabindex="0">i</span>
+            </div>
+            <div class="mt-3 text-danger" role="alert">@StatusMessage</div>
+        </section>
+    </div>
+</div>
 
 
 @code {
