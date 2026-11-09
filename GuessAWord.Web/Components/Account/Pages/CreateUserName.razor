@@ -13,7 +13,7 @@
 <div class="row">
     <div class="col-lg-6">
         <section>
-            <h1 class="h2 mb-4">Create a username to continue. You'll be able to change it any time in settings</h1>
+            <h1 class="h2 mb-4">Create a username to continue. You'll be able to change it any time in profile settings</h1>
             <EditForm EditContext="editContext" method="post" OnSubmit="SaveUserName" FormName="createUserName-form">
                 <DataAnnotationsValidator />
                 <div class="form-floating mb-3">
@@ -21,6 +21,11 @@
                     <label for="Input.UserName" class="form-label">Username</label>
                     <ValidationMessage For="() => Input.UserName" class="text-danger" />
                 </div>
+                <!-- if a user registered with an external provider like Google, we want to display a message telling users to use an external provider all the time they log in. even if they create a username, they won't be able to use it to sign in using their username and password because with an external provider they don't have a password (password hash is literally null). if they want to be able to login with username and password - they need to create a password separately -->
+                @if (HasProvider)
+                {
+                    <p>NOTE: since you registered with <strong>@Provider</strong>, you'll have to sign in through it every time. If you want to eventually sign in with your username/email and password - you'll have to create a new password in profile settings.</p>
+                }
                 <div>
                     <button type="submit" class="w-100 btn btn-lg btn-primary">Submit</button>
                 </div>
@@ -57,6 +62,11 @@
     [SupplyParameterFromQuery]
     private string? Code { get; set; }
 
+    // will be supplied from the url we were redirected from
+    [SupplyParameterFromQuery]
+    private string? Provider { get; set; }
+    private bool HasProvider { get; set; } = false; 
+
     protected override async Task OnInitializedAsync()
     {
         Input ??= new();
@@ -75,6 +85,11 @@
             // on success - navigate the user to log in page where they can sign in using their email or just created username
             RedirectManager.RedirectTo("Account/Login");
             return; 
+        }
+        // if provider is not null that means a user registered with an external provider like Google
+        if (Provider is not null)
+        {
+            HasProvider = true;
         }
     }
 

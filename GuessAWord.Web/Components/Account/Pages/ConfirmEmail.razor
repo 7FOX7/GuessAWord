@@ -7,6 +7,7 @@
 
 @inject UserManager<ApplicationUser> UserManager
 @inject IdentityRedirectManager RedirectManager
+@inject SignInManager<ApplicationUser> SignInManager
 
 <PageTitle>Confirm email</PageTitle>
 
@@ -45,10 +46,15 @@
             var result = await UserManager.ConfirmEmailAsync(user, code);
             statusMessage = result.Succeeded ? "Thank you for confirming your email." : "Error confirming your email.";
 
+            // get an external info to get the external provider's name (if any)
+            var externalInfo = await SignInManager.GetExternalLoginInfoAsync(); 
+
             // after confirming email - navigate a user to the page where they can create their username. make sure to pass unique parametrs and check for them in the target page, so users couldn't navigate to that page in other cases
+
+            // additionally, pass an external info provider (if any). this will help us to determine what message to show to the user on the page. specifically, users using an external provider will be able to sign in to our app using the external provider only (because they don't have a password). => telling users to log in with their usernames is misleading; they can't sign in with their username because they'll also need to enter their password and users registered with the external provider DON'T have a password => show them a message on the page
             RedirectManager.RedirectTo(
                 "Account/CreateUserName", 
-                new() { ["userId"] = UserId, ["code"] = Code }
+                new() { ["userId"] = UserId, ["code"] = Code, ["provider"] = externalInfo?.ProviderDisplayName }
             ); 
         }
     }
