@@ -4,6 +4,7 @@
 
 @using GuessAWord.Web.Services
 @using Microsoft.AspNetCore.Identity
+@using GuessAWord.Data.Enums
 
 @implements IDisposable
 @inject BalanceService BalanceService 
@@ -11,26 +12,59 @@
 @inject UserManager<ApplicationUser> UserManager
 @inject NotifyService<Tuple<decimal, List<BalanceTransaction>>> NotifyService
 
-<h3>Balance</h3>
+<section class="balance-page" aria-label="Balance">
+    <div class="balance-layout">
+        <section class="balance-panel" aria-labelledby="balance-heading">
+            <div class="balance-summary">
+                <h1 id="balance-heading">Current Balance</h1>
+                <p class="balance-amount">
+                    @(CurrentBalance.HasValue ? CurrentBalance.Value.ToString("C2") : "—")
+                </p>
+            </div>
 
-Your current balance: @(CurrentBalance != null ? CurrentBalance : "[YOUR CURRENT BALANCE]")
-Transaction History: 
+            <button class="withdraw-button" @onclick="WithdrawAsync">Withdraw</button>
 
-@if (Transactions != null && Transactions.Any())
-{
-    foreach (var transaction in Transactions)
-    {
-        <p>@transaction.ToString()</p>
-    }
-}
-else
-{
-    <p>[YOUR TRANSACTION HISTORY]</p>
-}
+            @if (!string.IsNullOrWhiteSpace(StatusMessage))
+            {
+                <p class="status-message" role="status" aria-live="polite">@StatusMessage</p>
+            }
+        </section>
 
-<button @onclick="WithdrawAsync">Withdraw</button>
+        <section class="transactions-panel" aria-labelledby="transactions-heading">
+            <h2 id="transactions-heading">Transaction History</h2>
 
-@(StatusMessage != null ? StatusMessage : "")
+            @if (Transactions is { Count: > 0 })
+            {
+                <ul class="transaction-list">
+                    @foreach (var transaction in Transactions)
+                    {
+                        var isDeposit = transaction.OperationType == OperationType.Deposit;
+
+                        <li class="transaction-row @(isDeposit ? "deposit" : "withdrawal")">
+                            <div class="transaction-details">
+                                <div class="transaction-main">
+                                    <span class="transaction-type">@transaction.OperationType</span>
+                                    <span class="transaction-amount">@transaction.Amount.ToString("C2")</span>
+                                </div>
+                                <time class="transaction-date" datetime="@transaction.CreatedAtUTC">
+                                    @transaction.CreatedAtUTC
+                                </time>
+                                <span class="transaction-balances">
+                                    Balance: @transaction.BalanceBefore.ToString("C2") to @transaction.BalanceAfter.ToString("C2")
+                                </span>
+                            </div>
+                            <span class="transaction-mark" aria-hidden="true">@(isDeposit ? "+" : "-")</span>
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p class="empty-state">No transactions yet.</p>
+            }
+        </section>
+    </div>
+</section>
 
 @code {
     private decimal? CurrentBalance { get; set; }

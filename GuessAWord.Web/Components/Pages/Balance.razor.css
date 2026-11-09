@@ -1,0 +1,194 @@
+.balance-page {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 1440px;
+    min-height: 100%;
+    margin: 0 auto;
+    color: #d4d4d4;
+}
+
+.balance-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    min-width: 0;
+}
+
+.balance-panel,
+.transactions-panel {
+    min-width: 0;
+    padding: clamp(1rem, 4vw, 2rem);
+    background: #121212;
+    border: 2px solid;
+    border-radius: 30px;
+}
+
+.balance-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    min-height: 310px;
+    border-color: #4da9ff;
+    text-align: center;
+}
+
+.balance-summary {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+}
+
+.balance-summary h1 {
+    margin: 0;
+    padding: 0.75rem 1.5rem;
+    color: #4da9ff;
+    border: 2px solid #4da9ff;
+    border-radius: 20px;
+    font-size: clamp(1.15rem, 4vw, 1.8rem);
+    font-weight: 600;
+}
+
+.balance-amount {
+    margin: 0;
+    font-size: clamp(1.75rem, 6vw, 2.75rem);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.withdraw-button {
+    min-width: min(100%, 18rem);
+    min-height: 4rem;
+    padding: 0.75rem 1.5rem;
+    color: #eee;
+    background: #19466a;
+    border: 2px solid #4da9ff;
+    border-radius: 24px;
+    font-size: clamp(1.4rem, 5vw, 2rem);
+    font-weight: 700;
+}
+
+.withdraw-button:hover {
+    color: #fff;
+    background: #225980;
+    border-color: #83c5ff;
+}
+
+.withdraw-button:focus-visible {
+    outline: 3px solid #d4d4d4;
+    outline-offset: 3px;
+}
+
+.status-message {
+    margin: 0;
+    color: #c9f0d0;
+    overflow-wrap: anywhere;
+}
+
+.transactions-panel {
+    border-color: #28a34a;
+}
+
+.transactions-panel h2 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.transaction-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.transaction-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-width: 0;
+    padding: 0.85rem 1rem;
+    border: 2px solid #28a34a;
+    border-radius: 18px;
+}
+
+.transaction-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+}
+
+.transaction-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+    font-weight: 600;
+}
+
+.transaction-date,
+.transaction-balances {
+    color: #aaa;
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
+}
+
+.transaction-mark {
+    flex: 0 0 1.8rem;
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 1;
+    text-align: center;
+}
+
+.deposit .transaction-mark {
+    color: #55c978;
+}
+
+.withdrawal .transaction-mark {
+    color: #ff6f78;
+}
+
+.empty-state {
+    margin: 1rem 0 0;
+    color: #aaa;
+}
+
+@media (min-width: 900px) {
+    .balance-page {
+        min-height: calc(100vh - 76px);
+    }
+
+    .balance-layout {
+        flex: 1;
+        grid-template-columns: minmax(0, 1.35fr) minmax(290px, 1fr);
+        align-items: stretch;
+    }
+
+    .balance-panel,
+    .transactions-panel {
+        min-height: 430px;
+        border-radius: 30px;
+    }
+
+    .balance-panel {
+        padding: 2rem;
+    }
+
+    .transactions-panel {
+        padding: 2rem 1.25rem;
+    }
+
+    .transaction-list {
+        gap: 1rem;
+    }
+}
