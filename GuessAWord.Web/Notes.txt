@@ -225,3 +225,19 @@ functional / non-functional requirements:
 1. Transactions list must be cached where possible, because extracting it from the database every time a user visits Balance page is very ineffective especially if the user has many transactions. At the same time we want to make sure it's not stale and is updated every time the user guesses a word correct or withdraws - Done
 
 ----
+
+November 9, 2026:
+
+things to do: 
+- improve the UI for /Account/CreateUserName page and make sure there are no bugs - DONE
+- Navbar doesn't fully fits the app name - make sure it's wide enough to fit the app name - DONE
+
+
+- There are some inconsistencies with the text. For example, on some pages error message are shown as green (success messages). On the Login page, errors are shown inconsistently as well: some error messages are in a green box, some are just texts, others are green. - DONE
+
+
+- A Reward modal window also has a bad UI. Link is not showing, and the theme looks much different from the app theme. Make it look nicer; - DONE
+- Make sure in 'Profiles' page there's a link to change the username. Right now it's missing - DONE
+- Delete passkey / 2-factor and all other related stuff, so we don't get too much on user
+
+----
