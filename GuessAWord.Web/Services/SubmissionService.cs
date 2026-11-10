@@ -123,8 +123,8 @@ namespace GuessAWord.Web.Services
                 // place a lock on the current daily round
                 int affectedRows = await dbContext.DailyRounds
                     .Where(d => d.Id == triedWord.DailyRoundId)
-                    // NOTE: make sure you set a winner id and a time only if the winner id and win time are null - otherwise, after the first transaction commits, subsequent transactions will override the values
-                    .Where(d => d.WinnerUser == null && d.WonAtUTC == null)
+                    // NOTE: make sure you set a winner id and a time only if the winner id is null - otherwise, after the first transaction commits, subsequent transactions will override the values
+                    .Where(d => d.WinnerUser == null)
                     // NOTE: the below code is important to ensure only one transaction is executed at a time. The SQL server does NOT support mutating the same record at the same time from different transactions
                     .ExecuteUpdateAsync(setters =>
                     {
