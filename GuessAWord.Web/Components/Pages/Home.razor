@@ -22,7 +22,7 @@
 
 <PageTitle>Daily word | GuessAWord</PageTitle>
 
-<RewardModalWindow IsVisible="ShowRewardModalWindow" OnClose="() => ShowRewardModalWindow = false" WinnerUserName="WinnerUserName" RewardAmount="REWARD_AMOUNT"></RewardModalWindow>
+<RewardModalWindow IsVisible="@ShowRewardModalWindow" OnClose="() => ShowRewardModalWindow = false" WinnerUserName="@WinnerUserName" RewardAmount="@REWARD_AMOUNT"></RewardModalWindow>
 
 <AuthorizeView>
     <ChildContent Context="authContext">
