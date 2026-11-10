@@ -12,13 +12,14 @@
 }
 
 main {
-    flex: 1;
+    flex: 3;
     min-width: 0;
     display: flex;
 }
 
 .sidebar {
-    flex: 0 0 auto;
+    flex: 0; 
+    overflow-wrap: anywhere; 
 }
 
 article.content {
@@ -36,10 +37,6 @@ article.content {
         max-width: 1500px;
         margin: 18px auto;
         padding: 12px;
-    }
-
-    .sidebar {
-        flex: 0 0 clamp(190px, 19vw, 280px);
     }
 
     article.content {
