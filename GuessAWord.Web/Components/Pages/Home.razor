@@ -234,16 +234,14 @@
             var userId = await GetUserId(); 
             if (string.IsNullOrEmpty(userId))
             {
-                CustomErrorMessage = "Please sign in before submitting a guess.";
-                return;
+                throw new Exception("Please sign in before submitting a guess.");
             }
 
             var normalizedGuess = Input.Guess.ToLower();
             string? message = await SubmissionService.ValidateInput(normalizedGuess, dailyRoundId, userId);
             if (!string.IsNullOrEmpty(message))
             {
-                CustomErrorMessage = message;
-                return;
+                throw new Exception(message); 
             }
 
             // daily round is considered finished only when the guess was correct AND we saved the winner
@@ -261,13 +259,15 @@
         finally
         {
             IsSubmitting = false;
+            // reset the input field
+            Input.Guess = string.Empty; 
         }
     }
 
     private void DisplayResult(bool isCorrect)
     {
         IsCorrectGuess = isCorrect;
-        ResultMessage = isCorrect ? "You guessed the word. Nicely done!" : "Try another guess!";
+        ResultMessage = isCorrect ? "You guessed the word. Well done!" : "Try another guess!";
     }
 
     private async Task RefreshRoundGuessesAsync(string userId, int dailyRoundId)
