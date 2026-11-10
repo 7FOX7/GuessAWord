@@ -2,6 +2,7 @@
 
 @rendermode InteractiveServer
 
+@using GuessAWord.Web.Components.Account.Shared
 @using GuessAWord.Web.Services
 @using Microsoft.AspNetCore.Identity
 @using GuessAWord.Data.Enums
@@ -12,64 +13,64 @@
 @inject UserManager<ApplicationUser> UserManager
 @inject NotifyService<Tuple<decimal, List<BalanceTransaction>>> NotifyService
 
-<section class="balance-page" aria-label="Balance">
-    <div class="balance-layout">
-        <section class="balance-panel" aria-labelledby="balance-heading">
-            <div class="balance-summary">
-                <h1 id="balance-heading">Current Balance</h1>
-                <p class="balance-amount">
-                    @(CurrentBalance.HasValue ? CurrentBalance.Value.ToString("C2") : "—")
-                </p>
-            </div>
+<PageTitle>Balance</PageTitle>
 
-            <button class="withdraw-button" @onclick="WithdrawAsync">Withdraw</button>
+<section>
+    <StatusMessage Message="@statusMessage" />
+    <div class="balance-page" aria-label="Balance">
+        <div class="balance-layout">
+            <section class="balance-panel" aria-labelledby="balance-heading">
+                <div class="balance-summary">
+                    <h1 id="balance-heading">Current Balance</h1>
+                    <p class="balance-amount">
+                        @(CurrentBalance.HasValue ? CurrentBalance.Value.ToString("C2") : "—")
+                    </p>
+                </div>
 
-            @if (!string.IsNullOrWhiteSpace(StatusMessage))
-            {
-                <p class="status-message" role="status" aria-live="polite">@StatusMessage</p>
-            }
-        </section>
+                <button class="withdraw-button" @onclick="WithdrawAsync">Withdraw</button>
+            </section>
 
-        <section class="transactions-panel" aria-labelledby="transactions-heading">
-            <h2 id="transactions-heading">Transaction History (latest first)</h2>
+            <section class="transactions-panel" aria-labelledby="transactions-heading">
+                <h2 id="transactions-heading">Transaction History (latest first)</h2>
 
-            @if (Transactions is { Count: > 0 })
-            {
-                <ul class="transaction-list">
-                    @foreach (var transaction in Transactions)
-                    {
-                        var isDeposit = transaction.OperationType == OperationType.Deposit;
+                @if (Transactions is { Count: > 0 })
+                {
+                    <ul class="transaction-list">
+                        @foreach (var transaction in Transactions)
+                        {
+                            var isDeposit = transaction.OperationType == OperationType.Deposit;
 
-                        <li class="transaction-row @(isDeposit ? "deposit" : "withdrawal")">
-                            <div class="transaction-details">
-                                <div class="transaction-main">
-                                    <span class="transaction-type">@transaction.OperationType</span>
-                                    <span class="transaction-amount">@transaction.Amount.ToString("C2")</span>
+                            <li class="transaction-row @(isDeposit ? "deposit" : "withdrawal")">
+                                <div class="transaction-details">
+                                    <div class="transaction-main">
+                                        <span class="transaction-type">@transaction.OperationType</span>
+                                        <span class="transaction-amount">@transaction.Amount.ToString("C2")</span>
+                                    </div>
+                                    <time class="transaction-date" datetime="@transaction.CreatedAtUTC">
+                                        @transaction.CreatedAtUTC
+                                    </time>
+                                    <span class="transaction-balances">
+                                        Balance: @transaction.BalanceBefore.ToString("C2") to @transaction.BalanceAfter.ToString("C2")
+                                    </span>
                                 </div>
-                                <time class="transaction-date" datetime="@transaction.CreatedAtUTC">
-                                    @transaction.CreatedAtUTC
-                                </time>
-                                <span class="transaction-balances">
-                                    Balance: @transaction.BalanceBefore.ToString("C2") to @transaction.BalanceAfter.ToString("C2")
-                                </span>
-                            </div>
-                            <span class="transaction-mark" aria-hidden="true">@(isDeposit ? "+" : "-")</span>
-                        </li>
-                    }
-                </ul>
-            }
-            else
-            {
-                <p class="empty-state">No transactions yet.</p>
-            }
-        </section>
+                                <span class="transaction-mark" aria-hidden="true">@(isDeposit ? "+" : "-")</span>
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="empty-state">No transactions yet.</p>
+                }
+            </section>
+        </div>
     </div>
 </section>
 
 @code {
+    private string? statusMessage; 
     private decimal? CurrentBalance { get; set; }
     private List<BalanceTransaction>? Transactions { get; set; }
-    private string StatusMessage { get; set; } = string.Empty; 
 
     protected async override Task OnInitializedAsync()
     {
@@ -84,12 +85,12 @@
         }
         catch (InvalidOperationException ex)
         {
-            StatusMessage = ex.Message; 
+            statusMessage = $"Error: {ex.Message}."; 
             Console.WriteLine(ex.Message); 
         }
         catch (Exception ex)
         {
-            StatusMessage = "Something went wrong"; 
+            statusMessage = "Error: Something went wrong.";
             Console.WriteLine($"Unexpected exception: {ex.Message}"); 
         }
     }
@@ -104,12 +105,12 @@
         }
         catch (InvalidOperationException ex)
         {
-            StatusMessage = ex.Message;
+            statusMessage = $"Error: {ex.Message}.";
             Console.WriteLine(ex.Message);
         }
         catch (Exception ex)
         {
-            StatusMessage = "Something went wrong";
+            statusMessage = "Error: Something went wrong.";
             Console.WriteLine($"Unexpected exception: {ex.Message}");
         }
     }
@@ -134,7 +135,7 @@
             CurrentBalance = tuple.Item1;
             Transactions = tuple.Item2; 
 
-            StatusMessage = "Your reward has been withdrawn!"; 
+            statusMessage = "Your reward has been withdrawn."; 
 
             StateHasChanged();
         });
