@@ -26,7 +26,7 @@ namespace GuessAWord.Data.EntityConfigurations
                 .HasOne(tw => tw.DailyRound)
                 .WithMany(d => d.TriedWords)
                 .HasForeignKey(tw => tw.DailyRoundId)
-                .OnDelete(DeleteBehavior.Restrict); 
+                .OnDelete(DeleteBehavior.NoAction); 
 
             builder.Property(p => p.Text)
                 .HasMaxLength(20);

@@ -28,7 +28,8 @@ namespace GuessAWord.Data.EntityConfigurations
                 .HasOne(d => d.WinnerUser)
                 .WithMany(u => u.DailyRounds)
                 .HasForeignKey(d => d.WinnerUserId)
-                .OnDelete(DeleteBehavior.Cascade);
+                // when a user deletes their account, in order to preserve attempts (= tried words) of all other users for the round where deleted user was a winner - just set WinnerUserId to null. This will only delete deleted user's attemts and set the daily round as 'not finished' again. This is what we need 
+                .OnDelete(DeleteBehavior.SetNull);
 
             // make sure the round date is always unique
             builder
