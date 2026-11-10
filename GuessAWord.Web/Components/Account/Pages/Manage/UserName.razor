@@ -61,21 +61,34 @@
 
     private async Task OnSubmitAsync()
     {
-        if (Input.NewUserName is null || Input.NewUserName == username)
+        try
         {
-            message = "Your username is unchanged.";
-            return;
-        }
+            if (Input.NewUserName is null || Input.NewUserName == username)
+            {
+                throw new Exception("Your username is unchanged.");
+            }
 
-        if (user is null)
+            if (user is null)
+            {
+                RedirectManager.RedirectToInvalidUser(UserManager, HttpContext);
+                return;
+            }
+
+            var result = await UserManager.SetUserNameAsync(user, Input.NewUserName);
+
+            // might fail if there's already a user with the same username
+            if (!result.Succeeded)
+            {
+                throw new Exception($"Username is already taken.");
+            }
+
+            message = "Username changed successfully.";
+        }
+        catch (Exception ex)
         {
-            RedirectManager.RedirectToInvalidUser(UserManager, HttpContext);
-            return;
+            // display an error with 'Error' prefix to make it look like an error (not a success message)
+            message = $"Error: {ex.Message}"; 
         }
-
-        await UserManager.SetUserNameAsync(user, Input.NewUserName); 
-
-        message = "Your username was changed successfully!";
     }
 
     private sealed class InputModel
