@@ -46,7 +46,7 @@
                         <EditForm @key="editContext" EditContext="editContext" method="post" OnSubmit="VerifyAGuess" FormName="guess-form">
                             <ChildContent Context="formContext">
                                 <DataAnnotationsValidator />
-                                <fieldset disabled="@(IsSubmitting || DailyRound is null)">
+                                <fieldset disabled="@(IsSubmitting || DailyRound is null || AttemptsUsed >= MAX_ATTEMPTS)">
                                     <label class="visually-hidden" for="guess">Your guess</label>
                                     <p id="guess-help" class="input-help visually-hidden">Use English letters only, between 3 and 20 characters.</p>
                                     <div class="guess-controls">
