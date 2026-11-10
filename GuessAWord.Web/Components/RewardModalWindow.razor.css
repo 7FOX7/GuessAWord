@@ -11,12 +11,10 @@
 .reward-modal-card {
     width: min(100%, 720px);
     padding: clamp(1.25rem, 3vw, 2rem);
-    color: #203047;
-    background: #fff;
-    border: 1px solid #dce3ee;
-    border-top: 4px solid #4663a3;
+    color: #fff;
+    background: #202020;
+    border: 1px solid #ffd800;
     border-radius: 14px;
-    box-shadow: 0 4px 18px rgb(32 48 71 / 12%);
 }
 
 .reward-modal-card p {
@@ -28,9 +26,9 @@
     display: block;
     margin-top: 1.25rem;
     padding: .75rem 1.25rem;
-    color: #fff;
+    color: #000;
     font-weight: 600;
-    background: #1b6ec2;
-    border: 1px solid #1861ac;
+    background: #ffd800;
+    border: 0px solid #1861ac;
     border-radius: 8px;
 }
