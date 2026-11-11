@@ -11,7 +11,7 @@
 @inject BalanceService BalanceService 
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject UserManager<ApplicationUser> UserManager
-@inject NotifyService<Tuple<decimal, List<BalanceTransaction>>> NotifyService
+@inject NotifyService<BalanceUpdateNotification> NotifyService
 
 <PageTitle>Balance</PageTitle>
 
@@ -69,6 +69,7 @@
 
 @code {
     private string? statusMessage; 
+    private string? userId;
     private decimal? CurrentBalance { get; set; }
     private List<BalanceTransaction>? Transactions { get; set; }
 
@@ -78,10 +79,11 @@
 
         try
         {
-            string userId = await GetUserIdAsync(); 
+            string currentUserId = await GetUserIdAsync();
+            userId = currentUserId;
             // every time a user navigates to this page - extract their current balance and transactions
-            CurrentBalance = await BalanceService.GetBalaceForUserAsync(userId); 
-            Transactions = await BalanceService.GetTransactionsForUserAsync(userId); 
+            CurrentBalance = await BalanceService.GetBalaceForUserAsync(currentUserId);
+            Transactions = await BalanceService.GetTransactionsForUserAsync(currentUserId);
         }
         catch (InvalidOperationException ex)
         {
@@ -128,12 +130,17 @@
         return userId;
     }
 
-    public async Task OnNotify(string key, Tuple<decimal, List<BalanceTransaction>> tuple)
+    public async Task OnNotify(string key, BalanceUpdateNotification notification)
     {
+        if (userId is null || !notification.IsForUser(userId))
+        {
+            return;
+        }
+
         await InvokeAsync(() =>
         {
-            CurrentBalance = tuple.Item1;
-            Transactions = tuple.Item2; 
+            CurrentBalance = notification.Balance;
+            Transactions = notification.Transactions;
 
             statusMessage = "Your reward has been withdrawn."; 
 
