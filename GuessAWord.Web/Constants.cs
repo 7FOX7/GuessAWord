@@ -10,6 +10,8 @@
         public static readonly string USER_CURRENT_BALANCE_CACHE_KEY = "user-current-balance";
 
         // will be storing a user's transactions in cache which will be updated every time we deposit / withdraw
-        public static readonly string USER_TRANSACTIONS_CACHE_KEY = "user-transactions"; 
+        public static readonly string USER_TRANSACTIONS_CACHE_KEY = "user-transactions";
+
+        public static readonly int EMAIL_RESEND_DELAY = 90;
     }
 }
