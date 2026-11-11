@@ -45,6 +45,10 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // USER SHOULD not see this page - tell them this page doesn't exist
+        RedirectManager.RedirectTo("/not-found");
+        return;
+
         Input ??= new();
 
         user = (await UserManager.GetUserAsync(HttpContext.User))!;

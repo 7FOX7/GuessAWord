@@ -33,6 +33,12 @@
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
 
+    protected override void OnInitialized()
+    {
+        // USER SHOULD not see this page - tell them this page doesn't exist
+        RedirectManager.RedirectTo("/not-found");
+    }
+
     private async Task OnSubmitAsync()
     {
         var user = await UserManager.GetUserAsync(HttpContext.User);

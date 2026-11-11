@@ -59,6 +59,10 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // USER SHOULD not see this page - tell them this page doesn't exist
+        RedirectManager.RedirectTo("/not-found");
+        return;
+
         Input ??= new();
 
         // Ensure the user has gone through the username & password screen first
