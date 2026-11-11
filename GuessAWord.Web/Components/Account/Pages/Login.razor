@@ -48,11 +48,6 @@
                     <button type="submit" class="w-100 btn btn-lg btn-primary">Log in</button>
                 </div>
                 <hr />
-                <div class="d-flex flex-column">
-                    <span class="text-secondary mx-auto mt-2">OR</span>
-                    <PasskeySubmit Operation="PasskeyOperation.Request" Name="Input.Passkey" EmailName="Input.UserName" class="btn btn-link mx-auto">Log in with a passkey</PasskeySubmit>
-                </div>
-                <hr />
                 <div>
                     <p>
                         <a href="Account/ForgotPassword">Forgot your password?</a>
@@ -116,57 +111,43 @@
 
     public async Task LoginUser()
     {
-        if (!string.IsNullOrEmpty(Input.Passkey?.Error))
+        SignInResult result;
+        // If doing a password sign-in, validate the form.
+        if (!editContext.Validate())
         {
-            errorMessage = $"Error: {Input.Passkey.Error}";
             return;
         }
 
-        SignInResult result;
-        if (!string.IsNullOrEmpty(Input.Passkey?.CredentialJson))
+        // if the user is willing to sign in with their username
+        if (!string.IsNullOrEmpty(Input.UserName) && string.IsNullOrEmpty(Input.Email))
         {
-            // When performing passkey sign-in, don't perform form validation.
-            result = await SignInManager.PasskeySignInAsync(Input.Passkey.CredentialJson);
+            result = await SignInManager.PasswordSignInAsync(Input.UserName, Input.Password, Input.RememberMe, lockoutOnFailure: true);
+        }
+        // if the user is willing to sign in with their email
+        else if (string.IsNullOrEmpty(Input.UserName) && !string.IsNullOrEmpty(Input.Email))
+        {
+            bool validEmail = Regex.IsMatch(Input.Email, "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+            // if the email isn't valid
+            if (!validEmail)
+            {
+                errorMessage = "Error: Invalid email format.";
+                return;
+            }
+            // get the user entity using email
+            var user = await UserManager.FindByEmailAsync(Input.Email);
+            // if there's no user - do something
+            if (user is null)
+            {
+                errorMessage = "Error: User with this email doesn't exist.";
+                return;
+            }
+            result = await SignInManager.PasswordSignInAsync(user!, Input.Password, Input.RememberMe, lockoutOnFailure: true);
         }
         else
         {
-            // If doing a password sign-in, validate the form.
-            if (!editContext.Validate())
-            {
-                return;
-            }
-
-            // if the user is willing to sign in with their username
-            if (!string.IsNullOrEmpty(Input.UserName) && string.IsNullOrEmpty(Input.Email))
-            {
-                result = await SignInManager.PasswordSignInAsync(Input.UserName, Input.Password, Input.RememberMe, lockoutOnFailure: true);
-            }
-            // if the user is willing to sign in with their email
-            else if (string.IsNullOrEmpty(Input.UserName) && !string.IsNullOrEmpty(Input.Email))
-            {
-                bool validEmail = Regex.IsMatch(Input.Email, "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"); 
-                // if the email isn't valid
-                if (!validEmail)
-                {
-                    errorMessage = "Error: Invalid email format."; 
-                    return; 
-                }
-                // get the user entity using email 
-                var user = await UserManager.FindByEmailAsync(Input.Email); 
-                // if there's no user - do something
-                if (user is null)
-                {
-                    errorMessage = "Error: User with this email doesn't exist."; 
-                    return; 
-                }
-                result = await SignInManager.PasswordSignInAsync(user!, Input.Password, Input.RememberMe, lockoutOnFailure: true); 
-            }
-            else
-            {
-                // in all other cases - display an error
-                errorMessage = "Error: Please use either your username OR email.";
-                return; 
-            } 
+            // in all other cases - display an error
+            errorMessage = "Error: Please use either your username OR email.";
+            return;
         }
         
         if (result.Succeeded)
@@ -203,7 +184,5 @@
 
         [Display(Name = "Remember me?")]
         public bool RememberMe { get; set; }
-
-        public PasskeyInputModel? Passkey { get; set; }
     }
 }
