@@ -238,6 +238,6 @@ things to do:
 
 - A Reward modal window also has a bad UI. Link is not showing, and the theme looks much different from the app theme. Make it look nicer; - DONE
 - Make sure in 'Profiles' page there's a link to change the username. Right now it's missing - DONE
-- Delete passkey / 2-factor and all other related stuff, so we don't get too much on user
+- Delete passkey / 2-factor and all other related stuff, so we don't get too much on user - DONE
 
 ----
