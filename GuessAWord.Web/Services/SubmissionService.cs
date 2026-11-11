@@ -33,11 +33,24 @@ namespace GuessAWord.Web.Services
             using var dbContext = await dbContextFactory.CreateDbContextAsync();
             
             // if we already have a winner for the current daily round - reject all submissions
-            var currentDailyRound = dbContext.DailyRounds.AsNoTracking().Where(d => d.Id == dailyRoundId).First();
+            var currentDailyRound = await dbContext.DailyRounds.AsNoTracking().Where(d => d.Id == dailyRoundId).FirstOrDefaultAsync();
+
+            if (currentDailyRound is null)
+            {
+                return "The current round could not be found";
+            }
+
             if (currentDailyRound.WinnerUserId != null)
             {
                 return "The current round is finished. No new submissions will be considered";
             }
+
+            var now = DateTimeOffset.UtcNow;
+            if (now < currentDailyRound.StartsAtUTC || now >= currentDailyRound.EndsAtUTC)
+            {
+                return "The current round is not open for submissions";
+            }
+
             // check if a word was already submitted by a user
             if (Ensurer.WordAlreadyTried(dbContext, normalizedInputText, dailyRoundId, userId))
             {
@@ -81,6 +94,8 @@ namespace GuessAWord.Web.Services
             using var dbContext = await dbContextFactory.CreateDbContextAsync();
             // begin a transaction
             using var transaction = await dbContext.Database.BeginTransactionAsync();
+            DailyRound? currentDailyRound = null;
+
             try
             {
                 // acquire an exclusive lock on on Users in order to prevent the same user from multiple concurrent submissions
@@ -93,11 +108,28 @@ namespace GuessAWord.Web.Services
                 // in theory, the number of affected rows should always be one, in case it's not - throw an exception
                 if (affectedUserRows != 1)
                 {
-                    throw new InvalidOperationException("More than 1 affected rows are detected when trying to update a 'LockVersion' on Daily Rounds");
+                    throw new InvalidOperationException("The submitting user could not be found");
                 }
 
-                // count the number of attempts
-                int attemptsUsed = await attemptsService.GetAttemptsUsed(triedWord.UserId, triedWord.DailyRoundId);
+                // serialize every submission for this round, regardless of which user submitted it
+                int affectedRoundRows = await dbContext.DailyRounds
+                    .Where(d => d.Id == triedWord.DailyRoundId)
+                    .ExecuteUpdateAsync(setters => setters
+                        .SetProperty(
+                            d => d.SubmissionLockVersion,
+                            d => d.SubmissionLockVersion + 1));
+
+                if (affectedRoundRows != 1)
+                {
+                    throw new InvalidOperationException("The current round could not be found");
+                }
+
+                currentDailyRound = await dbContext.DailyRounds.AsNoTracking().FirstAsync(d => d.Id == triedWord.DailyRoundId);
+
+                var submissionTime = DateTimeOffset.UtcNow;
+
+                // count attempts in this transaction after the user and round locks are held
+                int attemptsUsed = await attemptsService.GetAttemptsUsed(triedWord.UserId, triedWord.DailyRoundId);  
                 // if a user used all their attempts - throw an error
                 if (attemptsUsed >= MAX_ATTEMPTS)
                 {
@@ -120,56 +152,62 @@ namespace GuessAWord.Web.Services
 
                 // NOTE: when the word is correct we want to make sure the tried word is saved AND we set a winner (we want to do that as a single transaction). So, if the guess was correct and we were able to save the word, but the winner couldn't be set - roll back the whole transaction. 
 
-                // place a lock on the current daily round
+                // Only set the winner while the round is still open and has no winner.
                 int affectedRows = await dbContext.DailyRounds
                     .Where(d => d.Id == triedWord.DailyRoundId)
-                    // NOTE: make sure you set a winner id and a time only if the winner id is null - otherwise, after the first transaction commits, subsequent transactions will override the values
-                    .Where(d => d.WinnerUser == null)
-                    // NOTE: the below code is important to ensure only one transaction is executed at a time. The SQL server does NOT support mutating the same record at the same time from different transactions
+                    .Where(d => d.WinnerUserId == null &&
+                                d.StartsAtUTC <= submissionTime &&
+                                d.EndsAtUTC > submissionTime)
                     .ExecuteUpdateAsync(setters =>
                     {
-                        // set the user id
                         setters.SetProperty(
                             p => p.WinnerUserId,
-                            p => triedWord.UserId
-                        );
-                        // set the won time
+                            p => triedWord.UserId);
                         setters.SetProperty(
                             p => p.WonAtUTC,
-                            p => DateTimeOffset.UtcNow
-                        );
+                            p => submissionTime);
                     });
 
                 // if the number of affected rows is 0 (this might happen if the second transaction fails to execute because it can't override a daily round which already has a winner (from the first transaction)) 
                 if (affectedRows == 0)
                 {
-                    throw new InvalidOperationException("Couldn't change a daily round row. That's most likely because a subsequent transaction was trying to change a daily round which already has a winner");
+                    throw new InvalidOperationException("The current round is no longer available for submissions");
                 }
 
                 // update the current balance and transactions for the current user and store them in cache
                 await balanceService.DepositAsync(dbContext, triedWord.UserId); 
 
+                // get an updated daily round
+                currentDailyRound = await dbContext.DailyRounds.AsNoTracking().FirstAsync(d => d.Id == triedWord.DailyRoundId);
+
                 // commit a transaction
                 await transaction.CommitAsync();
-                // get the current daily round after saving a winner and the time they won
-                var currentDailyRound = dbContext.DailyRounds.Where(d => d.Id == triedWord.DailyRoundId).First();
-                // trigger the event to then display a winner and correct guess
-                // NOTE: trigger all notifications from SERVICES; don't have a page that's subscribed to a certain event and generates that event itself. => don't have a home page subscribed to the event to receive a daily round that triggers that event itself
-                await notifyService.Update("daily-round-outcome", currentDailyRound);
-                // return true - indicating we have a winner and the daily round is finished
-                return true; 
             }
             catch (InvalidOperationException ex)
             {
                 Console.WriteLine(ex.Message);
+                await transaction.RollbackAsync();
+                return null;
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"Something went wrong during a transaction: {ex.Message}");
+                await transaction.RollbackAsync();
+                return null;
             }
 
-            await transaction.RollbackAsync();
-            return null; 
+            // trigger the outcome notification only after the winning submission commits
+            try
+            {
+                // NOTE: trigger all notifications from SERVICES; don't have a page that's subscribed to a certain event and generates that event itself. => don't have a home page subscribed to the event to receive a daily round that triggers that event itself
+                await notifyService.Update("daily-round-outcome", currentDailyRound);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"The winning submission committed, but its notification failed: {ex.Message}");
+            }
+
+            return true;
         }
 
         private async Task<string> GetCachedWordAsync(int dailyRoundId)
