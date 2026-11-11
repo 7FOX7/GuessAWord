@@ -7,6 +7,7 @@ namespace GuessAWord.Data.Entities
     public class DailyRound
     {
         public int Id { get; set; }
+        public int SubmissionLockVersion { get; set; }
         public DateOnly RoundDateUTC { get; set; }
         public DateTimeOffset StartsAtUTC { get; set; }
         public DateTimeOffset EndsAtUTC { get; set; }
