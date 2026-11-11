@@ -17,7 +17,7 @@ namespace GuessAWord.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -143,6 +143,9 @@ namespace GuessAWord.Data.Migrations
 
                     b.Property<DateTimeOffset>("StartsAtUTC")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("SubmissionLockVersion")
+                        .HasColumnType("int");
 
                     b.Property<string>("WinnerUserId")
                         .HasColumnType("nvarchar(450)");
