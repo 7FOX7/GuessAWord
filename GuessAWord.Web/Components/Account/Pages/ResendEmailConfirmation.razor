@@ -1,12 +1,16 @@
 @page "/Account/ResendEmailConfirmation"
 
+@rendermode InteractiveServer
+
 @using System.ComponentModel.DataAnnotations
 @using System.Text
 @using System.Text.Encodings.Web
 @using GuessAWord.Data.Entities
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.AspNetCore.WebUtilities
+@using static Constants
 
+@implements IDisposable
 @inject UserManager<ApplicationUser> UserManager
 @inject IEmailSender<ApplicationUser> EmailSender
 @inject NavigationManager NavigationManager
@@ -28,7 +32,7 @@
                 <label for="Input.Email" class="form-label">Email</label>
                 <ValidationMessage For="() => Input.Email" class="text-danger" />
             </div>
-            <button type="submit" class="w-100 btn btn-lg btn-primary">Resend</button>
+            <button type="submit" class="w-100 btn btn-lg btn-primary" disabled="@(Count > 0)">@(Count > 0 ? $"Resend in {Count}" : "Resend")</button>
         </EditForm>
     </div>
 </div>
@@ -36,20 +40,33 @@
 @code {
     private string? message;
 
+    private int Count { get; set; } = 0; 
+
+    private Timer? CountdownTimer { get; set; }
+
     [SupplyParameterFromForm]
     private InputModel Input { get; set; } = default!;
 
     protected override void OnInitialized()
     {
         Input ??= new();
+
+        CountdownTimer = new Timer(async (l) => await UpdateCount(), null, TimeSpan.Zero, TimeSpan.FromSeconds(1));
     }
 
     private async Task OnValidSubmitAsync()
     {
+        // if count is not 0 yet
+        if (Count > 0)
+        {
+            message = $"Error: Please try again in {Count} seconds.";  
+            return; 
+        }
+
         var user = await UserManager.FindByEmailAsync(Input.Email!);
         if (user is null)
         {
-            message = "Verification email sent. Please check your email.";
+            message = "Error: User with this email doesn't exist.";
             return;
         }
 
@@ -61,7 +78,26 @@
             new Dictionary<string, object?> { ["userId"] = userId, ["code"] = code });
         await EmailSender.SendConfirmationLinkAsync(user, Input.Email, HtmlEncoder.Default.Encode(callbackUrl));
 
-        message = "Verification email sent. Please check your email.";
+        message = "Verification email sent. Please check your inbox and make sure to check your spam folder as well.";
+
+        // reset the count
+        Count = EMAIL_RESEND_DELAY;
+    }
+
+    private async Task UpdateCount()
+    {
+        await InvokeAsync(() =>
+        {
+            // decrease the count only when its greater than 0. we don't want to show a negative number
+            Count = Count <= 0 ? 0 : Count - 1;
+            
+            StateHasChanged(); 
+        }); 
+    }
+
+    public void Dispose()
+    {
+        CountdownTimer?.Dispose();
     }
 
     private sealed class InputModel
