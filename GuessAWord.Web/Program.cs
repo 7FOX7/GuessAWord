@@ -103,8 +103,8 @@ builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentitySendGridEma
 
 // Register a custom notify service to send a daily round from a background service and then receive it on the subscriber
 builder.Services.AddSingleton<NotifyService<DailyRound>>();
-// Register a custom notify service to send an updated CURRENT BALANCE and a LIST OF TRANSACTIONS after withdrawing and then receive them on the subscribers
-builder.Services.AddSingleton<NotifyService<Tuple<decimal, List<BalanceTransaction>>>>();
+// Register a custom notify service to send owner-scoped balance and transaction updates after withdrawing
+builder.Services.AddSingleton<NotifyService<BalanceUpdateNotification>>();
 
 builder.Services.AddResiliencePipeline("webResiliencePipeline", config =>
 {
