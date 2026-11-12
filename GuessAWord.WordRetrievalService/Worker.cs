@@ -23,6 +23,7 @@ namespace GuessAWord.WordRetrievalService
             RecurringJob.AddOrUpdate("wordsRetrievalJob", () => RetrieveNewWords(), Cron.Monthly());
         }
 
+        [Queue(QUEUE_RETRIEVE_NEW_WORDS)]
         public async Task RetrieveNewWords()
         {
             try

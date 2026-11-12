@@ -13,5 +13,8 @@
         public static readonly string USER_TRANSACTIONS_CACHE_KEY = "user-transactions";
 
         public static readonly int EMAIL_RESEND_DELAY = 90;
+
+        // hangfire queue
+        public const string QUEUE_RETRIEVE_DAILY_ROUND = "retrieve-daily-round"; 
     }
 }

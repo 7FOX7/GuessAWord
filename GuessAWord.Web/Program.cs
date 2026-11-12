@@ -11,6 +11,7 @@ using Polly;
 using Polly.Retry;
 using GuessAWord.Web.BackgroundServices;
 using GuessAWord.Web.Services;
+using static GuessAWord.Web.Constants; 
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -129,7 +130,10 @@ builder.Services.AddHangfire(config =>
 });
 
 // register a hangfire server
-builder.Services.AddHangfireServer();
+builder.Services.AddHangfireServer(options =>
+{
+    options.Queues = [QUEUE_RETRIEVE_DAILY_ROUND]; 
+});
 
 var app = builder.Build();
 

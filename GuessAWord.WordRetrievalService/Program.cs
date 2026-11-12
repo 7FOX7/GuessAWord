@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Polly;
 using Polly.Retry;
+using static GuessAWord.WordRetrievalService.Constants; 
 
 var builder = Host.CreateApplicationBuilder();
 
@@ -46,7 +47,10 @@ builder.Services.AddHangfire(config =>
 });
 
 // register a hangfire server
-builder.Services.AddHangfireServer(); 
+builder.Services.AddHangfireServer(options =>
+{
+    options.Queues = [QUEUE_RETRIEVE_NEW_WORDS]; 
+}); 
 
 var host = builder.Build();
 host.Run();

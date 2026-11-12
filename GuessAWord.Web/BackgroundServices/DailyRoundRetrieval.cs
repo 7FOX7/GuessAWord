@@ -5,6 +5,7 @@ using GuessAWord.Web.Services;
 using Hangfire;
 using Microsoft.EntityFrameworkCore;
 using Polly;
+using static GuessAWord.Web.Constants; 
 
 namespace GuessAWord.Web.BackgroundServices
 {
@@ -22,6 +23,7 @@ namespace GuessAWord.Web.BackgroundServices
             RecurringJob.AddOrUpdate("ensureDailyRoundCreated", () => RetrieveDailyRound(), Cron.Daily); 
         }
 
+        [Queue(QUEUE_RETRIEVE_DAILY_ROUND)]
         public async Task RetrieveDailyRound()
         {
             try
