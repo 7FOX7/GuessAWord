@@ -214,13 +214,16 @@ namespace GuessAWord.Web.Services
         {
             // question: why cachedWord is nullable? I thought if cache doesn't have it yet, then it's created on the fly and returned, otherwise, if it exists in cache, then it's returned. So, how can it be null?
             // answer: cachedWord is nullable because the cache may not have the guessed word yet, and the database query to retrieve the guessed word may return null if the daily round does not exist or if there is no associated word for that daily round. In such cases, cachedWord will be null, and we need to handle that scenario appropriately in our code.
-            string cachedWord = await cache.GetOrCreateAsync(GUESSED_WORD_CACHE_KEY, async entry =>
+            string cachedWord = await cache.GetOrCreateAsync($"{GUESSED_WORD_CACHE_KEY}__DAILY_ROUND_{dailyRoundId}", async entry =>
             {
                 // set the expiration options
                 MemoryCacheEntryOptions options = new MemoryCacheEntryOptions()
                 {
-                    AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(5)
+                    AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(9)
                 };
+
+                // apply the options
+                entry.SetOptions(options); 
 
                 using var dbContext = await dbContextFactory.CreateDbContextAsync();
                 // extract the guessed word from the db
