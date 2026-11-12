@@ -42,6 +42,7 @@ namespace GuessAWord.Web.Services
             return transactions;
         }
 
+        // TODO: make sure balance and balance transactions updates are happening as a SINGLE transaction to ensure consistency
         public async Task WithdrawAsync(string userId)
         {
             using var dbContext = await dbContextFactory.CreateDbContextAsync();
@@ -93,6 +94,7 @@ namespace GuessAWord.Web.Services
             await notifyService.Update("balance-and-transactions", new BalanceUpdateNotification(userId, updatedBalance, updatedTransactions));
         }
 
+        // TODO: make sure balance and balance transactions updates are happening as a SINGLE transaction to ensure consistency
         public async Task DepositAsync(ApplicationDbContext dbContext, string userId)
         {
             // otherwise, proceed with 'setting up' a winner
