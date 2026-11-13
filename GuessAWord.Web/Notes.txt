@@ -257,4 +257,29 @@ November 12, 2026:
 
 Personal observation: AppHost.cs acts more like an EF Core where instead of working directly with raw sql (= working with yaml file) we define all resources we need in AppHost.cs, and, after running a deploy command, we can see all the containers alive.
 
+Refined version of previous notes:
+
+1. the deployment process begins with adding a deployment package to the Aspire project (the one where you have AppHost.cs file)
+
+2. each Aspire resource that CAN be run as a container will run as a docker container. Such services are (in our GuessAWord project): 
+- Blazor App (exposes an http which we can connect to)
+- WordRetrievalService (a worker that can run in a container)
+- MigrationService (a process that can run in a container, finish its work, then exit)
+...
+
+NOTE: I intentionally said docker will run Aspire resources that CAN be run as a container. Because not all resources can be run as a container. For example, database resources CAN'T run as a container; ChatGPT Client also CAN'T run as a container; Configuration resources (for storing sensitive data) also CAN'T run as a container; 
+
+Also, Docker serves as a deployment environment and defines how services are packaged. When it comes to serving your services to public Docker and Azure aren't mutually exclusive. And belief that 'Docker' is free and 'Azure' is expensive a bit misleading. Docker is free as long as services run on YOUR machine. However, as soon as you rent a remote machine (from Azure, for example) and deploy services using Docker on that machine - that can now cost you money - for rent + the amount of resources used. 
+
+
+3. in Aspire 'package integrations' are additional APIs for defining resources. For example, a Redis package integration will allow you to define a Redis resource; an SQL Server package integration will allow you to define an SQL Server resource. The confusion first occurred when I saw the command ```aspire add docker```. After reading the Aspire command reference-guide, I realized that ```aspire add``` command simply adds a 'package integration'. After digging a bit more, I found that 'package integration' is something you already use daily when creating new Aspire resources - you can install a package integration directly through NuGet package manager.
+
+4. After adding a "Docker" deployment package (be specific, "deployment package" itself isn't always Docker. Someone might choose a different deployment package like Azure to deploy their services. TL;DR - Docker isn't the only deployment package). Update the AppHost.cs to add and configure a "Docker Compose Environment" resource. Doing this does several things after we run the 'aspire deploy' command: 
+- Builds a container image for each runnable resource like BlazorWeb, SqlServer, WordsRetrievalService, etc. based on the configuration we provided in AppHost.cs (REMEMBER: image is a packaged application; container is a running instance of that image);
+- Creates a docker-compose.yaml file in the output folder we specify. 
+- Writes to a docker-compose.yaml file adding our configured container images to it
+- Runs a docker-compose file which then locally creates running docker containers
+
+Personal observation: AppHost.cs acts more like an EF Core where instead of working directly with raw sql (= working with yaml file) we define all resources we need in AppHost.cs, and, after running a deploy command, we can see all the containers alive. 
+
 ----
