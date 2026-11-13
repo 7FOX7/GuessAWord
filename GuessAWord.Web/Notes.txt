@@ -241,3 +241,20 @@ things to do:
 - Delete passkey / 2-factor and all other related stuff, so we don't get too much on user - DONE
 
 ----
+
+November 12, 2026:
+
+1. the deployment process begins with adding a deployment package to the Aspire project (the one where you have AppHost.cs file)
+
+2. each resource will be deployed as a docker container (alternatively, you can deploy a resource on Azure but that will cost us money)
+
+3. in Aspire 'package integrations' are additional APIs for defining resources. For example, a Redis package integration will allow you to define a Redis resource; an SQL Server package integration will allow you to define an SQL Server resource. The confusion first occurred when I saw the command ```aspire add docker```. After reading the command guidance turns out that ```aspire add``` adds a 'package integration' after digging a bit more I discovered that 'package integration' is something you already use daily when creating new resources - you can install a package integration using a NuGet package manager
+
+4. After adding a deployment package - update the AppHost.cs to add and configure a "Docker Compose Environment" resource. Doing this does two things after we run the 'aspire deploy' command: 
+- Creates a docker-compose.yaml file in the output folder we specify
+- Adds all resources we created in AppHost.cs file to the docker-compose file
+- Runs a docker-compose file which then locally creates running docker containers
+
+Personal observation: AppHost.cs acts more like an EF Core where instead of working directly with raw sql (= working with yaml file) we define all resources we need in AppHost.cs, and, after running a deploy command, we can see all the containers alive.
+
+----
