@@ -20,7 +20,7 @@ builder.Services.AddResiliencePipeline("wordRetrievalPipeline", config =>
     RetryStrategyOptions options = new RetryStrategyOptions
     {
         Delay = TimeSpan.FromSeconds(3),
-        MaxRetryAttempts = 2,
+        MaxRetryAttempts = 3,
         // set this to false to make sure 'Delay' is not affected
         UseJitter = false
     };
