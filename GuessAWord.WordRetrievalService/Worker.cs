@@ -44,8 +44,10 @@ namespace GuessAWord.WordRetrievalService
                 // get all existing words we have so far
                 var allWords = await dbContext.Words.AsNoTracking().Select(w => w.Text).ToListAsync();
 
+                string promptList = allWords.Count == 0 ? "" : string.Join(", ", allWords); 
+
                 // a prompt to send to chat gpt
-                string prompt = $"Generate {MAX_BATCH} random words in lowercase with the number of characters between 3 and 20 that are NOT in this list: {string.Join(", ", allWords)} \n\n NOTE: separate each word with a single comma (,) WITHOUT spaces. Expected format: apple,banana,car,microservice ...";
+                string prompt = $"Generate {(MAX_BATCH + MIN_BATCH) / 2} unique random words in lowercase with the number of characters between 3 and 20 that are NOT in this list: [{promptList}] \n\n NOTE: separate each word with a single comma (,) WITHOUT spaces. Expected format: apple,banana,car,microservice ...";
 
                 // chat client is already configured for us by Aspire
                 var chat = scope.ServiceProvider.GetRequiredService<IChatClient>(); 
@@ -112,30 +114,32 @@ namespace GuessAWord.WordRetrievalService
 
             // split the words (given output - 'banana,apple,microservice ...')
             var words = output.Split(",", StringSplitOptions.None);
-            // make sure we have exactly X words
-            if (words.Length != MAX_BATCH)
+            // make sure we have between min and max words
+            if (words.Length >= MIN_BATCH && words.Length <= MAX_BATCH)
             {
-                return false;
-            }
-            
-            // make sure all words are unique by temporarily turning it into a hash set
-            if (new HashSet<string>(words, StringComparer.OrdinalIgnoreCase).Count != MAX_BATCH)
-            {
-                return false; 
-            }
-
-            // validate each word that was in the output
-            foreach (var word in words)
-            {
-                if (word.Length < 3 || word.Length > 20 ||
-                    word.Any(character => character is < 'a' or > 'z') ||
-                    allWords.Contains(word))
+                // hash set stores will store unique words only
+                HashSet<string> uniqueWords = new (words, StringComparer.OrdinalIgnoreCase); 
+                // if the number of unique words doesn't satisfy the condition
+                if (uniqueWords.Count < MIN_BATCH || uniqueWords.Count > MAX_BATCH)
                 {
                     return false;
                 }
+
+                // validate each word that was in the output
+                foreach (var word in uniqueWords)
+                {
+                    if (word.Length < 3 || word.Length > 20 ||
+                        word.Any(character => character is < 'a' or > 'z') ||
+                        allWords.Contains(word))
+                    {
+                        return false;
+                    }
+                }
+
+                return true;
             }
 
-            return true;
+            return false; 
         }
     }
 }
