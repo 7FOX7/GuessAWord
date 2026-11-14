@@ -283,3 +283,30 @@ Also, Docker serves as a deployment environment and defines how services are pac
 Personal observation: AppHost.cs acts more like an EF Core where instead of working directly with raw sql (= working with yaml file) we define all resources we need in AppHost.cs, and, after running a deploy command, we can see all the containers alive. 
 
 ----
+
+November 13, 2026:
+
+Problem: When deploying services to Docker, there was an SQL-related error saying: Failed to authenticate as 'sa' user. The solution was to delete a data volume which was created during the first deployment. 
+
+Broader explanation: data volume that gets created during the first deployment preserves the sql configuration from that first deploy only. So, with this configuration: 
+
+```
+var sql = builder.AddSqlServer($"{PROJECT_NAME}-SQL")
+    .WithLifetime(ContainerLifetime.Persistent)      
+    .WithDataVolume($"{PROJECT_NAME}-VOLUME"); 
+```
+
+a random sql password is created for us every time we re-deploy our application (run ```aspire deploy``` command). With persistent data volume (persistent means it's not re-created when we re-deploy the application), new password generation on each deploy has several issues:  
+- if the data volume already exists, there's a mismatch in the sql configuration, specifically, a password preserved by the data volume and a new password generated. 
+
+- Our services that depend on the sql server resource reference a new password in .yaml file, and, when trying to use that password to connect to the sql data, it shows us an error. 
+
+solution: delete an existing data volume, hard-code a password when creating an sql server resource rather than letting Aspire to generate it for us; re-deploy the application, and now every time you re-deploy the application data-volume and sql server configuration will always be in sync: 
+
+```
+var sql = builder.AddSqlServer($"{PROJECT_NAME}-SQL", sqlPassword)
+    .WithLifetime(ContainerLifetime.Persistent)
+    .WithDataVolume($"{PROJECT_NAME}-VOLUME"); 
+```
+
+----
