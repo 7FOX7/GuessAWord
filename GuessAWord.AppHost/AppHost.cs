@@ -3,9 +3,11 @@ var builder = DistributedApplication.CreateBuilder(args);
 const string PROJECT_NAME = "GuessAWord";
 const string OPEN_AI_MODEL = "gpt-4o-mini";
 
-// builder.AddDockerComposeEnvironment("env"); 
+builder.AddDockerComposeEnvironment("env"); 
 
 var apiKey = builder.AddParameter("API-KEY-OpenAI", Environment.GetEnvironmentVariable("API-KEY--OpenAI") ?? throw new InvalidOperationException("API-KEY--OpenAI was not found"), secret: true);
+
+var sqlPassword = builder.AddParameter("SQL-PASSWORD", "729VandeL*)ely$", secret: true); 
 
 // add open ai resource
 var openai = builder.AddOpenAI($"{PROJECT_NAME}-OpenAI")
@@ -16,7 +18,7 @@ var openai = builder.AddOpenAI($"{PROJECT_NAME}-OpenAI")
 var chat = openai.AddModel("OpenAI-CHAT", OPEN_AI_MODEL); 
 // Add an sql server resource to the app model (builder). This will create a new instance of sql server
 // NOTE: The sql server user and password are already handled for you
-var sql = builder.AddSqlServer($"{PROJECT_NAME}-SQL")
+var sql = builder.AddSqlServer($"{PROJECT_NAME}-SQL", sqlPassword)
     .WithLifetime(ContainerLifetime.Persistent)      // switch to Persistent in production to keep all the databases. we're doing this in development to get rid of all junk databases
     .WithDataVolume($"{PROJECT_NAME}-VOLUME"); 
 
@@ -24,28 +26,27 @@ var sql = builder.AddSqlServer($"{PROJECT_NAME}-SQL")
 // NOTE: a container for the database won't be created because: a: it doens't make sense to create a container for the database, and b: because its a child of an sql server (which is a container)
 var db = sql.AddDatabase($"{PROJECT_NAME}");
 
+// create a database for hangfire - it'll be storing background job related data
+var hangfireDb = sql.AddDatabase("Hangfire");
+
 var migrations = builder.AddProject<Projects.GuessAWord_MigrationService>($"{PROJECT_NAME}-MIGRATIONS")
         // Injects the connection string and other db credentials as environment variables in the source (the source in this case is GuessAWord_MigrationService). You can view the environment variables in the dashboard
         .WithReference(db)
-        .WaitFor(db);
-
-// create a database for hangfire - it'll be storing background job related data
-var hangfireDb = sql.AddDatabase("Hangfire"); 
+        .WithReference(hangfireDb)
+        .WaitFor(db)
+        .WaitFor(hangfireDb); 
 
 var sourceWordsRetrieval = builder.AddProject<Projects.GuessAWord_WordRetrievalService>($"{PROJECT_NAME}-WORDS-RETRIEVAL")
     // get direct access to chat
     .WithReference(chat)
     // get access to the hangfire database connection string
     .WithReference(hangfireDb)
-    // wait until hangfire database is running 
-    .WaitFor(hangfireDb)
     // make sure the database is running before we add new words to it
     .WithReference(db)
     .WaitForCompletion(migrations);
 
 builder.AddProject<Projects.GuessAWord_Web>($"{PROJECT_NAME}-WEB")
     .WithExternalHttpEndpoints()
-    .WithHttpHealthCheck("/health")
     // Injects the connection string and other db credentials as environment variables in the source (the source in this case is GuessAWord_Web). You can view the environment variables in the dashboard
     .WithReference(db)
     // get access to the hangfire database connection string

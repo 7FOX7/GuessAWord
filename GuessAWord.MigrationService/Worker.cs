@@ -12,14 +12,21 @@ public class Worker(
     protected override async Task ExecuteAsync(
         CancellationToken cancellationToken)
     {
-        using var activity = s_activitySource.StartActivity("Migrating database", ActivityKind.Client);
+        using var activity = s_activitySource.StartActivity("Migrations", ActivityKind.Client);
 
         try
         {
             using var scope = serviceProvider.CreateScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            // ensure hangfire database is created
+            var hangfireDbContext = scope.ServiceProvider.GetRequiredService<DbContext>();
 
-            await RunMigrationAsync(dbContext, cancellationToken);
+            // question: are tasks executing in parallel or sequentially? answer: they are executing in parallel, but we are waiting for both to finish before continuing
+            Task.WaitAll(new Task[]
+            {
+                RunMigrationAsync(dbContext, cancellationToken),
+                hangfireDbContext.Database.EnsureCreatedAsync(cancellationToken)
+            }, cancellationToken); 
         }
         catch (Exception ex)
         {
