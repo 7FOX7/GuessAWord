@@ -22,11 +22,13 @@ public class Worker(
             var hangfireDbContext = scope.ServiceProvider.GetRequiredService<DbContext>();
 
             // question: are tasks executing in parallel or sequentially? answer: they are executing in parallel, but we are waiting for both to finish before continuing
-            Task.WaitAll(new Task[]
+
+            // question: does the below code make sense? i'm afraid how it will behave with cancellation token passed to both tasks. answer: yes, it makes sense. if the cancellation token is triggered, both tasks will be cancelled and the exception will be thrown. if one task finishes before the other, the other task will continue executing until it finishes or is cancelled.
+            await Task.WhenAll(new Task[]
             {
                 RunMigrationAsync(dbContext, cancellationToken),
                 hangfireDbContext.Database.EnsureCreatedAsync(cancellationToken)
-            }, cancellationToken); 
+            });  
         }
         catch (Exception ex)
         {
