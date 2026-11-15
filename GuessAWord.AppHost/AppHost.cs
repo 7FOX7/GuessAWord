@@ -1,3 +1,7 @@
+using DotNetEnv;
+
+Env.Load(".env"); 
+
 var builder = DistributedApplication.CreateBuilder(args);
 
 const string PROJECT_NAME = "GuessAWord";
@@ -7,7 +11,7 @@ builder.AddDockerComposeEnvironment("docker-compose-env");
 
 var apiKey = builder.AddParameter("API-KEY-OpenAI", Environment.GetEnvironmentVariable("API-KEY--OpenAI") ?? throw new InvalidOperationException("API-KEY--OpenAI was not found"), secret: true);
 
-var sqlPassword = builder.AddParameter("SQL-PASSWORD", "729VandeL*)ely$", secret: true); 
+var sqlPassword = builder.AddParameter("SQL-PASSWORD", Environment.GetEnvironmentVariable("SQL_PASSWORD") ?? throw new InvalidOperationException("SQL_PASSWORD was not found"), secret: true); 
 
 // add open ai resource
 var openai = builder.AddOpenAI($"{PROJECT_NAME}-OpenAI")

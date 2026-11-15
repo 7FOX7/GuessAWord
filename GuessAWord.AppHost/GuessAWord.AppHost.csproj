@@ -13,6 +13,7 @@
     <PackageReference Include="Aspire.Hosting.Docker" Version="13.6.5" />
     <PackageReference Include="Aspire.Hosting.OpenAI" Version="13.6.5" />
     <PackageReference Include="Aspire.Hosting.SqlServer" Version="13.6.5" />
+    <PackageReference Include="DotNetEnv" Version="3.2.0" />
 	<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
 	  <PrivateAssets>all</PrivateAssets>
 	  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

@@ -11,7 +11,10 @@ using Polly;
 using Polly.Retry;
 using GuessAWord.Web.BackgroundServices;
 using GuessAWord.Web.Services;
-using static GuessAWord.Web.Constants; 
+using DotNetEnv; 
+using static GuessAWord.Web.Constants;
+
+Env.Load(".env");
 
 var builder = WebApplication.CreateBuilder(args);
 
