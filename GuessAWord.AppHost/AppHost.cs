@@ -3,7 +3,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 const string PROJECT_NAME = "GuessAWord";
 const string OPEN_AI_MODEL = "gpt-4o-mini";
 
-builder.AddDockerComposeEnvironment("env"); 
+builder.AddDockerComposeEnvironment("docker-compose-env"); 
 
 var apiKey = builder.AddParameter("API-KEY-OpenAI", Environment.GetEnvironmentVariable("API-KEY--OpenAI") ?? throw new InvalidOperationException("API-KEY--OpenAI was not found"), secret: true);
 
