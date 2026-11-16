@@ -1,4 +1,5 @@
 using DotNetEnv;
+using YamlDotNet.Core.Tokens;
 
 Env.Load(".env"); 
 
@@ -49,12 +50,21 @@ var sourceWordsRetrieval = builder.AddProject<Projects.GuessAWord_WordRetrievalS
     .WithReference(db)
     .WaitForCompletion(migrations);
 
+var apiKeySendGrid = builder.AddParameter("API-KEY-SendGrid-GuessAWord", Environment.GetEnvironmentVariable("API-KEY--SendGrid--GuessAWord") ?? throw new InvalidOperationException("API-KEY--SendGrid--GuessAWord was not found"), secret: true);
+
+var googleClientId = builder.AddParameter("Google-Client-Id-GuessAWord", Environment.GetEnvironmentVariable("Google-Client-Id--GuessAWord") ?? throw new InvalidOperationException("Google-Client-Id--GuessAWord was not found"), secret: true);
+
+var googleClientSecret = builder.AddParameter("Google-Client-Secret-GuessAWord", Environment.GetEnvironmentVariable("Google-Client-Secret--GuessAWord") ?? throw new InvalidOperationException("Google-Client-Secret--GuessAWord was not found"), secret: true);
+
 builder.AddProject<Projects.GuessAWord_Web>($"{PROJECT_NAME}-WEB")
     .WithExternalHttpEndpoints()
     // Injects the connection string and other db credentials as environment variables in the source (the source in this case is GuessAWord_Web). You can view the environment variables in the dashboard
     .WithReference(db)
     // get access to the hangfire database connection string
     .WithReference(hangfireDb)
+    .WithEnvironment("API-KEY--SendGrid--GuessAWord", apiKeySendGrid)
+    .WithEnvironment("Google-Client-Id--GuessAWord", googleClientId)
+    .WithEnvironment("Google-Client-Secret--GuessAWord", googleClientSecret)
     // Make sure to wait for the service that adds new words to the database to start
     .WaitFor(sourceWordsRetrieval); 
 
