@@ -39,6 +39,8 @@ namespace Microsoft.AspNetCore.Routing
                     QueryString.Create(query));
 
                 var properties = signInManager.ConfigureExternalAuthenticationProperties(provider, redirectUrl);
+
+                // TypedResults.Challenge isn't the response itself yet but rather, it's a special instruction. When ASP.NET Core executes it, an authentication handler is the one that will create a REDIRECT response. The redirect response will have a Location header which contains a redirect to Google sign-in page. It will also set up temporary response cookies. Additional queries like nonce, state, and others will be present in that response url. 
                 return TypedResults.Challenge(properties, [provider]);
             });
 
