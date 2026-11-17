@@ -310,3 +310,50 @@ var sql = builder.AddSqlServer($"{PROJECT_NAME}-SQL", sqlPassword)
 ```
 
 ----
+
+November 17, 2026:
+
+My Request to Copilot: 
+I'm now even more confused. Can you explain in detail (while making sound simple) step-by-step - in my current setup what's happening after a user clicks a button to authenticate with Google ( @GuessAWord.Web\Components\Account\Shared\ExternalLoginPicker.razor ) - and what could cause original errors in my deployed app
+
+----
+
+Copilot's answer: 
+Here’s the flow in your code. The important point is that there are two different redirect URLs: Google’s callback URL, and where your app sends the user after Google has authenticated them.
+
+1. The button submits a form to your app.
+In ExternalLoginPicker.razor, clicking Google submits provider and ReturnUrl to POST /Account/PerformExternalLogin.
+2. Your app starts the Google sign-in challenge.
+In IdentityComponentsEndpointRouteBuilderExtensions.cs, that endpoint creates an app destination:
+/Account/ExternalLogin?ReturnUrl=...&Action=LoginCallback
+It passes that destination to ConfigureExternalAuthenticationProperties, then returns a challenge for Google. This URL is where your app will continue after Google’s callback; it is not the callback URL registered in Google Console.
+3. The Google authentication handler prepares the browser redirect.
+The handler creates temporary cookies—especially the nonce cookie—and redirects the browser to Google’s HTTPS sign-in page. It also supplies Google with a redirect_uri: the handler’s callback endpoint on your app. That callback URI is built using the incoming request’s scheme, host, and the handler’s callback path.
+4. The browser goes to Google, then returns to your app.
+Google sends a redirect response back to the browser; the browser follows it to the supplied redirect_uri. The browser is the one making both visits—Google does not call your app directly.
+5. Your app validates the callback.
+The OIDC handler expects the browser to send back the nonce cookie from step 3. If it was rejected or not returned, the handler can’t validate the nonce in Google’s ID token. That produces the IDX21323 error. The later code in ExternalLogin.razor only runs after this OIDC validation succeeds.
+
+How the deployment can break this: if the browser reaches your deployed app over HTTPS but a proxy forwards the request to the app over HTTP, the app may see the request as HTTP. In the code you showed, there is no UseForwardedHeaders(). The handler may therefore generate an HTTP callback URI and a nonce cookie with SameSite=None but without Secure. Browsers reject that cookie, so it is missing when the browser returns from Google. This matches your cookie warning and nonce error.
+
+UseForwardedHeaders() does not add data to make Google accept the request. It tells ASP.NET Core to use the original browser-facing scheme from a trusted proxy’s X-Forwarded-Proto header. If that header says https, the handler can generate the HTTPS callback URI and a Secure cookie—even if the proxy-to-app connection itself is HTTP.
+
+There’s another possibility: if the browser really reaches the deployed site at an http:// URL, rather than HTTPS, then this is not just an internal proxy-scheme mismatch. The deployed site and Google callback should use the public HTTPS URL; localhost HTTP is a special development case.
+
+To distinguish the two cases, check the browser’s address bar, the redirect_uri in the request to Google, and whether the nonce cookie’s Set-Cookie header includes Secure. Also verify that the Google Console callback matches the public callback URI exactly.
+
+----
+
+My Personal Post thoughts: 
+- browser sits between the client and your server. When a post request after clicking 'submit' button is initiated - it's not sent to the server directly. The browser receives its first. -> Browser sends the request to the server -> Request goes through the middleware pipeline -> And only after that it reaches the destination (endpoint)
+
+- browser rejects requests that use http
+
+
+
+---------------
+
+
+certbot certonly --standalone - will start a temporary web server in a VM using the domain name. A Certification Service will then try to reach out to that server using HTTP. If it reaches our successfully it proves we own the domain; otherwise - not
+
+----
