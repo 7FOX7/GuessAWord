@@ -1,5 +1,4 @@
 using DotNetEnv;
-using YamlDotNet.Core.Tokens;
 
 Env.Load(".env"); 
 
@@ -57,7 +56,9 @@ var googleClientId = builder.AddParameter("Google-Client-Id-GuessAWord", Environ
 var googleClientSecret = builder.AddParameter("Google-Client-Secret-GuessAWord", Environment.GetEnvironmentVariable("Google-Client-Secret--GuessAWord") ?? throw new InvalidOperationException("Google-Client-Secret--GuessAWord was not found"), secret: true);
 
 builder.AddProject<Projects.GuessAWord_Web>($"{PROJECT_NAME}-WEB")
-    .WithExternalHttpEndpoints()
+    // NOTE: keep .WithExternalHttpEndpoints commented out when creating new container images for production. we want to make sure a web app is NOT accessible on the Internet. Instead, we have a Caddy which proxies all requests to 'guessaword.online' to the web app
+
+    // .WithExternalHttpEndpoints()
     // Injects the connection string and other db credentials as environment variables in the source (the source in this case is GuessAWord_Web). You can view the environment variables in the dashboard
     .WithReference(db)
     // get access to the hangfire database connection string
