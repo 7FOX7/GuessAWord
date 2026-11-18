@@ -356,4 +356,48 @@ My Personal Post thoughts:
 
 certbot certonly --standalone - will start a temporary web server in a VM using the domain name. A Certification Service will then try to reach out to that server using HTTP. If it reaches our successfully it proves we own the domain; otherwise - not
 
+
+---------------
+
+GitHub Copilot CLI observations: 
+- managing port and setting https certificate directly from Aspire isn't recommended
+- make sure in production only TLS proxy remains reachable. web app and sql server shouldn't expose public ports. 
+
+------------------
+
+
+Debugging brainstorm - trying to solve the "my website isn't working" issue: 
+
+
+
+Expected: When navigating to guessaword.online, it should navigate to a web app currently listening on port 4797 using a secure HTTPS protocol; 
+ 
+
+Current behavior: When I navigate to guessaword.online, the browser shows me this error/message: "The connection for this site is not secure
+guessaword.online sent an invalid response."
+
+
+Possible cause: Since a web server is running successfully on its INTERNAL port (based on the logs), a possible reason is Caddy listening on external ports 80 and 443 (which default to domain name guessaword.online) not being able to proxy to a web app listening on internal port using HTTPS. This can be further confirmed by the fact that I'm able to reach an Aspire dashboard (which exposes an external port) using an insecure HTTP protocol. So, yeah, all services including Caddy are currently running. The problem is that Caddy isn't able to proxy to a web app using HTTPS. After reading the logs in Caddy I found these confirmations: 
+
+
+{"level":"warn","ts":1794965529.730306,"logger":"http","msg":"HTTP/2 skipped because it requires TLS","network":"tcp","addr":":80"}
+{"level":"warn","ts":1794965529.7303188,"logger":"http","msg":"HTTP/3 skipped because it requires TLS","network":"tcp","addr":":80"}
+
+{"level":"error","ts":1794967354.372308,"logger":"tls.obtain","msg":"could not get certificate from issuer","identifier":"guessaword.online","issuer":"acme-v02.api.letsencrypt.org-directory","error":"HTTP 429 urn:ietf:params:acme:error:rateLimited - too many certificates (5) already issued for this exact set of identifiers in the last 168h0m0s, retry after 2026-11-18 13:38:17 UTC: see https://letsencrypt.org/docs/rate-limits/#new-certificates-per-exact-set-of-identifiers"}
+{"level":"error","ts":1794967354.3723676,"logger":"tls.obtain","msg":"will retry","error":"[guessaword.online] Obtain: [guessaword.online] creating new order: attempt 1: https://acme-v02.api.letsencrypt.org/acme/new-order: HTTP 429 urn:ietf:params:acme:error:rateLimited - too many certificates (5) already issued for this exact set of identifiers in the last 168h0m0s, retry after 2026-11-18 13:38:17 UTC: see https://letsencrypt.org/docs/rate-limits/#new-certificates-per-exact-set-of-identifiers (ca=https://acme-v02.api.letsencrypt.org/directory)","attempt":7,"retrying_in":600,"elapsed":1824.612053075,"max_duration":2592000}
+
+
+
+-----------------------------------
+
+Expected: Successfully test [docker-compose] against the Let's Encrypt staging environment
+
+
+Current behavior: When Caddy container starts, it eventually displays an error: "could not get certificate for 'guessaword.online' from issuer 'acme-v02.api.letsencrypt.org-directory'" - this, on its turn, fails to proxy a request to our web app (which is running) on a secure HTTPS protocol. => all requests to "guessaword.online" fail because of the TLS certificate related issue
+
+
+Possible solution: Since attempts to add a test certificate failed (because existing 'production' certificate already exists), and, after replacing it, we would need to create a new 'production' certificate anyway (which can introduce the same problem with a certificate issuing rate limit), we're going to make Caddy get a certificate from a staging environment by adjusting the Caddyfile, and temporarily replacing Caddy volumes in .yaml file (because existing volumes are currently referencing a 'production' certificate)
+
+Status: Yes, this actually worked! After doing this Caddy successfully mapped guessaword.online to a port where our web app was running
+
 ----
