@@ -439,3 +439,20 @@ Challenge:
 - Make the process more automotive by creating ready-to-run command scripts in DO Droplet and Windows - DONE
 
 ----
+
+November 20, 2026:
+
+problem 1 - change how the balance is displayed (in production '$' was missing)
+solution: we had to specify the culture explicitly and then pass it to ```.ToString("C2", culture)```; if you don't specify the culture, it defaults to 'CurrentCulture' which might not have the '$' symbol;
+
+problem 2 - send a confirmation link only when we require confirmed account; make sure a text telling users to sign in through an external provider is shown on /CreateUserName page if they signed in with an external provider
+solution: 
+- for "send a confirmation link only when we require confirmed account" - just put the logic for sending a confirmation email link in a relevant 'if' block which checks if the account confirmation required. 
+- for "make sure a text telling users to sign in through an external provider is shown on /CreateUserName page if they signed in with an external provider" - rather than accessing the External Provider name directly inside "Account/ConfirmEmail" - access it in "/ExternalLogin" (where users are navigated after authenticating with an external provider) and then pass it to the "Account/ConfirmEmail". This has two advantages: 
+    1. In "/ExternalLogin" we're making sure 'ExternalLoginInfo' is NOT null, so we'll always have access to the Provider name; 
+    2. We might not have access to the 'ExternalLoginInfo' if we access it from a different page because it's a cookie which is populated only when an external provider redirects to our app; 
+
+problem 3 - make sure if a confirmation link is resent, when a user registered through an external provider (and they didn't create a username yet), after clicking a confirmation link, they're shown a message telling them to sign in through an external provider every time until they create an password
+solution: in a page with 'Resend' confirmation link button, get the external provider details through ```UserManager.GetLoginsAsync()``` NOT ```SignInManager.GetExternalLoginInfo()``` - because as mentioned previously, 'ExternalLoginInfo' is a cookie which is populated only after external provider redirects back to our app.
+
+----
