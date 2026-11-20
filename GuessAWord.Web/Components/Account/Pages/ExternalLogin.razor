@@ -159,18 +159,21 @@
             {
                 Logger.LogInformation("User created an account using {Name} provider.", externalLoginInfo.LoginProvider);
 
-                var userId = await UserManager.GetUserIdAsync(user);
-                var code = await UserManager.GenerateEmailConfirmationTokenAsync(user);
-                code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
-
-                var callbackUrl = NavigationManager.GetUriWithQueryParameters(
-                    NavigationManager.ToAbsoluteUri("Account/ConfirmEmail").AbsoluteUri,
-                    new Dictionary<string, object?> { ["userId"] = userId, ["code"] = code });
-                await EmailSender.SendConfirmationLinkAsync(user, Input.Email, HtmlEncoder.Default.Encode(callbackUrl));
-
-                // If account confirmation is required, we need to show the link if we don't have a real email sender
+                // If account confirmation is required: 
                 if (UserManager.Options.SignIn.RequireConfirmedAccount)
                 {
+                    var userId = await UserManager.GetUserIdAsync(user);
+                    var code = await UserManager.GenerateEmailConfirmationTokenAsync(user);
+                    code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
+
+                    // callback url - this is where our users will be redirected when they click a link to confirm their email
+                    var callbackUrl = NavigationManager.GetUriWithQueryParameters(
+                        NavigationManager.ToAbsoluteUri("Account/ConfirmEmail").AbsoluteUri,
+                        // WHAT I THINK IS RIGHT AT THIS POINT: pass provider name directly from here rather than accessing it from /Account/ConfirmEmail
+                        new Dictionary<string, object?> { ["userId"] = userId, ["code"] = code, ["providerName"] = externalLoginInfo.ProviderDisplayName });
+                    // WHAT I THINK IS RIGHT AT THIS POINT: send confirmation link ONLY when account confirmation is required (previously it was sent regardless of whether account confirmation is required or not)
+                    await EmailSender.SendConfirmationLinkAsync(user, Input.Email, HtmlEncoder.Default.Encode(callbackUrl));
+
                     RedirectManager.RedirectTo("Account/RegisterConfirmation", new() { ["email"] = Input.Email });
                 }
                 else
