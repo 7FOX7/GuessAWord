@@ -2,10 +2,11 @@
 
 @rendermode InteractiveServer
 
+@using System.Globalization
+@using GuessAWord.Data.Enums
 @using GuessAWord.Web.Components.Account.Shared
 @using GuessAWord.Web.Services
 @using Microsoft.AspNetCore.Identity
-@using GuessAWord.Data.Enums
 
 @implements IDisposable
 @inject BalanceService BalanceService 
@@ -23,7 +24,7 @@
                 <div class="balance-summary">
                     <h1 id="balance-heading">Current Balance</h1>
                     <p class="balance-amount">
-                        @(CurrentBalance.HasValue ? CurrentBalance.Value.ToString("C2") : "—")
+                        @(CurrentBalance.HasValue ? CurrentBalance.Value.ToString("C2", usCulture) : "—")
                     </p>
                 </div>
 
@@ -44,13 +45,13 @@
                                 <div class="transaction-details">
                                     <div class="transaction-main">
                                         <span class="transaction-type">@transaction.OperationType</span>
-                                        <span class="transaction-amount">@transaction.Amount.ToString("C2")</span>
+                                        <span class="transaction-amount">@transaction.Amount.ToString("C2", usCulture)</span>
                                     </div>
                                     <time class="transaction-date" datetime="@transaction.CreatedAtUTC">
                                         @transaction.CreatedAtUTC
                                     </time>
                                     <span class="transaction-balances">
-                                        Balance: @transaction.BalanceBefore.ToString("C2") to @transaction.BalanceAfter.ToString("C2")
+                                        Balance: @transaction.BalanceBefore.ToString("C2", usCulture) to @transaction.BalanceAfter.ToString("C2", usCulture)
                                     </span>
                                 </div>
                                 <span class="transaction-mark" aria-hidden="true">@(isDeposit ? "+" : "-")</span>
@@ -72,6 +73,7 @@
     private string? userId;
     private decimal? CurrentBalance { get; set; }
     private List<BalanceTransaction>? Transactions { get; set; }
+    private CultureInfo usCulture = new CultureInfo("en-US"); 
 
     protected async override Task OnInitializedAsync()
     {
