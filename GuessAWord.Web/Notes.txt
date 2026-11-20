@@ -401,3 +401,41 @@ Possible solution: Since attempts to add a test certificate failed (because exis
 Status: Yes, this actually worked! After doing this Caddy successfully mapped guessaword.online to a port where our web app was running
 
 ----
+
+November 20, 2026:
+
+goals: 
+
+
+1 - Development and Production environments must have different volumes for sql. Why: because when adding a new feature / fixing a bug, this will most likely involve working with the database, and we want to make sure real user's data isn't affected. Additionally, we want once in a while to export real production data from DO Droplet to our Windows machine and explore the data in SSMS. - DONE
+
+2 - Replace a staging environment certificate with a production certificate. - DONE
+
+3 - Implement a CI/CD to cover the following: 
+
+    - Every time we push to the master branch - it must smoothly re-deploy our application on DO Droplet. I must emphasize SMOOTHLY re-deploy => if there are users currently using our app while we're doing re-deploy, they must be somehow notified that the app is currently not available, or something equivalent; 
+    
+4 - Test the application thoroughly after activating a production TLS certificate. Solve any bugs encountered
+
+
+---------
+
+breakdown of each goal: 
+
+1 - Development and Production environments must have different volumes for sql. Why: because when adding a new feature / fixing a bug, this will most likely involve working with the database, and we want to make sure real user's data isn't affected. Additionally, we want once in a while to export real production data from DO Droplet to our Windows machine and explore the data in SSMS.
+
+More details: 
+- Caveat: In production, sql server container doesn't expose public ports, and, because we don't have access to UI environment like SSMS while in DO Droplet, checking production data (like users, daily rounds, etc.) isn't possible. So, we want to make sure we will have access to production data while on Windows which we can view in SSMS.
+
+
+Current situation: 
+- Development and Production environments DON'T share the same data volume (because each gets created in its own machine). Production data is accessible in DO Droplet only. 
+
+
+Possible solution: 
+- Create a copy of production data in DO Droplet and store it as .tar.gz file -> In Windows, connect to the DO Droplet using ssh and create a copy of that .tar.gz file locally -> Create a separate volume (if not already created) and import .tar.gz content in that volume (this will replace all the content in that volume) -> Launch the app using that volume and observe data in the SSMS
+
+Challenge: 
+- Make the process more automotive by creating ready-to-run command scripts in DO Droplet and Windows - DONE
+
+----
