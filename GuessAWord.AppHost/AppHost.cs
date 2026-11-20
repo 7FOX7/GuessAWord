@@ -7,6 +7,11 @@ var builder = DistributedApplication.CreateBuilder(args);
 const string PROJECT_NAME = "GuessAWord";
 const string OPEN_AI_MODEL = "gpt-4o-mini";
 
+// NOTE: 
+// use 'Development' volume all the time, unless you need to check production data records
+const string DEVELOPMENT_VOLUME = $"{PROJECT_NAME}-VOLUME"; 
+const string PRODUCTION_COPY_VOLUME = $"PRODUCTION-COPY--{PROJECT_NAME}-VOLUME";
+
 builder.AddDockerComposeEnvironment("docker-compose-env"); 
 
 var apiKey = builder.AddParameter("API-KEY-OpenAI", Environment.GetEnvironmentVariable("API-KEY--OpenAI") ?? throw new InvalidOperationException("API-KEY--OpenAI was not found"), secret: true);
@@ -24,7 +29,7 @@ var chat = openai.AddModel("OpenAI-CHAT", OPEN_AI_MODEL);
 // NOTE: The sql server user and password are already handled for you
 var sql = builder.AddSqlServer($"{PROJECT_NAME}-SQL", sqlPassword)
     .WithLifetime(ContainerLifetime.Persistent)      // switch to Persistent in production to keep all the databases. we're doing this in development to get rid of all junk databases
-    .WithDataVolume($"{PROJECT_NAME}-VOLUME"); 
+    .WithDataVolume(DEVELOPMENT_VOLUME); 
 
 // Add a database resource to the app model (builder). This will create a database if it doesn't already exist
 // NOTE: a container for the database won't be created because: a: it doens't make sense to create a container for the database, and b: because its a child of an sql server (which is a container)
