@@ -1,0 +1,59 @@
+name: Deploy GuessAWord
+
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+# question: what is the 'concurrency' section for? 
+# answer: The 'concurrency' section in the GitHub Actions workflow is used to control how concurrent runs of the workflow are handled. It allows you to specify a concurrency group, which is a unique identifier for a set of workflow runs. In this case, the group is named 'guessaword-production'.
+
+# follow-up question: so, what exactly does it do when the 'push' event occurs on the 'master' branch?
+# answer: When a 'push' event occurs on the 'master' branch, the workflow will start a new run. If there are already other runs in progress for the same concurrency group ('guessaword-production'), the 'cancel-in-progress' option being set to 'false' means that the new run will not cancel any ongoing runs. Instead, it will wait for the existing runs to complete before starting, ensuring that only one run of this workflow is active at a time for this group. This helps prevent conflicts or resource contention during deployment.
+concurrency:
+  group: guessaword-production
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    strategy:
+      # matrix allows us to define multiple configurations for the same job, enabling us to run the same set of steps with different parameters. In this case, we are defining a matrix of projects and their corresponding Docker images to be published.
+      matrix:
+        include:
+          - project: GuessAWord.Web
+            image: guessaword-web
+          - project: GuessAWord.WordRetrievalService
+            image: guessaword-words-retrieval
+          - project: GuessAWord.MigrationService
+            image: guessaword-migrations
+
+    steps:
+      # question: what is the 'actions/checkout@v4' step for?
+      # answer: The 'actions/checkout@v4' step is used to check out the repository's code so that the workflow can access it. This is necessary for subsequent steps that need to build or publish the code, as it provides the workflow with the files from the repository.
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_ACCESS_TOKEN }}
+
+      - name: Publish image
+        env:
+          PROJECT: ${{ matrix.project }}
+          IMAGE: ${{ matrix.image }}
+          HUB_USER: ${{ vars.DOCKERHUB_USERNAME }}
+          HUB_REPO: ${{ vars.DOCKERHUB_REPO }}
+        run: |
+          dotnet publish "$PROJECT/$PROJECT.csproj" \
+            -c Release --os linux --arch x64 /t:PublishContainer \
+            -p:EnableSdkContainerSupport=true \
+            -p:ContainerRegistry=docker.io \
+            -p:ContainerRepository="$HUB_USER/$HUB_REPO" \
+            -p:ContainerImageTag="$IMAGE"
