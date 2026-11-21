@@ -57,3 +57,39 @@ jobs:
             -p:ContainerRegistry=docker.io \
             -p:ContainerRepository="$HUB_USER/$HUB_REPO" \
             -p:ContainerImageTag="$IMAGE"
+    
+  deploy:
+    needs: publish
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Deploy the published release
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SSH_PASSPHRASE: ${{ secrets.DEPLOY_SSH_PASSPHRASE }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/guessaword_deploy
+          chmod 600 ~/.ssh/guessaword_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+          eval "$(ssh-agent -s)"
+          askpass="$RUNNER_TEMP/guessaword-askpass"
+          trap 'rm -f "$askpass"; ssh-agent -k >/dev/null' EXIT
+
+          cat > "$askpass" <<'EOF'
+          #!/bin/sh
+          printf '%s\n' "$SSH_PASSPHRASE"
+          EOF
+          chmod 700 "$askpass"
+
+          SSH_ASKPASS="$askpass" SSH_ASKPASS_REQUIRE=force \
+            ssh-add ~/.ssh/guessaword_deploy </dev/null
+
+          unset SSH_PASSPHRASE SSH_KEY
+
+          ssh -i ~/.ssh/guessaword_deploy "$DEPLOY_USER@$DEPLOY_HOST" \
+            "/usr/guessAWord/deploy.sh"
