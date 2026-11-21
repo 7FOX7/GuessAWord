@@ -91,5 +91,7 @@ jobs:
 
           unset SSH_PASSPHRASE SSH_KEY
 
-          ssh -i ~/.ssh/guessaword_deploy "$DEPLOY_USER@$DEPLOY_HOST" \
+          ssh -i ~/.ssh/guessaword_deploy \
+            -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" \
             "/usr/guessAWord/deploy.sh"
