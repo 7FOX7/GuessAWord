@@ -1,3 +1,38 @@
+# Here's the annoying processes this github workflow is supposed to solve: 
+
+# Annoying processes of deploying the app (in order): 
+# In Windows machine:
+# - typing the 'GuessAWord.AppHost/GuessAWord.AppHost.csproj' to specify an app host when deploying with aspire
+# - after aspire creates images and runs containers, I have to stop those containers manually because I'll most likely not be testing anything (I make sure all my commits are high-quality; so, by the time I deploy, I know my app just works. And, even if there's something I couldn't catch during the development - I'd rather see it in production; and, even if I really wanted to test my app after deploying it locally, I wouldn't be able to do that because my web app doesn't expose external ports (for security reasons)). 
+# - remove containers aspire creates. I don't need them. Updated images is what I need; 
+# - making sure I'm currently logged in with docker to publish updated images to docker hub; 
+# - creating a tag for each image following a specific naming convention and then pushing that tag to docker hub
+# - signing in to DO Droplet using SSH
+
+# In DO Droplet: 
+# - using the ```docker compose down``` command to stop all running containers
+# - removing existing containers and images (volumes won't be affected)
+# - running the ```docker compose up``` command again, so it pulls the latest images from docker up
+
+# We're done at this point!
+
+# Shortened: 
+# In Windows machine:
+# - Specifying the app host location; 
+# - Stopping running containers; 
+# - Removing containers aspire created; 
+# - Logging in with docker
+# - Creating a tag for each image
+# - Pushing tags to Docker Hub
+# - Accessing DO Droplet with SSH
+
+# In DO Droplet: 
+# - docker compose down (stop containers)
+# - Removing existing containers and images
+# - docker compose up (re-running containers)
+
+
+
 name: Deploy GuessAWord
 
 on:
