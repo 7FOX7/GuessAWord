@@ -56,9 +56,15 @@ var sourceWordsRetrieval = builder.AddProject<Projects.GuessAWord_WordRetrievalS
 
 var apiKeySendGrid = builder.AddParameter("API-KEY-SendGrid-GuessAWord", Environment.GetEnvironmentVariable("API-KEY--SendGrid--GuessAWord") ?? throw new InvalidOperationException("API-KEY--SendGrid--GuessAWord was not found"), secret: true);
 
+// Google OpenID Connect:
 var googleClientId = builder.AddParameter("Google-Client-Id-GuessAWord", Environment.GetEnvironmentVariable("Google-Client-Id--GuessAWord") ?? throw new InvalidOperationException("Google-Client-Id--GuessAWord was not found"), secret: true);
 
 var googleClientSecret = builder.AddParameter("Google-Client-Secret-GuessAWord", Environment.GetEnvironmentVariable("Google-Client-Secret--GuessAWord") ?? throw new InvalidOperationException("Google-Client-Secret--GuessAWord was not found"), secret: true);
+
+// GitHub OAuth 2.0 (doesn't provide OpenID Connect): 
+var githubClientId = builder.AddParameter("GitHub-Client-Id-GuessAWord", Environment.GetEnvironmentVariable("GitHub-Client-Id--GuessAWord") ?? throw new InvalidOperationException("GitHub-Client-Id--GuessAWord was not found"), secret: true);
+
+var githubClientSecret = builder.AddParameter("GitHub-Client-Secret-GuessAWord", Environment.GetEnvironmentVariable("GitHub-Client-Secret--GuessAWord") ?? throw new InvalidOperationException("GitHub-Client-Secret--GuessAWord was not found"), secret: true);
 
 builder.AddProject<Projects.GuessAWord_Web>($"{PROJECT_NAME}-WEB")
     // NOTE: keep .WithExternalHttpEndpoints commented out when creating new container images for production. we want to make sure a web app is NOT accessible on the Internet. Instead, we have a Caddy which proxies all requests to 'guessaword.online' to the web app
@@ -71,6 +77,8 @@ builder.AddProject<Projects.GuessAWord_Web>($"{PROJECT_NAME}-WEB")
     .WithEnvironment("API-KEY--SendGrid--GuessAWord", apiKeySendGrid)
     .WithEnvironment("Google-Client-Id--GuessAWord", googleClientId)
     .WithEnvironment("Google-Client-Secret--GuessAWord", googleClientSecret)
+    .WithEnvironment("GitHub-Client-Id--GuessAWord", githubClientId)
+    .WithEnvironment("GitHub-Client-Secret--GuessAWord", githubClientSecret)
     // Make sure to wait for the service that adds new words to the database to start
     .WaitFor(sourceWordsRetrieval); 
 
