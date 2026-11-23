@@ -1,4 +1,5 @@
 using DotNetEnv;
+using Microsoft.Extensions.DependencyInjection;
 
 Env.Load(".env"); 
 
@@ -12,7 +13,21 @@ const string OPEN_AI_MODEL = "gpt-4o-mini";
 const string DEVELOPMENT_VOLUME = $"{PROJECT_NAME}-VOLUME"; 
 const string PRODUCTION_COPY_VOLUME = $"PRODUCTION-COPY--{PROJECT_NAME}-VOLUME";
 
-builder.AddDockerComposeEnvironment("docker-compose-env"); 
+var otlpApiKey = builder.AddParameter("OTLP-API-KEY", Environment.GetEnvironmentVariable("OTLP-API-KEY") ?? throw new InvalidOperationException("OTLP-API-KEY was not found"), secret: true);
+
+// NOTE: 
+// OTLP dashboard will require each request to contain API key we specify in their headers. This is to make sure our endpoint is secure and our services (which will have API key in their headers) can add a telemetry that will be displayed in the dashboard. 
+builder.AddDockerComposeEnvironment("docker-compose-env")
+    .WithDashboard(dashboard =>
+    {
+        dashboard
+            .WithEnvironment("DASHBOARD__OTLP__AUTHMODE", "ApiKey")
+            .WithEnvironment("DASHBOARD__OTLP__PRIMARYAPIKEY", otlpApiKey);
+    });
+
+// create a header containing an OTLP API key
+// NOTE: we want OTLP headers to be created only when we're publishing our application (production). while in development mode, OTLP headers are created by Aspire for us
+var otlpHeaders = ReferenceExpression.Create($"x-otlp-api-key={otlpApiKey}");  
 
 var apiKey = builder.AddParameter("API-KEY-OpenAI", Environment.GetEnvironmentVariable("API-KEY--OpenAI") ?? throw new InvalidOperationException("API-KEY--OpenAI was not found"), secret: true);
 
@@ -39,11 +54,11 @@ var db = sql.AddDatabase($"{PROJECT_NAME}");
 var hangfireDb = sql.AddDatabase("Hangfire");
 
 var migrations = builder.AddProject<Projects.GuessAWord_MigrationService>($"{PROJECT_NAME}-MIGRATIONS")
-        // Injects the connection string and other db credentials as environment variables in the source (the source in this case is GuessAWord_MigrationService). You can view the environment variables in the dashboard
-        .WithReference(db)
-        .WithReference(hangfireDb)
-        .WaitFor(db)
-        .WaitFor(hangfireDb); 
+    // Injects the connection string and other db credentials as environment variables in the source (the source in this case is GuessAWord_MigrationService). You can view the environment variables in the dashboard
+    .WithReference(db)
+    .WithReference(hangfireDb)
+    .WaitFor(db)
+    .WaitFor(hangfireDb);
 
 var sourceWordsRetrieval = builder.AddProject<Projects.GuessAWord_WordRetrievalService>($"{PROJECT_NAME}-WORDS-RETRIEVAL")
     // get direct access to chat
@@ -66,7 +81,7 @@ var githubClientId = builder.AddParameter("GitHub-Client-Id-GuessAWord", Environ
 
 var githubClientSecret = builder.AddParameter("GitHub-Client-Secret-GuessAWord", Environment.GetEnvironmentVariable("GitHub-Client-Secret--GuessAWord") ?? throw new InvalidOperationException("GitHub-Client-Secret--GuessAWord was not found"), secret: true);
 
-builder.AddProject<Projects.GuessAWord_Web>($"{PROJECT_NAME}-WEB")
+var web = builder.AddProject<Projects.GuessAWord_Web>($"{PROJECT_NAME}-WEB")
     // NOTE: keep .WithExternalHttpEndpoints commented out when creating new container images for production. we want to make sure a web app is NOT accessible on the Internet. Instead, we have a Caddy which proxies all requests to 'guessaword.online' to the web app
 
     // .WithExternalHttpEndpoints()
@@ -81,5 +96,14 @@ builder.AddProject<Projects.GuessAWord_Web>($"{PROJECT_NAME}-WEB")
     .WithEnvironment("GitHub-Client-Secret--GuessAWord", githubClientSecret)
     // Make sure to wait for the service that adds new words to the database to start
     .WaitFor(sourceWordsRetrieval); 
+
+// If we're in publish mode (production)
+if (builder.ExecutionContext.IsPublishMode)
+{
+    // Services will be sending requests to the OTLP Dashboard and those requests will have headers containing OTLP API key. (In development, OTLP headers are handled for us by Aspire)
+    migrations.WithEnvironment("OTEL_EXPORTER_OTLP_HEADERS", otlpHeaders); 
+    sourceWordsRetrieval.WithEnvironment("OTEL_EXPORTER_OTLP_HEADERS", otlpHeaders);
+    web.WithEnvironment("OTEL_EXPORTER_OTLP_HEADERS", otlpHeaders);
+}
 
 builder.Build().Run();
