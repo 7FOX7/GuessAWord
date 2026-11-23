@@ -456,3 +456,39 @@ problem 3 - make sure if a confirmation link is resent, when a user registered t
 solution: in a page with 'Resend' confirmation link button, get the external provider details through ```UserManager.GetLoginsAsync()``` NOT ```SignInManager.GetExternalLoginInfo()``` - because as mentioned previously, 'ExternalLoginInfo' is a cookie which is populated only after external provider redirects back to our app.
 
 ----
+
+November 22, 2026:
+
+GuessAWord Ongoing Improvements: 
+
+1. Implement the following new functional requirements: 
+- Users must be able to sign in with GitHub - DONE; 
+What I did: 
+    - Add a package specifically for signing in users with GitHub Oauth 2.0 (GitHub currently doesn't support OpenID Connect for authenticating users)
+    - In GitHub Developer Settings - add an OAuth App through which we can access the client id and client secret
+    - Using a package we installed earlier - call the ```.AddGitHub()``` extension method on ```.AddAuthentication()``` which exposes the AuthenticationBuilder and ```.AddGitHub()``` appends GitHub Auth to it. 
+
+- Users must be able to sign in using their phone number (in case, users don't have an email)
+- Users must be able to anonymously view the game (this won't require them to sign in, and they can access only 'Home' page and they won't be able to submit words)
+- Add a new page which briefly explains the game rules, and other relevant info
+- When a reward is deposited / withdrawn, make it clear that the reward is virtual-only
+
+2. Implement the following new non-functional requirements:
+- App Specific: 
+    - Make sure the UI is consistent - DONE (as of right now)
+    - Make the app nicely presentable on all devices - DONE (as of right now)
+
+- Developer Specific:
+    - Make accessing the Aspire Dashboard's endpoint secure when in production - DONE
+    What I did: 
+        - Generate a 80-bit OTLP API key (OTLP stands for Open Telemetry Protocol)
+        - Explicitly set the dashboard service (when in production) to expect OTLP API keys from services' requests (that is, requests must have OTLP API key in their headers)
+        - Create OTLP headers using OTLP API key, and pass those headers for each service (through ```.WithEnvironment```) that would make requests to the Aspire Dashboard for telemetry
+
+    - Run test suite (Tests Project) before scheduling a 'publish' job when pushing commits to 'master' branch
+    - Configure Digital Ocean, so it sends an alert when the public game is unavailable and when the Droplet is running low on disk. It must also send an alert if the expected daily round hasn't been created after retries
+    - Add analytics to track things like: How many words distinct players have submitted in a daily round
+
+3. Defer Azure and Advertisement for now until all the above is completed
+
+----
