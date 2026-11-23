@@ -38,6 +38,10 @@ name: Deploy GuessAWord
 on:
   push:
     branches: [master]
+  pull_request: 
+    branches: [master]
+    types:
+      - closed
 
 permissions:
   contents: read
