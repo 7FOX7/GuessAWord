@@ -1,16 +1,16 @@
-using GuessAWord.Web;
+using Bit.BlazorUI;
+using GuessAWord.Data.Contexts; 
+using GuessAWord.Data.Entities;
+using GuessAWord.Web.BackgroundServices;
 using GuessAWord.Web.Components;
+using GuessAWord.Web.Components.Account;
+using GuessAWord.Web.Services;
+using Hangfire;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using GuessAWord.Data.Contexts; 
-using GuessAWord.Web.Components.Account;
-using Microsoft.AspNetCore.Components.Authorization;
-using GuessAWord.Data.Entities;
-using Hangfire;
 using Polly;
 using Polly.Retry;
-using GuessAWord.Web.BackgroundServices;
-using GuessAWord.Web.Services;
 using static GuessAWord.Web.Constants;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -140,6 +140,8 @@ builder.Services.AddHangfireServer(options =>
 {
     options.Queues = [QUEUE_RETRIEVE_DAILY_ROUND]; 
 });
+
+builder.Services.AddBitBlazorUIExtrasServices();
 
 var app = builder.Build();
 
