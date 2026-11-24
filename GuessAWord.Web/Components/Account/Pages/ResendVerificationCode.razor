@@ -1,0 +1,94 @@
+﻿@page "/Account/ResendVerificationCode"
+
+@rendermode InteractiveServer
+
+@using GuessAWord.Web.Services
+@using Microsoft.AspNetCore.Identity
+
+@inject UserManager<ApplicationUser> UserManager
+@inject NavigationManager NavigationManager
+@inject IdentityRedirectManager RedirectManager
+@inject SMSMessageService SMSMessageService
+
+<PageTitle>Resend verification code</PageTitle>
+
+<h1>Resend verification code</h1>
+<h2>Enter phone number.</h2>
+<hr />
+<StatusMessage Message="@statusMessage" />
+<div class="row">
+    <div class="col-md-4">
+        <EditForm Model="Input" FormName="resend-phone-confirmation" OnValidSubmit="OnValidSubmitAsync" method="post">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="text-danger" role="alert" />
+            <div class="mb-3">
+                <BitPhoneInput 
+                    @bind-Country="Input.PhoneCountry"
+                    @bind-Number="Input.PhoneNumber"
+                    Countries="@PREFERRED_COUNTRIES"
+                    Label="Phone"
+                    Placeholder="1234567890"
+                    AutoComplete="tel"
+                    class="resend-phone-input"
+                    aria-required="true" 
+                />
+                <ValidationMessage For="() => Input.PhoneNumber" class="text-danger" />
+             </div>
+            <button type="submit" class="w-100 btn btn-lg btn-primary">Resend verification code</button>
+        </EditForm>
+    </div>
+</div>
+
+
+@code {
+    private string? statusMessage;
+
+    private string? ReturnUrl { get; set; } = "/";
+
+    [SupplyParameterFromForm]
+    private InputModel Input { get; set; } = default!;
+
+    protected override void OnInitialized()
+    {
+        Input ??= new();
+    }
+
+    private async Task OnValidSubmitAsync()
+    {
+        // get a user by their username 
+        // NOTE: after registration username will match their phone number (if a user decided to authenticate with a phone number)
+        var user = await UserManager.FindByNameAsync(Input.GetFullPhoneNumber()); 
+
+        // if there's no user with this username (=> phone number was never used)
+        if (user is null)
+        {
+            statusMessage = "Error: No user registered with this phone number. You either changed your username or haven't registered yet."; 
+            return; 
+        }
+
+        // otherwise, navigate them to the page where they'll need to enter a verification code
+        var userId = await UserManager.GetUserIdAsync(user);
+
+        RedirectManager.RedirectTo(
+            "Account/RegisterPhoneConfirmation",
+            new() { ["userId"] = userId, ["phoneNumber"] = Input.GetFullPhoneNumber(), ["returnUrl"] = ReturnUrl });
+    }
+
+    private sealed class InputModel
+    {
+        [Required]
+        public BitCountry PhoneCountry { get; set; } = BitCountries.Canada;
+
+        [Required]
+        [RegularExpression(@"^\d{10}$")]
+        public string PhoneNumber { get; set; } = "";
+
+        // a helper method for getting the full phone number
+        public string GetFullPhoneNumber()
+        {
+            var country = PhoneCountry ?? throw new InvalidOperationException("A phone country must be selected.");
+            return $"+{country.Code}{PhoneNumber}";
+        }
+    }
+}
+
