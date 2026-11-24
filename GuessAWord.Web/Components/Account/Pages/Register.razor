@@ -25,7 +25,7 @@
 <div class="row">
     <div class="col-lg-6">
         <StatusMessage Message="@Message" />
-        <EditForm Model="Input" method="post" OnValidSubmit="RegisterUser" FormName="register">
+        <EditForm Model="Input" method="post" OnSubmit="RegisterUser" FormName="register">
             <DataAnnotationsValidator />
             <h2>Create a new account.</h2>
             <hr />
@@ -49,10 +49,18 @@
             }
             else
             {
-                <div class="form-floating mb-3">
-                    <InputText type="tel" @bind-Value="Input.Phone" id="Input.Phone" class="form-control" autocomplete="tel" aria-required="true" placeholder="Phone number" />
-                    <label for="Input.Phone">Phone</label>
-                    <ValidationMessage For="() => Input.Phone" class="text-danger" />
+                <div class="mb-3">
+                    <BitPhoneInput 
+                        @bind-Country="Input.PhoneCountry"
+                        @bind-Number="Input.PhoneNumber"
+                        Countries="@PREFERRED_COUNTRIES"
+                        Label="Phone"
+                        Placeholder="1234567890"
+                        AutoComplete="tel"
+                        class="register-phone-input"
+                        aria-required="true" 
+                    />
+                    <ValidationMessage For="() => Input.PhoneNumber" class="text-danger" />
                 </div>
             }
             <div class="form-floating mb-3">
@@ -80,6 +88,8 @@
 @code {
     private IEnumerable<IdentityError>? identityErrors;
 
+    private ValidationMessageStore? validationMessageStore; 
+
     [SupplyParameterFromForm]
     private InputModel Input { get; set; } = default!;
 
@@ -97,22 +107,39 @@
     {
         try
         {
+            // if there are invalid fields - just return
+            if (!ValidateFields(editContext))
+            {
+                return; 
+            }
+
             var user = CreateUser();
 
-            var userName = Input.RegistrationType == RegistrationType.Email ? Input.Email : Input.Phone;
+            string userName = ""; 
+
+            switch (Input.RegistrationType)
+            {
+                case RegistrationType.Email:
+                    // set the email for the user
+                    var emailStore = GetEmailStore();
+                    await emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
+                    // username will match the email
+                    userName = Input.Email;
+                    break; 
+
+                case RegistrationType.Phone: 
+                    // set the phone number for the user
+                    var phoneNumberStore = GetPhoneNumberStore();
+                    await phoneNumberStore.SetPhoneNumberAsync(user, Input.GetFullPhoneNumber(), CancellationToken.None);
+                    // username will match the phone number
+                    userName = Input.GetFullPhoneNumber(); 
+                    break; 
+
+                default: 
+                    throw new InvalidOperationException("No matchine registration type. Failed to setup the username"); 
+            }
 
             await UserStore.SetUserNameAsync(user, userName, CancellationToken.None);
-
-            if (Input.RegistrationType == RegistrationType.Email)
-            {
-                var emailStore = GetEmailStore();
-                await emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
-            }
-            else
-            {
-                var phoneNumberStore = GetPhoneNumberStore();
-                await phoneNumberStore.SetPhoneNumberAsync(user, Input.Phone, CancellationToken.None);
-            }
 
             var result = await UserManager.CreateAsync(user, Input.Password);
 
@@ -156,10 +183,60 @@
             {
                 Description = "Something went wrong on our end... Please try again"
             }; 
-            // notify users
+            // show errors to users
             identityErrors = [identityError]; 
             Logger.LogError($"Something went wrong: {ex.Message} | {ex.InnerException}"); 
         }
+    }
+
+    private bool ValidateFields(EditContext editContext)
+    {
+        validationMessageStore ??= new ValidationMessageStore(editContext); 
+        // clear old validation messages
+        validationMessageStore.Clear(); 
+
+        switch (Input.RegistrationType)
+        {
+            case RegistrationType.Email: 
+                if (string.IsNullOrWhiteSpace(Input.Email))
+                {
+                    // for this field - add this error
+                    validationMessageStore.Add(() => Input.Email, "The Email is required.");  
+                }
+
+                else if (!new EmailAddressAttribute().IsValid(Input.Email))
+                {
+                    // for this field - add this error
+                    validationMessageStore.Add(() => Input.Email, "The Email is invalid.");
+                }
+                break; 
+
+            case RegistrationType.Phone: 
+                if (string.IsNullOrWhiteSpace(Input.PhoneNumber))
+                {
+                    validationMessageStore.Add(() => Input.PhoneNumber, "The Phone Number is required.");
+                }
+
+                else if (!new RegularExpressionAttribute(@"^\d{10}$").IsValid(Input.PhoneNumber))
+                {
+                    validationMessageStore.Add(() => Input.PhoneNumber, "The Phone Number is invalid.");
+                }
+                break; 
+        }
+
+        // this will add validation messages to the store that are associated with attrbiutes like [Require] from InputModel
+        editContext.Validate(); 
+        // update the UI
+        editContext.NotifyValidationStateChanged(); 
+
+        // if there are validation errors
+        if (editContext.GetValidationMessages().Any())
+        {
+            // fields are invalid
+            return false; 
+        }
+
+        return true; 
     }
 
     private ApplicationUser CreateUser()
@@ -196,11 +273,13 @@
     private sealed class InputModel
     {
         [Display(Name = "Register with")]
-        public RegistrationType RegistrationType { get; set; }
+        public RegistrationType RegistrationType { get; set; } = RegistrationType.Email; 
 
         public string Email { get; set; } = "";
 
-        public string Phone { get; set; } = "";
+        public BitCountry PhoneCountry { get; set; } = BitCountries.Canada;
+
+        public string PhoneNumber { get; set; } = ""; 
 
         [Required]
         [StringLength(100, ErrorMessage = "The {0} must be at least {2} and at max {1} characters long.", MinimumLength = 8)]
@@ -212,5 +291,12 @@
         [Display(Name = "Confirm password")]
         [Compare("Password", ErrorMessage = "The password and confirmation password do not match.")]
         public string ConfirmPassword { get; set; } = "";
+
+        // a helper method for getting the full phone number
+        public string GetFullPhoneNumber()
+        {
+            var country = PhoneCountry ?? throw new InvalidOperationException("A phone country must be selected.");
+            return $"+{country.Code}{PhoneNumber}";
+        }
     }
 }
