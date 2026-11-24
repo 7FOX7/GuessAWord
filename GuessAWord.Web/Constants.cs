@@ -1,4 +1,6 @@
-﻿namespace GuessAWord.Web
+﻿using Bit.BlazorUI;
+
+namespace GuessAWord.Web
 {
     public static class Constants
     {
@@ -15,6 +17,48 @@
         public static readonly int EMAIL_RESEND_DELAY = 90;
 
         // hangfire queue
-        public const string QUEUE_RETRIEVE_DAILY_ROUND = "retrieve-daily-round"; 
+        public const string QUEUE_RETRIEVE_DAILY_ROUND = "retrieve-daily-round";
+
+        // determines what country codes will be displayed when a user is registering / signing in with a phone number
+        public static readonly ICollection<BitCountry> PREFERRED_COUNTRIES =
+        [
+            BitCountries.AntiguaAndBarbuda,
+            BitCountries.Anguilla, 
+            BitCountries.AmericanSamoa, 
+            BitCountries.Barbados, 
+            BitCountries.Benin, 
+            BitCountries.Bermuda, 
+            BitCountries.Bahamas, 
+            BitCountries.Canada, 
+            BitCountries.IvoryCoast, 
+            BitCountries.Dominica, 
+            BitCountries.DominicanRepublic, 
+            BitCountries.Grenada, 
+            BitCountries.Guernsey, 
+            BitCountries.Greece, 
+            BitCountries.Guam, 
+            BitCountries.IsleOfMan, 
+            BitCountries.India, 
+            BitCountries.Jersey, 
+            BitCountries.Jamaica, 
+            BitCountries.SaintKittsAndNevis, 
+            BitCountries.CaymanIslands, 
+            BitCountries.Kazakhstan, 
+            BitCountries.SaintLucia, 
+            BitCountries.NorthernMarianaIslands, 
+            BitCountries.Montserrat, 
+            BitCountries.Mexico, 
+            BitCountries.Nigeria, 
+            BitCountries.PuertoRico, 
+            BitCountries.Russia, 
+            BitCountries.TurksAndCaicosIslands, 
+            BitCountries.Turkey, 
+            BitCountries.TrinidadAndTobago, 
+            BitCountries.UnitedStates, 
+            BitCountries.SaintVincentAndTheGrenadines,
+            BitCountries.Venezuela, 
+            BitCountries.BritishVirginIslands, 
+            BitCountries.USVirginIslands
+        ];
     }
 }
