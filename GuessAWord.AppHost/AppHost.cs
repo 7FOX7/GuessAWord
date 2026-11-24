@@ -81,6 +81,11 @@ var githubClientId = builder.AddParameter("GitHub-Client-Id-GuessAWord", Environ
 
 var githubClientSecret = builder.AddParameter("GitHub-Client-Secret-GuessAWord", Environment.GetEnvironmentVariable("GitHub-Client-Secret--GuessAWord") ?? throw new InvalidOperationException("GitHub-Client-Secret--GuessAWord was not found"), secret: true);
 
+// Twilio credentials for sending SMS messages
+var twilioAccountSid = builder.AddParameter("Twilio-Account-Sid", Environment.GetEnvironmentVariable("ACCOUNT-SID--TWILIO") ?? throw new InvalidOperationException("\"ACCOUNT-SID--TWILIO was not found"), secret: true);
+
+var twilioAuthToken = builder.AddParameter("Twilio-Auth-Token", Environment.GetEnvironmentVariable("AUTH-TOKEN--TWILIO") ?? throw new InvalidOperationException("\"AUTH-TOKEN--TWILIO was not found"), secret: true);
+
 var web = builder.AddProject<Projects.GuessAWord_Web>($"{PROJECT_NAME}-WEB")
     // NOTE: keep .WithExternalHttpEndpoints commented out when creating new container images for production. we want to make sure a web app is NOT accessible on the Internet. Instead, we have a Caddy which proxies all requests to 'guessaword.online' to the web app
 
@@ -94,6 +99,8 @@ var web = builder.AddProject<Projects.GuessAWord_Web>($"{PROJECT_NAME}-WEB")
     .WithEnvironment("Google-Client-Secret--GuessAWord", googleClientSecret)
     .WithEnvironment("GitHub-Client-Id--GuessAWord", githubClientId)
     .WithEnvironment("GitHub-Client-Secret--GuessAWord", githubClientSecret)
+    .WithEnvironment("ACCOUNT-SID--TWILIO", twilioAccountSid)
+    .WithEnvironment("AUTH-TOKEN--TWILIO", twilioAuthToken)
     // Make sure to wait for the service that adds new words to the database to start
     .WaitFor(sourceWordsRetrieval); 
 
