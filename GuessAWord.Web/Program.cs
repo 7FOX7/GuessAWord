@@ -107,6 +107,7 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
     .AddDefaultTokenProviders();
 
 builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentitySendGridEmailSender>();
+builder.Services.AddSingleton<SMSMessageService>(); 
 
 // Register a custom notify service to send a daily round from a background service and then receive it on the subscriber
 builder.Services.AddSingleton<NotifyService<DailyRound>>();
