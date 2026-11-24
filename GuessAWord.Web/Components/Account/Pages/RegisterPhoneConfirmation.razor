@@ -1,0 +1,120 @@
+﻿@page "/Account/RegisterPhoneConfirmation"
+
+@rendermode InteractiveServer
+
+@using System.Text
+@using GuessAWord.Web.Services
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.WebUtilities
+
+@inject UserManager<ApplicationUser> UserManager
+@inject NavigationManager NavigationManager
+@inject IdentityRedirectManager RedirectManager
+@inject SMSMessageService SMSMessageService
+
+<PageTitle>Register confirmation</PageTitle>
+
+<h1>Register confirmation</h1>
+<h2>Enter verification code.</h2>
+<hr />
+<StatusMessage Message="@statusMessage" />
+<div class="row">
+    <div class="col-md-4">
+        <EditForm Model="Input" FormName="register-phone-confirmation" OnValidSubmit="OnValidSubmitAsync" method="post">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="text-danger" role="alert" />
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="Input.UserCode" id="Input.UserCode" class="form-control" aria-required="true" placeholder="Enter verification code" />
+                <label for="Input.UserCode" class="form-label">Verification Code</label>
+                <ValidationMessage For="() => Input.UserCode" class="text-danger" />
+            </div>
+            <button type="submit" class="w-100 btn btn-lg btn-primary">Submit</button>
+            <p role="alert">Verification code was sent. If you don't receive it within 2 minutes, you can resend it here: <a href="Account/ResendVerificationCode">Resend Verification Code</a></p>
+        </EditForm>
+    </div>
+</div>
+
+
+@code {
+    private string? statusMessage;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromQuery]
+    private string? UserId { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? PhoneNumber { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? ReturnUrl { get; set; }
+
+    [SupplyParameterFromForm]
+    private InputModel Input { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Input ??= new();
+
+        if (UserId is null || PhoneNumber is null)
+        {
+            RedirectManager.RedirectTo("");
+            return;
+        }
+
+        var user = await UserManager.FindByIdAsync(UserId);
+
+        if (user is null || user.PhoneNumber != PhoneNumber)
+        {
+            HttpContext.Response.StatusCode = StatusCodes.Status404NotFound;
+            statusMessage = "Error finding user for specified phone number";
+            RedirectManager.RedirectTo("");
+            return;
+        }
+
+        string code = await SMSMessageService.SendVerificationCodeAsync(PhoneNumber!);
+
+        Input.GeneratedCode = code;
+
+        statusMessage = "Verification code sent. Please check your SMS messages.";
+    }
+
+    private async Task OnValidSubmitAsync()
+    {
+        if (!string.Equals(Input.GeneratedCode, Input.UserCode, StringComparison.OrdinalIgnoreCase))
+        {
+            statusMessage = "Error: Codes don't match."; 
+            return; 
+        }
+
+        var user = await UserManager.FindByIdAsync(UserId!);
+
+        user!.PhoneNumberConfirmed = true;
+        // also confirm the email (randomly generated) because without a confirmed email we won't be able to login even with a confirmed phone number
+        user!.EmailConfirmed = true; 
+        var result = await UserManager.UpdateAsync(user); 
+
+        if (!result.Succeeded)
+        {
+            statusMessage = $"Error: {string.Join(", ", result.Errors.Select(error => error.Description))}";
+            return; 
+        }
+
+        statusMessage = "Thank you for confirming your phone number.";
+
+        RedirectManager.RedirectTo("Account/Login");
+    }
+
+    private sealed class InputModel
+    {
+        [Required]
+        // the code that user enters
+        public string UserCode { get; set; } = "";
+
+        // a random code we generate
+        [Length(6, 6)]
+        public string GeneratedCode { get; set; } = ""; 
+    }
+}
+
