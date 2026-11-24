@@ -7,6 +7,7 @@
 @using System.Text.Encodings.Web
 @using GuessAWord.Data.Entities
 @using GuessAWord.Data.Enums
+@using GuessAWord.Web.Services
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.AspNetCore.WebUtilities
 
@@ -14,6 +15,7 @@
 @inject IUserStore<ApplicationUser> UserStore
 @inject SignInManager<ApplicationUser> SignInManager
 @inject IEmailSender<ApplicationUser> EmailSender
+@inject SMSMessageService SMSMessageService
 @inject ILogger<Register> Logger
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
@@ -114,20 +116,23 @@
             }
 
             var user = CreateUser();
-
+            var emailStore = GetEmailStore();
             string userName = ""; 
 
             switch (Input.RegistrationType)
             {
                 case RegistrationType.Email:
                     // set the email for the user
-                    var emailStore = GetEmailStore();
                     await emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
                     // username will match the email
                     userName = Input.Email;
                     break; 
 
-                case RegistrationType.Phone: 
+                case RegistrationType.Phone:
+                    string randomSequence = new Random().Next(9999).ToString(); 
+                    string randomEmail = $"{Guid.NewGuid().ToString()}{randomSequence}@temp.com";  
+                    // set a random email for the user, because email is always required, regarless of the registration type
+                    await emailStore.SetEmailAsync(user, randomEmail, CancellationToken.None);
                     // set the phone number for the user
                     var phoneNumberStore = GetPhoneNumberStore();
                     await phoneNumberStore.SetPhoneNumberAsync(user, Input.GetFullPhoneNumber(), CancellationToken.None);
@@ -169,7 +174,11 @@
             }
             else if (Input.RegistrationType == RegistrationType.Phone && UserManager.Options.SignIn.RequireConfirmedAccount)
             {
-                Logger.LogInformation("Need to handle phone numbers.");
+                var userId = await UserManager.GetUserIdAsync(user);
+
+                RedirectManager.RedirectTo(
+                    "Account/RegisterPhoneConfirmation",
+                    new() { ["userId"] = userId, ["phoneNumber"] = Input.GetFullPhoneNumber(), ["returnUrl"] = ReturnUrl });
             }
             else
             {
