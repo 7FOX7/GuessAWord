@@ -1,4 +1,7 @@
-﻿using Twilio;
+﻿using GuessAWord.Data.Entities;
+using SendGrid;
+using SendGrid.Helpers.Mail;
+using Twilio;
 using Twilio.Credential;
 using Twilio.Rest.Api.V2010.Account;
 
@@ -28,6 +31,18 @@ namespace GuessAWord.Web.Services
             );
 
             return code; 
+        }
+
+        public async Task SendPasswordResetLinkAsync(string toPhoneNumber, string resetLink)
+        {
+            await MessageResource.CreateAsync
+            (
+                from: "+13256665962",
+                to: toPhoneNumber,
+                body: $"Please reset your password by <a href='{resetLink}'>clicking here</a>."
+            ); 
+
+            Console.WriteLine("Success: Password reset link sent to " + toPhoneNumber);
         }
 
         private static string GenerateRandomCode()
