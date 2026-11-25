@@ -72,11 +72,13 @@
                 return;
             }
 
-            string code = await SMSMessageService.SendVerificationCodeAsync(PhoneNumber!);
-
-            Input.GeneratedCode = code;
-
-            statusMessage = "Verification code sent. Please check your SMS messages.";
+            // make sure code is only generated when it's a 'GET' request (for example, we navigate to this page). Otherwise, on submission (which creates a POST request), a new code will be generated again before `OnValidSubmitAsync` is executed. TLDR: `OnInitializedAsync` is called on each request in Static SSR
+            if (HttpContext.Request.Method == "GET")
+            {
+                string code = await UserManager.GenerateChangePhoneNumberTokenAsync(user, PhoneNumber!);
+                await SMSMessageService.SendVerificationCodeAsync(PhoneNumber!, code);
+                statusMessage = "Verification code sent. Please check your SMS messages.";
+            }
         }
         catch (Exception ex)
         {
@@ -90,17 +92,17 @@
 
     private async Task OnValidSubmitAsync()
     {
-        if (!string.Equals(Input.GeneratedCode, Input.UserCode, StringComparison.OrdinalIgnoreCase))
+        var user = await UserManager.FindByIdAsync(UserId!);
+
+        if (user is null || user.PhoneNumber != PhoneNumber || !await UserManager.VerifyChangePhoneNumberTokenAsync(user, Input.UserCode, PhoneNumber!))
         {
             statusMessage = "Error: Codes don't match.";
             return;
         }
 
-        var user = await UserManager.FindByIdAsync(UserId!);
-
-        user!.PhoneNumberConfirmed = true;
+        user.PhoneNumberConfirmed = true;
         // also confirm the email (randomly generated) because without a confirmed email we won't be able to login even with a confirmed phone number
-        user!.EmailConfirmed = true;
+        user.EmailConfirmed = true;
         var result = await UserManager.UpdateAsync(user);
 
         if (!result.Succeeded)
@@ -120,10 +122,6 @@
         [Required]
         // the code that user enters
         public string UserCode { get; set; } = "";
-
-        // a random code we generate
-        [Length(6, 6)]
-        public string GeneratedCode { get; set; } = ""; 
     }
 }
 

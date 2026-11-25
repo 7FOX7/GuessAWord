@@ -18,19 +18,14 @@ namespace GuessAWord.Web.Services
             TwilioClient.Init(accountSid, authToken); 
         }
 
-        public async Task<string> SendVerificationCodeAsync(string toPhoneNumber)
+        public async Task SendVerificationCodeAsync(string toPhoneNumber, string code)
         {
-            // generate a random 6-digit code
-            string code = GenerateRandomCode(); 
-
             await MessageResource.CreateAsync
             (
                 from: "+13256665962",
                 to: toPhoneNumber,
                 body: $"Please enter this code to complete verification: {code}"
             );
-
-            return code; 
         }
 
         public async Task SendPasswordResetLinkAsync(string toPhoneNumber, string resetLink)
@@ -43,11 +38,6 @@ namespace GuessAWord.Web.Services
             ); 
 
             Console.WriteLine("Success: Password reset link sent to " + toPhoneNumber);
-        }
-
-        private static string GenerateRandomCode()
-        {
-            return new Random().Next(100000, 999999).ToString(); 
         }
     }
 }
