@@ -35,16 +35,16 @@
                     @switch (warning)
                     {
                         case WarningType.EmailAndUserNameAreSame:
-                            <span>Your username matches your confirmed email address and is visible with your guesses. <a href="Account/Manage/UserName">Change your username</a>.</span>
+                            <span>Your username matches your email address and is visible with your guesses. <a href="Account/Manage/UserName">Change a username</a>.</span>
                             break;
                         case WarningType.PhoneAndUserNameAreSame:
-                            <span>Your username matches your confirmed phone number and is visible with your guesses. <a href="Account/Manage/UserName">Change your username</a>.</span>
+                            <span>Your username matches your phone number and is visible with your guesses. <a href="Account/Manage/UserName">Change a username</a>.</span>
                             break;
                         case WarningType.NoPassword:
-                            <span>Your account has no password. Make sure you add one to be able to sign in with your username and password.</span>
+                            <span>Your account has no password. Make sure you add one to be able to sign in with your username and password. <a href="Account/Manage/ChangePassword">Create a new password</a>.</span>
                             break;
                         case WarningType.NoExternalProviders:
-                            <span>Your account has no linked external sign-in providers. Make sure you add one to be able to sign in through an external provider.</span>
+                            <span>Your account has no linked external sign-in providers. Make sure you add one to be able to sign in through an external provider. <a href="Account/Manage/ExternalLogins">Add an external provider</a>.</span>
                             break;
                     }
                 </div>
