@@ -1,0 +1,156 @@
+﻿@page "/Account/Manage/PhoneNumber"
+
+@rendermode InteractiveServer
+
+@using System.Text
+@using Microsoft.AspNetCore.Identity
+
+@inject UserManager<ApplicationUser> UserManager
+@inject SignInManager<ApplicationUser> SignInManager
+@inject IdentityRedirectManager RedirectManager
+@inject NavigationManager NavigationManager
+
+<PageTitle>Manage phone number</PageTitle>
+
+<h3>Manage phone number</h3>
+
+<StatusMessage Message="@Message" />
+<div class="row">
+    <div class="col-xl-6">
+        <EditForm Model="Input" FormName="change-phone-number" OnValidSubmit="OnValidSubmitAsync" method="post">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="text-danger" role="alert" />
+            <div class="mb-3">
+                <BitPhoneInput 
+                    @bind-Country="Input.PhoneCountry"
+                    @bind-Number="Input.PhoneNumber"
+                    Countries="@PREFERRED_COUNTRIES"
+                    Label="Phone"
+                    Placeholder="1234567890"
+                    AutoComplete="tel"
+                    aria-required="true" 
+                />
+                <ValidationMessage For="() => Input.PhoneNumber" class="text-danger" />
+            </div>
+            <button type="submit" class="w-100 btn btn-lg btn-primary">Verify phone number</button>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "statusMessage")]
+    private string? StatusMessage { get; set; }
+
+    private string? Message => StatusMessage;
+    private ApplicationUser? user;
+    private string? phoneNumber; 
+
+    private string? ReturnUrl { get; set; } = "Account/Manage/PhoneNumber";
+
+    [SupplyParameterFromForm]
+    private InputModel Input { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Input ??= new();
+
+        user = await UserManager.GetUserAsync(SignInManager.Context.User);
+        if (user is null)
+        {
+            RedirectManager.RedirectToInvalidUser(UserManager, SignInManager.Context);
+            return;
+        }
+
+        string? fullPhoneNumber = await UserManager.GetPhoneNumberAsync(user);
+
+        if (fullPhoneNumber is not null)
+        {
+            StringBuilder phoneCountryCodeBuilder = new StringBuilder(""); 
+            StringBuilder phoneNumberBuilder = new StringBuilder(""); 
+
+            // starting from the end (skip the '+')
+            for (int i = fullPhoneNumber.Length - 1; i > 0; i--)
+            {
+                // if there are already 10 didigts in a phone number
+                if (phoneNumberBuilder.Length == 10)
+                {
+                    phoneCountryCodeBuilder.Insert(0, fullPhoneNumber[i]);
+                }
+                else
+                {
+                    phoneNumberBuilder.Insert(0, fullPhoneNumber[i]);
+                }                 
+            }
+
+            // will be storing the phone country
+            // question: what does a 'default!' do? 
+            // answer: it tells the compiler that the variable will be initialized later, so it won't throw a warning about it being null.
+            // follow-up question: does it default to a default bit country? 
+            // answer: no, it will be assigned a value later in the code, so it won't be null.
+            BitCountry phoneCountry = default!; 
+
+            string phoneCountryCode = phoneCountryCodeBuilder.ToString();
+
+            // iterate through a list of preferred countries
+            foreach (BitCountry country in PREFERRED_COUNTRIES)
+            {
+                // first country to have a matching code - will be assigned to Input.PhoneCountry
+                if (country.Code == phoneCountryCode)
+                {
+                    phoneCountry = country;
+                    break; 
+                }
+            } 
+
+            // set values together
+            Input.PhoneCountry = phoneCountry; 
+            Input.PhoneNumber = phoneNumberBuilder.ToString();
+
+            phoneNumber = fullPhoneNumber; 
+        }
+    }
+
+    private async Task OnValidSubmitAsync()
+    {
+        if (string.IsNullOrEmpty(Input.PhoneNumber) || Input.GetFullPhoneNumber() == phoneNumber)
+        {
+            StatusMessage = "Error: Your phone number is unchanged.";
+            return;
+        }
+
+        if (user is null)
+        {
+            StatusMessage = "Error: Invalid user.";
+            return;
+        }
+
+        var setPhoneResult = await UserManager.SetPhoneNumberAsync(user, Input.GetFullPhoneNumber());
+        if (!setPhoneResult.Succeeded)
+        {
+            StatusMessage = "Error: Failed to set phone number.";
+            return;
+        }
+        // re-assign the phone number
+        phoneNumber = await UserManager.GetPhoneNumberAsync(user); 
+        var userId = await UserManager.GetUserIdAsync(user); 
+
+        RedirectManager.RedirectTo("Account/RegisterPhoneConfirmation", new () { ["userId"] = userId, ["phoneNumber"] = Input.GetFullPhoneNumber(), ["returnUrl"] = ReturnUrl });
+    }
+
+    private sealed class InputModel
+    {
+        [Required]
+        public BitCountry PhoneCountry { get; set; } = default!;
+
+        [Required]
+        [RegularExpression(@"^\d{10}$")]
+        public string PhoneNumber { get; set; } = "";
+
+        // a helper method for getting the full phone number
+        public string GetFullPhoneNumber()
+        {
+            var country = PhoneCountry ?? throw new InvalidOperationException("A phone country must be selected.");
+            return $"+{country.Code}{PhoneNumber}";
+        }
+    }
+}
