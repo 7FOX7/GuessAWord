@@ -19,19 +19,15 @@
     <div class="col-lg-6">
         <section>
             <StatusMessage Message="@errorMessage" />
-            <EditForm EditContext="editContext" method="post" OnSubmit="LoginUser" FormName="login">
+            <EditForm Model="Input" method="post" OnValidSubmit="LoginUser" FormName="login">
                 <DataAnnotationsValidator />
-                <h2>Please log in either with your username OR email</h2>
+                <h2>Log in with your username.</h2>
                 <hr />
                 <ValidationSummary class="text-danger" role="alert" />
                 <div class="form-floating mb-3">
                     <InputText @bind-Value="Input.UserName" id="Input.UserName" class="form-control" autocomplete="username webauthn" aria-required="true" placeholder="username" />
                     <label for="Input.UserName" class="form-label">Username</label>
-                </div>
-                -- OR --
-                <div class="form-floating mb-3">
-                    <InputText @bind-Value="Input.Email" id="Input.Email" class="form-control" autocomplete="username webauthn" aria-required="true" placeholder="name@example.com" />
-                    <label for="Input.Email" class="form-label">Email</label>
+                    <ValidationMessage For="() => Input.UserName" class="text-danger" />
                 </div>
                 <div class="form-floating mb-3">
                     <InputText type="password" @bind-Value="Input.Password" id="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" placeholder="password" />
@@ -76,7 +72,6 @@
 
 @code {
     private string? errorMessage;
-    private EditContext editContext = default!;
 
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
@@ -90,8 +85,6 @@
     protected override async Task OnInitializedAsync()
     {
         Input ??= new();
-
-        editContext = new EditContext(Input);
 
         if (HttpMethods.IsGet(HttpContext.Request.Method))
         {
@@ -114,45 +107,8 @@
 
     public async Task LoginUser()
     {
-        SignInResult result;
-        // If doing a password sign-in, validate the form.
-        if (!editContext.Validate())
-        {
-            return;
-        }
+        SignInResult result = await SignInManager.PasswordSignInAsync(Input.UserName, Input.Password, Input.RememberMe, lockoutOnFailure: true);
 
-        // if the user is willing to sign in with their username
-        if (!string.IsNullOrEmpty(Input.UserName) && string.IsNullOrEmpty(Input.Email))
-        {
-            result = await SignInManager.PasswordSignInAsync(Input.UserName, Input.Password, Input.RememberMe, lockoutOnFailure: true);
-        }
-        // if the user is willing to sign in with their email
-        else if (string.IsNullOrEmpty(Input.UserName) && !string.IsNullOrEmpty(Input.Email))
-        {
-            bool validEmail = Regex.IsMatch(Input.Email, "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
-            // if the email isn't valid
-            if (!validEmail)
-            {
-                errorMessage = "Error: Invalid email format.";
-                return;
-            }
-            // get the user entity using email
-            var user = await UserManager.FindByEmailAsync(Input.Email);
-            // if there's no user - do something
-            if (user is null)
-            {
-                errorMessage = "Error: User with this email doesn't exist.";
-                return;
-            }
-            result = await SignInManager.PasswordSignInAsync(user!, Input.Password, Input.RememberMe, lockoutOnFailure: true);
-        }
-        else
-        {
-            // in all other cases - display an error
-            errorMessage = "Error: Please use either your username OR email.";
-            return;
-        }
-        
         if (result.Succeeded)
         {
             Logger.LogInformation("User logged in.");
@@ -171,15 +127,14 @@
         }
         else
         {
-            errorMessage = "Error: Invalid login attempt. Remember, IF you don't have a password (for example, you registered through an external provider) - you must use a passwordless authentication method. You can create password anytime in profile settings.";
+            errorMessage = "Error: Invalid login attempt. Remember, if you don't have a password (for example, you registered through an external provider) - you must use a passwordless authentication method. You can create password anytime in profile settings.";
         }
     }
 
     private sealed class InputModel
     {
+        [Required]
         public string UserName { get; set; } = "";
-
-        public string Email { get; set; } = "";
 
         [Required]
         [DataType(DataType.Password)]
