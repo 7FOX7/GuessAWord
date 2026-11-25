@@ -50,33 +50,22 @@
                 </div>
             }
         </div>
-        @if (PendingWarning is not null)
-        {
-            <div class="modal-backdrop fade show"></div>
-            <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="warning-dialog-title">
-                <div class="modal-dialog modal-dialog-centered" role="document">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <h2 class="modal-title fs-5" id="warning-dialog-title">Heads Up!</h2>
-                        </div>
-                        <div class="modal-body">
-                            @if (PendingWarning == WarningType.EmailAndUserNameAreSame)
-                            {
-                                <p>Your email matches your username and it will show up with your guess.</p>
-                            }
-                            else
-                            {
-                                <p>Your phone number matches your username and it will show up with your guess.</p>
-                            }
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" @onclick="ContinueGuessAsync">Continue with guess</button>
-                            <button type="button" class="btn btn-primary" @onclick="ChangeUsername">Change username</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        }
+        <ModalWindow IsVisible="@(PendingWarning is not null)" Title="Heads Up!" TitleId="home-warning-dialog-title" Variant="ModalVariant.Warning">
+            <ChildContent>
+                @if (PendingWarning == WarningType.EmailAndUserNameAreSame)
+                {
+                    <p>Your email matches your username and it will show up with your guess.</p>
+                }
+                else if (PendingWarning == WarningType.PhoneAndUserNameAreSame)
+                {
+                    <p>Your phone number matches your username and it will show up with your guess.</p>
+                }
+            </ChildContent>
+            <Actions>
+                <button type="button" class="modal-window-button-secondary" @onclick="ContinueGuessAsync">Continue with guess</button>
+                <button type="button" class="modal-window-button-primary" @onclick="ChangeUsername">Change username</button>
+            </Actions>
+        </ModalWindow>
         <div class="game-page" aria-busy="@(IsLoading ? "true" : "false")">
             <section class="countdown-panel" aria-labelledby="countdown-heading">
                 <h1 id="countdown-heading">Round ends in</h1>
