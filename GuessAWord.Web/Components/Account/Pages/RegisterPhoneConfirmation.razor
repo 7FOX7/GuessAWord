@@ -2,10 +2,8 @@
 
 @rendermode InteractiveServer
 
-@using System.Text
 @using GuessAWord.Web.Services
 @using Microsoft.AspNetCore.Identity
-@using Microsoft.AspNetCore.WebUtilities
 
 @inject UserManager<ApplicationUser> UserManager
 @inject NavigationManager NavigationManager
@@ -59,7 +57,8 @@
 
         if (UserId is null || PhoneNumber is null)
         {
-            RedirectManager.RedirectTo("");
+            // NOTE: we're passing 'status message' as a url parameter rather than via .RedirectToWithStatus() because Account/Register gets re-rendered twice - once on the server, and then once on the client. When it gets re-rendered on the client, HttpContext cookie (where status message is stored) doesn't survive => no status message is displayed on Account/Register page
+            RedirectManager.RedirectTo("Account/Register", new() { ["statusMessage"] = "Error: No parameters were supplied." });
             return;
         }
 
@@ -67,9 +66,8 @@
 
         if (user is null || user.PhoneNumber != PhoneNumber)
         {
-            HttpContext.Response.StatusCode = StatusCodes.Status404NotFound;
-            statusMessage = "Error finding user for specified phone number";
-            RedirectManager.RedirectTo("");
+            // NOTE: we're passing 'status message' as a url parameter rather than via .RedirectToWithStatus() because Account/Register gets re-rendered twice - once on the server, and then once on the client. When it gets re-rendered on the client, HttpContext cookie (where status message is stored) doesn't survive => no status message is displayed on Account/Register page
+            RedirectManager.RedirectTo("Account/Register", new() { ["statusMessage"] = "Error: Invalid user." });
             return;
         }
 

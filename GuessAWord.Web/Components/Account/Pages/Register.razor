@@ -98,7 +98,10 @@
     [SupplyParameterFromQuery]
     private string? ReturnUrl { get; set; } = "Account/Login"; 
 
-    private string? Message => identityErrors is null ? null : $"Error: {string.Join(", ", identityErrors.Select(error => error.Description))}";
+    [SupplyParameterFromQuery(Name = "statusMessage")]
+    private string? StatusMessage { get; set; }
+
+    private string? Message => identityErrors is null ? StatusMessage : $"Error: {string.Join(", ", identityErrors.Select(error => error.Description))}";
 
     protected override void OnInitialized()
     {
