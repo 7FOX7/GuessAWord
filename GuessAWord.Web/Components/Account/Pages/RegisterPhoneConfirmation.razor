@@ -103,7 +103,7 @@
 
         statusMessage = "Thank you for confirming your phone number.";
 
-        RedirectManager.RedirectTo("Account/Login");
+        RedirectManager.RedirectToWithStatus(ReturnUrl ?? "", "Phone number was verified successfully.", HttpContext);
     }
 
     private sealed class InputModel
