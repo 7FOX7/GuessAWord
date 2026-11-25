@@ -5,6 +5,7 @@
 
 @inject UserManager<ApplicationUser> UserManager
 @inject NavigationManager NavigationManager
+@inject ILogger<Login> Logger
 @inject IdentityRedirectManager RedirectManager
 @inject SMSMessageService SMSMessageService
 
@@ -60,46 +61,58 @@
             return;
         }
 
-        var user = await UserManager.FindByIdAsync(UserId);
-
-        if (user is null || user.PhoneNumber != PhoneNumber)
+        try
         {
-            // NOTE: we're passing 'status message' as a url parameter rather than via .RedirectToWithStatus() because Account/Register gets re-rendered twice - once on the server, and then once on the client. When it gets re-rendered on the client, HttpContext cookie (where status message is stored) doesn't survive => no status message is displayed on Account/Register page
-            RedirectManager.RedirectTo("Account/Register", new() { ["statusMessage"] = "Error: Invalid user." });
-            return;
+            var user = await UserManager.FindByIdAsync(UserId);
+
+            if (user is null || user.PhoneNumber != PhoneNumber)
+            {
+                // NOTE: we're passing 'status message' as a url parameter rather than via .RedirectToWithStatus() because Account/Register gets re-rendered twice - once on the server, and then once on the client. When it gets re-rendered on the client, HttpContext cookie (where status message is stored) doesn't survive => no status message is displayed on Account/Register page
+                RedirectManager.RedirectTo("Account/Register", new() { ["statusMessage"] = "Error: Invalid user." });
+                return;
+            }
+
+            string code = await SMSMessageService.SendVerificationCodeAsync(PhoneNumber!);
+
+            Input.GeneratedCode = code;
+
+            statusMessage = "Verification code sent. Please check your SMS messages.";
         }
+        catch (Exception ex)
+        {
+            Logger.LogError($"Message: {ex.Message} | Inner Exception: {ex.InnerException}");
 
-        string code = await SMSMessageService.SendVerificationCodeAsync(PhoneNumber!);
-
-        Input.GeneratedCode = code;
-
-        statusMessage = "Verification code sent. Please check your SMS messages.";
+            statusMessage = $"Error occurred during phone number verification: {ex.Message}";
+            // NOTE: we're passing 'status message' as a url parameter rather than via .RedirectToWithStatus() because Account/Manage/PhoneNumber gets re-rendered twice - once on the server, and then once on the client. When it gets re-rendered on the client, HttpContext cookie (where status message is stored) doesn't survive => no status message is displayed on Account/Manage/PhoneNumber page
+            RedirectManager.RedirectTo(ReturnUrl ?? "", new() { ["statusMessage"] = statusMessage });
+        }
     }
 
     private async Task OnValidSubmitAsync()
     {
         if (!string.Equals(Input.GeneratedCode, Input.UserCode, StringComparison.OrdinalIgnoreCase))
         {
-            statusMessage = "Error: Codes don't match."; 
-            return; 
+            statusMessage = "Error: Codes don't match.";
+            return;
         }
 
         var user = await UserManager.FindByIdAsync(UserId!);
 
         user!.PhoneNumberConfirmed = true;
         // also confirm the email (randomly generated) because without a confirmed email we won't be able to login even with a confirmed phone number
-        user!.EmailConfirmed = true; 
-        var result = await UserManager.UpdateAsync(user); 
+        user!.EmailConfirmed = true;
+        var result = await UserManager.UpdateAsync(user);
 
         if (!result.Succeeded)
         {
             statusMessage = $"Error: {string.Join(", ", result.Errors.Select(error => error.Description))}";
-            return; 
+            return;
         }
 
-        statusMessage = "Thank you for confirming your phone number.";
+        statusMessage = "Thank you for verifying your phone number.";
 
-        RedirectManager.RedirectToWithStatus(ReturnUrl ?? "", "Phone number was verified successfully.", HttpContext);
+        // NOTE: we're passing 'status message' as a url parameter rather than via .RedirectToWithStatus() because Account/Manage/PhoneNumber gets re-rendered twice - once on the server, and then once on the client. When it gets re-rendered on the client, HttpContext cookie (where status message is stored) doesn't survive => no status message is displayed on Account/Manage/PhoneNumber page
+        RedirectManager.RedirectTo(ReturnUrl ?? "", new() { ["statusMessage"] = statusMessage });
     }
 
     private sealed class InputModel
