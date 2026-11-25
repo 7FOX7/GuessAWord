@@ -8,8 +8,8 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Aspire.Microsoft.EntityFrameworkCore.SqlServer" Version="13.6.5" />
-		<PackageReference Include="Aspire.OpenAI" Version="13.6.4-preview.1.26523.11" />
+		<PackageReference Include="Aspire.Microsoft.EntityFrameworkCore.SqlServer" Version="17.0.0" />
+		<PackageReference Include="Aspire.OpenAI" Version="17.0.0-preview.1.26567.5" />
 		<PackageReference Include="Hangfire.NetCore" Version="1.8.25" />
 		<PackageReference Include="Hangfire.SqlServer" Version="1.8.25" />
 		<PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
