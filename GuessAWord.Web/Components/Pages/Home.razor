@@ -5,6 +5,7 @@
 
 @using GuessAWord.Data
 @using GuessAWord.Data.Contexts
+@using GuessAWord.Data.Enums
 @using GuessAWord.Web.Services
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Identity
@@ -19,6 +20,7 @@
 @inject AttemptsService AttemptsService
 @inject UserManager<ApplicationUser> UserManager
 @inject AuthenticationStateProvider AuthenticationStateProvider
+@inject NavigationManager NavigationManager
 
 <PageTitle>Daily word | GuessAWord</PageTitle>
 
@@ -26,6 +28,55 @@
 
 <AuthorizeView>
     <ChildContent Context="authContext">
+        <div class="warning-container">
+            @foreach (var warning in customWarnings)
+            {
+                <div class="alert alert-warning" role="alert">
+                    @switch (warning)
+                    {
+                        case WarningType.EmailAndUserNameAreSame:
+                            <span>Your username matches your confirmed email address and is visible with your guesses. <a href="Account/Manage/UserName">Change your username</a>.</span>
+                            break;
+                        case WarningType.PhoneAndUserNameAreSame:
+                            <span>Your username matches your confirmed phone number and is visible with your guesses. <a href="Account/Manage/UserName">Change your username</a>.</span>
+                            break;
+                        case WarningType.NoPassword:
+                            <span>Your account has no password. Make sure you add one to be able to sign in with your username and password.</span>
+                            break;
+                        case WarningType.NoExternalProviders:
+                            <span>Your account has no linked external sign-in providers. Make sure you add one to be able to sign in through an external provider.</span>
+                            break;
+                    }
+                </div>
+            }
+        </div>
+        @if (PendingWarning is not null)
+        {
+            <div class="modal-backdrop fade show"></div>
+            <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="warning-dialog-title">
+                <div class="modal-dialog modal-dialog-centered" role="document">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h2 class="modal-title fs-5" id="warning-dialog-title">Heads Up!</h2>
+                        </div>
+                        <div class="modal-body">
+                            @if (PendingWarning == WarningType.EmailAndUserNameAreSame)
+                            {
+                                <p>Your email matches your username and it will show up with your guess.</p>
+                            }
+                            else
+                            {
+                                <p>Your phone number matches your username and it will show up with your guess.</p>
+                            }
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" @onclick="ContinueGuessAsync">Continue with guess</button>
+                            <button type="button" class="btn btn-primary" @onclick="ChangeUsername">Change username</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
         <div class="game-page" aria-busy="@(IsLoading ? "true" : "false")">
             <section class="countdown-panel" aria-labelledby="countdown-heading">
                 <h1 id="countdown-heading">Round ends in</h1>
@@ -131,6 +182,9 @@
 </AuthorizeView>
 
 @code {
+    // will be showing warnings that appear and stay until they're solved at the top
+    private List<WarningType> customWarnings = [];
+    private WarningType? PendingWarning { get; set; }
     private string CustomErrorMessage { get; set; } = string.Empty;
     private string ResultMessage { get; set; } = string.Empty;
     private string GuessHistoryErrorMessage { get; set; } = string.Empty;
@@ -146,7 +200,7 @@
     private Timer? CountdownTimer { get; set; }
     private string? CountdownText { get; set; }
     private int AttemptsUsed { get; set; }
-    
+
     [SupplyParameterFromForm]
     private InputModel Input { get; set; } = default!;
 
@@ -165,6 +219,7 @@
         try
         {
             string userId = await GetUserId() ?? throw new Exception("Couldn't extract user id. Make sure user is authenticated"); 
+
             var resiliencePipeline = serviceProvider.GetRequiredKeyedService<ResiliencePipeline>("webResiliencePipeline");
             using var dbContext = await dbContextFactory.CreateDbContextAsync();
 
@@ -197,6 +252,16 @@
                 // disable the form by setting the current Daily Round to null
                 DailyRound = null;
             }
+
+            // display custom warnings (the ones that will appear at the top)
+            try
+            {
+                await LoadCustomWarningsAsync(userId);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Couldn't show top warnings: Message: {ex.Message} | InnerException: {ex.InnerException}");
+            }
         }
         catch (Exception ex)
         {
@@ -206,6 +271,39 @@
         finally
         {
             IsLoading = false;
+        }
+    }
+
+    private async Task LoadCustomWarningsAsync(string userId)
+    {
+        var user = await UserManager.FindByIdAsync(userId);
+        if (user is null)
+        {
+            throw new Exception("Couldn't find a user using id");
+        }
+
+        if (user.EmailConfirmed && user.Email is not null && user.UserName is not null &&
+            string.Equals(user.Email, user.UserName, StringComparison.OrdinalIgnoreCase))
+        {
+            customWarnings.Add(WarningType.EmailAndUserNameAreSame);
+        }
+        // it's either email or phone number that matches username; that's why we're using 'else if'
+        else if (user.PhoneNumberConfirmed && user.PhoneNumber is not null && user.UserName is not null && string.Equals(user.PhoneNumber, user.UserName, StringComparison.Ordinal))
+        {
+            customWarnings.Add(WarningType.PhoneAndUserNameAreSame);
+        }
+
+        var hasPassword = await UserManager.HasPasswordAsync(user);
+        var externalLogins = await UserManager.GetLoginsAsync(user);
+
+        if (!hasPassword)
+        {
+            customWarnings.Add(WarningType.NoPassword);
+        }
+
+        if (externalLogins.Count == 0)
+        {
+            customWarnings.Add(WarningType.NoExternalProviders);
         }
     }
 
@@ -225,13 +323,44 @@
             return;
         }
 
+        PendingWarning = customWarnings
+            .Where(warning => warning is WarningType.EmailAndUserNameAreSame or WarningType.PhoneAndUserNameAreSame)
+            .Select(warning => (WarningType?)warning)
+            .FirstOrDefault();
+
+        if (PendingWarning is not null)
+        {
+            return;
+        }
+
+        await SubmitGuessAsync();
+    }
+
+    private async Task ContinueGuessAsync()
+    {
+        PendingWarning = null;
+        await SubmitGuessAsync();
+    }
+
+    private void ChangeUsername()
+    {
+        NavigationManager.NavigateTo("Account/Manage/UserName");
+    }
+
+    private async Task SubmitGuessAsync()
+    {
+        if (IsSubmitting || IsLoading || DailyRound is null)
+        {
+            return;
+        }
+
         IsSubmitting = true;
 
         var dailyRoundId = DailyRound.Id;
 
         try
         {
-            var userId = await GetUserId(); 
+            var userId = await GetUserId();
             if (string.IsNullOrEmpty(userId))
             {
                 throw new Exception("Please sign in before submitting a guess.");
@@ -241,7 +370,7 @@
             string? message = await SubmissionService.ValidateInput(normalizedGuess, dailyRoundId, userId);
             if (!string.IsNullOrEmpty(message))
             {
-                throw new Exception(message); 
+                throw new Exception(message);
             }
 
             // daily round is considered finished only when the guess was correct AND we saved the winner
@@ -260,7 +389,7 @@
         {
             IsSubmitting = false;
             // reset the input field
-            Input.Guess = string.Empty; 
+            Input.Guess = string.Empty;
         }
     }
 
