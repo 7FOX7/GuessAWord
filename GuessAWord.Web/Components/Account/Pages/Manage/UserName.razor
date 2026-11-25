@@ -20,32 +20,22 @@
 <h3>Manage username</h3>
 
 
-@if (PendingWarning is not null)
-{
-    <div class="warning-modal" role="dialog" aria-modal="true" aria-labelledby="warning-dialog-title">
-        <div class="warning-modal-dialog">
-            <div class="warning-modal-content">
-                <div class="warning-modal-header">
-                    <h2 id="warning-dialog-title">Heads Up!</h2>
-                </div>
-                <div class="warning-modal-body">
-                    @if (PendingWarning == WarningType.EmailAndUserNameAreSame)
-                    {
-                        <p>Your email matches your username and it will show up with your guess.</p>
-                    }
-                    else
-                    {
-                        <p>Your phone number matches your username and it will show up with your guess.</p>
-                    }
-                </div>
-                <div class="warning-modal-footer">
-                    <button type="button" class="warning-modal-button warning-modal-button-secondary" @onclick="() => PendingWarning = null">Choose another username</button>
-                    <button type="button" class="warning-modal-button warning-modal-button-primary" @onclick="ChangeUserName">Continue with this username</button>
-                </div>
-            </div>
-        </div>
-    </div>
-}
+<ModalWindow IsVisible="@(PendingWarning is not null)" Title="Heads Up!" TitleId="username-warning-dialog-title" Variant="ModalVariant.Warning">
+    <ChildContent>
+        @if (PendingWarning == WarningType.EmailAndUserNameAreSame)
+        {
+            <p>Your email matches your username and it will show up with your guess.</p>
+        }
+        else if (PendingWarning == WarningType.PhoneAndUserNameAreSame)
+        {
+            <p>Your phone number matches your username and it will show up with your guess.</p>
+        }
+    </ChildContent>
+    <Actions>
+        <button type="button" class="modal-window-button-secondary" @onclick="() => PendingWarning = null">Choose another username</button>
+        <button type="button" class="modal-window-button-primary" @onclick="ChangeUserName">Continue with this username</button>
+    </Actions>
+</ModalWindow>
 
 <StatusMessage Message="@message" />
 <div class="row">

@@ -1,0 +1,98 @@
+.modal-window-overlay {
+    --modal-accent: #ffd800;
+    --modal-accent-text: #000;
+
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: rgb(18 29 48 / 65%);
+}
+
+.modal-window-overlay-warning {
+    --modal-accent: #ffbf47;
+    --modal-accent-text: #202020;
+}
+
+.modal-window-overlay-error {
+    --modal-accent: #ff6f78;
+    --modal-accent-text: #202020;
+}
+
+.modal-window-overlay-reward {
+    --modal-accent: #ffd800;
+    --modal-accent-text: #000;
+}
+
+.modal-window {
+    width: min(100%, 720px);
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    padding: clamp(1.25rem, 3vw, 2rem);
+    color: #fff;
+    background: #202020;
+    border: 1px solid var(--modal-accent);
+    border-radius: 14px;
+    box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 35%);
+}
+
+.modal-window-header h2 {
+    margin: 0 0 1rem;
+    color: #fff;
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+.modal-window-body {
+    color: #f4f4f4;
+    font-size: 1rem;
+    line-height: 1.5;
+}
+
+.modal-window-body ::deep p {
+    margin: 0;
+}
+
+.modal-window-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.65rem;
+    margin-top: 1.25rem;
+}
+
+.modal-window-footer ::deep button {
+    min-height: 2.75rem;
+    padding: 0.65rem 1rem;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.modal-window-footer ::deep .modal-window-button-secondary {
+    color: #fff;
+    background: #353535;
+    border-color: #777;
+}
+
+.modal-window-footer ::deep .modal-window-button-secondary:hover {
+    background: #454545;
+}
+
+.modal-window-footer ::deep .modal-window-button-primary {
+    color: var(--modal-accent-text);
+    background: var(--modal-accent);
+}
+
+.modal-window-footer ::deep .modal-window-button-primary:hover {
+    filter: brightness(0.9);
+}
+
+.modal-window-footer ::deep button:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+}
