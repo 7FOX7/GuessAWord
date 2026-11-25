@@ -1,19 +1,51 @@
 ﻿@page "/Account/Manage/UserName"
 
+@rendermode InteractiveServer 
+
 @using System.ComponentModel.DataAnnotations
 @using System.Text
 @using System.Text.Encodings.Web
 @using GuessAWord.Data.Entities
+@using GuessAWord.Data.Enums
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.AspNetCore.WebUtilities
 
 @inject UserManager<ApplicationUser> UserManager
+@inject SignInManager<ApplicationUser> SignInManager
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
 
 <PageTitle>Manage username</PageTitle>
 
 <h3>Manage username</h3>
+
+
+@if (PendingWarning is not null)
+{
+    <div class="warning-modal" role="dialog" aria-modal="true" aria-labelledby="warning-dialog-title">
+        <div class="warning-modal-dialog">
+            <div class="warning-modal-content">
+                <div class="warning-modal-header">
+                    <h2 id="warning-dialog-title">Heads Up!</h2>
+                </div>
+                <div class="warning-modal-body">
+                    @if (PendingWarning == WarningType.EmailAndUserNameAreSame)
+                    {
+                        <p>Your email matches your username and it will show up with your guess.</p>
+                    }
+                    else
+                    {
+                        <p>Your phone number matches your username and it will show up with your guess.</p>
+                    }
+                </div>
+                <div class="warning-modal-footer">
+                    <button type="button" class="warning-modal-button warning-modal-button-secondary" @onclick="() => PendingWarning = null">Choose another username</button>
+                    <button type="button" class="warning-modal-button warning-modal-button-primary" @onclick="ChangeUserName">Continue with this username</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
 
 <StatusMessage Message="@message" />
 <div class="row">
@@ -33,12 +65,10 @@
 </div>
 
 @code {
+    private WarningType? PendingWarning { get; set; }
     private string? message;
     private ApplicationUser? user;
     private string? username;
-
-    [CascadingParameter]
-    private HttpContext HttpContext { get; set; } = default!;
 
     [SupplyParameterFromForm(FormName = "change-username")]
     private InputModel Input { get; set; } = default!;
@@ -47,10 +77,10 @@
     {
         Input ??= new();
 
-        user = await UserManager.GetUserAsync(HttpContext.User);
+        user = await UserManager.GetUserAsync(SignInManager.Context.User);
         if (user is null)
         {
-            RedirectManager.RedirectToInvalidUser(UserManager, HttpContext);
+            RedirectManager.RedirectToInvalidUser(UserManager, SignInManager.Context);
             return;
         }
 
@@ -70,11 +100,41 @@
 
             if (user is null)
             {
-                RedirectManager.RedirectToInvalidUser(UserManager, HttpContext);
+                RedirectManager.RedirectToInvalidUser(UserManager, SignInManager.Context);
                 return;
             }
 
-            var result = await UserManager.SetUserNameAsync(user, Input.NewUserName);
+            // check if new username matches existing email
+            if (user.Email is not null && user.EmailConfirmed && string.Equals(user.Email, Input.NewUserName, StringComparison.OrdinalIgnoreCase))
+            {
+                PendingWarning = WarningType.EmailAndUserNameAreSame; 
+                return; 
+            }
+
+            // check if new username matches existing phone number
+            else if (user.PhoneNumber is not null && user.PhoneNumberConfirmed && string.Equals(user.PhoneNumber, Input.NewUserName, StringComparison.OrdinalIgnoreCase))
+            {
+                PendingWarning = WarningType.PhoneAndUserNameAreSame;
+                return; 
+            }
+
+            await ChangeUserName(); 
+        }
+        catch (Exception ex)
+        {
+            // display an error with 'Error' prefix to make it look like an error (not a success message)
+            message = $"Error: {ex.Message}"; 
+        }
+    }
+
+    private async Task ChangeUserName()
+    {
+        try
+        {
+            // hide a warning
+            PendingWarning = null; 
+
+            var result = await UserManager.SetUserNameAsync(user!, Input.NewUserName);
 
             // might fail if there's already a user with the same username
             if (!result.Succeeded)
@@ -87,7 +147,7 @@
         catch (Exception ex)
         {
             // display an error with 'Error' prefix to make it look like an error (not a success message)
-            message = $"Error: {ex.Message}"; 
+            message = $"Error: {ex.Message}";
         }
     }
 
