@@ -133,6 +133,8 @@
             }
 
             message = "Username changed successfully.";
+            // re-assign username to avoid submitting the same username
+            username = await UserManager.GetUserNameAsync(user!);
         }
         catch (Exception ex)
         {
