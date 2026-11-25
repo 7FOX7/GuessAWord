@@ -129,8 +129,7 @@
                     break; 
 
                 case RegistrationType.Phone:
-                    string randomSequence = new Random().Next(9999).ToString(); 
-                    string randomEmail = $"{Guid.NewGuid().ToString()}{randomSequence}@temp.com";  
+                    string randomEmail = $"{Guid.NewGuid().ToString()}@{DUMMY_MAILBOX}";  
                     // set a random email for the user, because email is always required, regarless of the registration type
                     await emailStore.SetEmailAsync(user, randomEmail, CancellationToken.None);
                     // set the phone number for the user

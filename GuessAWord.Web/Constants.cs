@@ -60,5 +60,8 @@ namespace GuessAWord.Web
             BitCountries.BritishVirginIslands, 
             BitCountries.USVirginIslands
         ];
+
+        // a dummy mailbox assigned to users registering with their phone number 
+        public static readonly string DUMMY_MAILBOX = "guessawordtemp.com"; 
     }
 }
