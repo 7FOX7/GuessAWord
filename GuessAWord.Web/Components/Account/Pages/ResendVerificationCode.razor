@@ -7,6 +7,7 @@
 
 @inject UserManager<ApplicationUser> UserManager
 @inject NavigationManager NavigationManager
+@inject ILogger<Register> Logger
 @inject IdentityRedirectManager RedirectManager
 @inject SMSMessageService SMSMessageService
 
@@ -40,7 +41,7 @@
 @code {
     private string? statusMessage;
 
-    private string? ReturnUrl { get; set; } = "/";
+    private string ReturnUrl { get; set; } = "";
 
     [SupplyParameterFromForm]
     private InputModel Input { get; set; } = default!;
@@ -52,23 +53,31 @@
 
     private async Task OnValidSubmitAsync()
     {
-        // get a user by their username 
-        // NOTE: after registration username will match their phone number (if a user decided to authenticate with a phone number)
-        var user = await UserManager.FindByNameAsync(Input.GetFullPhoneNumber()); 
-
-        // if there's no user with this username (=> phone number was never used)
-        if (user is null)
+        try
         {
-            statusMessage = "Error: No user registered with this phone number. You either changed your username or haven't registered yet."; 
-            return; 
-        }
+            // get a user by their phone number
+            var user = PhoneNumberService.FindByPhoneNumber(UserManager, Input.GetFullPhoneNumber()); 
 
-        // otherwise, navigate them to the page where they'll need to enter a verification code
-        var userId = await UserManager.GetUserIdAsync(user);
+            // if there's no user with this username (=> phone number was never used)
+            if (user is null)
+            {
+                statusMessage = "Error: No user registered with this phone number.";
+                return;
+            }
 
-        RedirectManager.RedirectTo(
+            // otherwise, navigate them to the page where they'll need to enter a verification code
+            var userId = await UserManager.GetUserIdAsync(user);
+            
+            RedirectManager.RedirectTo(
             "Account/RegisterPhoneConfirmation",
             new() { ["userId"] = userId, ["phoneNumber"] = Input.GetFullPhoneNumber(), ["returnUrl"] = ReturnUrl });
+        }
+        catch (Exception ex)
+        {
+            statusMessage = "Error: Something went wrong on our end... Please try again.";
+
+            Logger.LogError($"Something went wrong: {ex.Message} | {ex.InnerException}");
+        }
     }
 
     private sealed class InputModel
