@@ -519,8 +519,8 @@
     private sealed class InputModel
     {
         [Required]
-        [Length(3, 20, ErrorMessage = "Must be between 3 and 20 characters.")]
-        [RegularExpression(@"^[A-Za-z]+$", ErrorMessage = "Only English letters are allowed with no spaces.")]
+        [Length(3, 20, ErrorMessage = "The {0} must be at least {1} and at max {2} characters long.")]
+        [RegularExpression(@"^[A-Za-z]+$", ErrorMessage = "Only English letters without spaces are allowed.")]
         public string Guess { get; set; } = "";
     }
 }

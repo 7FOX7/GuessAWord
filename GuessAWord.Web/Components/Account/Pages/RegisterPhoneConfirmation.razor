@@ -84,7 +84,7 @@
         {
             Logger.LogError($"Error occurred during phone number verification: Message: {ex.Message} | Inner Exception: {ex.InnerException}");
 
-            statusMessage = $"Error occurred during phone number verification";
+            statusMessage = $"Error occurred during phone number verification.";
             // NOTE: we're passing 'status message' as a url parameter rather than via .RedirectToWithStatus() because Account/Manage/PhoneNumber gets re-rendered twice - once on the server, and then once on the client. When it gets re-rendered on the client, HttpContext cookie (where status message is stored) doesn't survive => no status message is displayed on Account/Manage/PhoneNumber page
             RedirectManager.RedirectTo(ReturnUrl ?? "", new() { ["statusMessage"] = statusMessage });
         }
@@ -120,6 +120,7 @@
     private sealed class InputModel
     {
         [Required]
+        [Display(Name = "Code")]
         // the code that user enters
         public string UserCode { get; set; } = "";
     }

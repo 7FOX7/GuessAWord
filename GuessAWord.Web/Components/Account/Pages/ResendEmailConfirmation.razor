@@ -78,7 +78,7 @@
             new Dictionary<string, object?> { ["userId"] = userId, ["code"] = code });
         await EmailSender.SendConfirmationLinkAsync(user, Input.Email, HtmlEncoder.Default.Encode(callbackUrl));
 
-        message = "Verification email sent. Please check your inbox and make sure to check your spam folder as well.";
+        message = "Confirmation email sent. Please check your inbox and make sure to check your spam folder as well.";
 
         // reset the count
         Count = EMAIL_RESEND_DELAY;
