@@ -492,3 +492,23 @@ What I did:
 3. Defer Azure and Advertisement for now until all the above is completed
 
 ----
+
+November 26, 2026:
+
+Verified Workflow: 
+
+- Register page:
+    - Make sure you add only unique emails / phone numbers
+
+- Email Manage page:
+- Phone Manage page:
+    - Make sure to send a confirmation email / code to check their ownership before changing info. 
+
+- SendVerificationCode (phone) page:
+- SendConfirmationCode (email) page:
+    - Ask users to enter their email / phone number in input field. Send confirmation codes to provided email / phone number 
+
+- ForgotPassword page: 
+    - Find that one user with the CONFIRMED phone / email and send them a reset link
+
+----
