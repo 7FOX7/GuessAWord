@@ -25,7 +25,8 @@ namespace GuessAWord.Web.Components.Account
             EmailAddress from = new EmailAddress("kheeugene@gmail.com");
             EmailAddress to = new EmailAddress(email);
 
-            var msg = MailHelper.CreateSingleEmail(from, to, "Confirm your email", null, $"Please confirm your account by <a href='{confirmationLink}'>clicking here</a>.");
+            // to prevent users (who actually own the email) accidentially confirming emails for other people (who typed in the owner's email), tell them to ignore the email
+            var msg = MailHelper.CreateSingleEmail(from, to, "Confirm your email", null, $"Please confirm your account by <a href='{confirmationLink}'>clicking here</a>. Ignore this email if you didn't request email change.");
 
             await sendGridClient.SendEmailAsync(msg); 
             Console.WriteLine("Success: Confirmation email sent to " + email);
