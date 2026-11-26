@@ -140,7 +140,7 @@
                     break; 
 
                 default: 
-                    throw new InvalidOperationException("No matchine registration type. Failed to setup the username"); 
+                    throw new InvalidOperationException("No matchine registration type. Failed to setup the username."); 
             }
 
             await UserStore.SetUserNameAsync(user, userName, CancellationToken.None);
@@ -189,7 +189,7 @@
         {
             var identityError = new IdentityError
             {
-                Description = "Something went wrong on our end... Please try again"
+                Description = "Something went wrong on our end... Please try again."
             }; 
             // show errors to users
             identityErrors = [identityError]; 
