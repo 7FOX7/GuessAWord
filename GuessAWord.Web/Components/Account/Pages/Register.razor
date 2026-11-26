@@ -44,7 +44,7 @@
             @if (Input.RegistrationType == RegistrationType.Email)
             {
                 <div class="form-floating mb-3">
-                    <InputText @bind-Value="Input.Email" id="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="name@example.com" />
+                    <InputText @bind-Value="Input.Email" id="Input.Email" class="form-control" placeholder="name@example.com" />
                     <label for="Input.Email">Email</label>
                     <ValidationMessage For="() => Input.Email" class="text-danger" />
                 </div>
@@ -52,26 +52,23 @@
             else
             {
                 <div class="mb-3">
+                    <label for="Input.PhoneNumber">Phone Number</label>
                     <BitPhoneInput 
                         @bind-Country="Input.PhoneCountry"
                         @bind-Number="Input.PhoneNumber"
                         Countries="@PREFERRED_COUNTRIES"
-                        Label="Phone"
                         Placeholder="1234567890"
-                        AutoComplete="tel"
-                        class="register-phone-input"
-                        aria-required="true" 
                     />
                     <ValidationMessage For="() => Input.PhoneNumber" class="text-danger" />
                 </div>
             }
             <div class="form-floating mb-3">
-                <InputText type="password" @bind-Value="Input.Password" id="Input.Password" class="form-control" autocomplete="new-password" aria-required="true" placeholder="password" />
+                <InputText type="password" @bind-Value="Input.Password" id="Input.Password" class="form-control" aria-required="true" placeholder="password" />
                 <label for="Input.Password">Password</label>
                 <ValidationMessage For="() => Input.Password" class="text-danger" />
             </div>
             <div class="form-floating mb-3">
-                <InputText type="password" @bind-Value="Input.ConfirmPassword" id="Input.ConfirmPassword" class="form-control" autocomplete="new-password" aria-required="true" placeholder="password" />
+                <InputText type="password" @bind-Value="Input.ConfirmPassword" id="Input.ConfirmPassword" class="form-control" aria-required="true" placeholder="password" />
                 <label for="Input.ConfirmPassword">Confirm Password</label>
                 <ValidationMessage For="() => Input.ConfirmPassword" class="text-danger" />
             </div>
@@ -288,8 +285,10 @@
 
         public string Email { get; set; } = "";
 
+        [Display(Name = "Phone Country")]
         public BitCountry PhoneCountry { get; set; } = BitCountries.Canada;
 
+        [Display(Name = "Phone Number")]
         public string PhoneNumber { get; set; } = ""; 
 
         [Required]
@@ -299,8 +298,8 @@
         public string Password { get; set; } = "";
 
         [DataType(DataType.Password)]
-        [Display(Name = "Confirm password")]
-        [Compare("Password", ErrorMessage = "The password and confirmation password do not match.")]
+        [Display(Name = "Confirm Password")]
+        [Compare("Password", ErrorMessage = "The {1} and {0} don't match.")]
         public string ConfirmPassword { get; set; } = "";
 
         // a helper method for getting the full phone number

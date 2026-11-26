@@ -22,16 +22,13 @@
             <DataAnnotationsValidator />
             <ValidationSummary class="text-danger" role="alert" />
             <div class="mb-3">
+                <label for="Input.PhoneNumber">Phone Number</label>
                 <BitPhoneInput 
                     @bind-Country="Input.PhoneCountry"
                     @bind-Number="Input.PhoneNumber"
                     Countries="@PREFERRED_COUNTRIES"
-                    Label="Phone"
                     Placeholder="1234567890"
-                    AutoComplete="tel"
-                    class="resend-phone-input"
-                    aria-required="true" 
-                />
+                    aria-required="true" />
                 <ValidationMessage For="() => Input.PhoneNumber" class="text-danger" />
              </div>
             <button type="submit" class="w-100 btn btn-lg btn-primary">Resend verification code</button>
@@ -77,10 +74,12 @@
     private sealed class InputModel
     {
         [Required]
+        [Display(Name = "Phone Country")]
         public BitCountry PhoneCountry { get; set; } = BitCountries.Canada;
 
         [Required]
-        [RegularExpression(@"^\d{10}$")]
+        [RegularExpression(@"^\d{10}$", ErrorMessage = "The {0} is invalid.")]
+        [Display(Name = "Phone Number")]
         public string PhoneNumber { get; set; } = "";
 
         // a helper method for getting the full phone number
