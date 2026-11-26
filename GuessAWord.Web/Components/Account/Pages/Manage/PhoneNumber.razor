@@ -123,14 +123,6 @@
             return;
         }
 
-        var setPhoneResult = await UserManager.SetPhoneNumberAsync(user, Input.GetFullPhoneNumber());
-        if (!setPhoneResult.Succeeded)
-        {
-            StatusMessage = "Error: Failed to set phone number.";
-            return;
-        }
-        // re-assign the phone number
-        phoneNumber = await UserManager.GetPhoneNumberAsync(user); 
         var userId = await UserManager.GetUserIdAsync(user); 
 
         RedirectManager.RedirectTo("Account/RegisterPhoneConfirmation", new () { ["userId"] = userId, ["phoneNumber"] = Input.GetFullPhoneNumber(), ["returnUrl"] = ReturnUrl });
