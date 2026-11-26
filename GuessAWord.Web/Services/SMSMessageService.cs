@@ -2,15 +2,18 @@
 using SendGrid;
 using SendGrid.Helpers.Mail;
 using Twilio;
-using Twilio.Credential;
 using Twilio.Rest.Api.V2010.Account;
 
 namespace GuessAWord.Web.Services
 {
     public class SMSMessageService
     {
+        private readonly string fromNumber; 
+
         public SMSMessageService()
         {
+            fromNumber = Environment.GetEnvironmentVariable("From-Phone-Number--Twilio") ?? throw new InvalidOperationException("From-Phone-Number--Twilio");
+
             string accountSid = Environment.GetEnvironmentVariable("ACCOUNT-SID--TWILIO") ?? throw new InvalidOperationException("ACCOUNT-SID--TWILIO variable was not found");
 
             string authToken = Environment.GetEnvironmentVariable("AUTH-TOKEN--TWILIO") ?? throw new InvalidOperationException("AUTH-TOKEN--TWILIO variable was not found");
@@ -22,8 +25,8 @@ namespace GuessAWord.Web.Services
         {
             await MessageResource.CreateAsync
             (
-                from: "+13256665962",
-                to: toPhoneNumber,
+                from: fromNumber,
+                to: "+18777804236",
                 body: $"Please enter this code to complete verification: {code}"
             );
         }
@@ -32,9 +35,9 @@ namespace GuessAWord.Web.Services
         {
             await MessageResource.CreateAsync
             (
-                from: "+13256665962",
-                to: toPhoneNumber,
-                body: $"Please reset your password by <a href='{resetLink}'>clicking here</a>."
+                from: fromNumber,
+                to: "+18777804236",
+                body: $"Please open this link to reset your password: {resetLink}"
             ); 
 
             Console.WriteLine("Success: Password reset link sent to " + toPhoneNumber);
