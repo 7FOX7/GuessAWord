@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\GuessAWord.Data\GuessAWord.Data.csproj" />
+    <ProjectReference Include="..\GuessAWord.Web\GuessAWord.Web.csproj" />
   </ItemGroup>
 
   <ItemGroup>
