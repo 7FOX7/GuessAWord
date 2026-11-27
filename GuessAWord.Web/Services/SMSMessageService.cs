@@ -26,7 +26,7 @@ namespace GuessAWord.Web.Services
             await MessageResource.CreateAsync
             (
                 from: fromNumber,
-                to: "+18777804236",
+                to: toPhoneNumber,
                 body: $"Please enter this code to complete verification: {code}"
             );
         }
@@ -36,7 +36,7 @@ namespace GuessAWord.Web.Services
             await MessageResource.CreateAsync
             (
                 from: fromNumber,
-                to: "+18777804236",
+                to: toPhoneNumber,
                 body: $"Please open this link to reset your password: {resetLink}"
             ); 
 
