@@ -1,13 +1,10 @@
 ﻿@page "/"
 @rendermode InteractiveServer
 
-@attribute [Authorize]
-
 @using GuessAWord.Data
 @using GuessAWord.Data.Contexts
 @using GuessAWord.Data.Enums
 @using GuessAWord.Web.Services
-@using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.EntityFrameworkCore
 @using Polly
@@ -24,11 +21,31 @@
 
 <PageTitle>Daily word | GuessAWord</PageTitle>
 
+<!-- modal windows -->
 <RewardModalWindow IsVisible="@ShowRewardModalWindow" OnClose="() => ShowRewardModalWindow = false" WinnerUserName="@WinnerUserName" RewardAmount="@REWARD_AMOUNT"></RewardModalWindow>
 
-<AuthorizeView>
-    <ChildContent Context="authContext">
-        <div class="warning-container">
+<ModalWindow IsVisible="@(PendingWarning is not null)" Title="Heads Up!" TitleId="home-warning-dialog-title" Variant="ModalVariant.Warning">
+    <ChildContent>
+        @if (PendingWarning == WarningType.EmailAndUserNameAreSame)
+        {
+            <p>Your email matches your username and it will show up with your guess.</p>
+        }
+        else if (PendingWarning == WarningType.PhoneAndUserNameAreSame)
+        {
+            <p>Your phone number matches your username and it will show up with your guess.</p>
+        }
+    </ChildContent>
+    <Actions>
+        <button type="button" class="modal-window-button-secondary" @onclick="ContinueGuessAsync">Continue with guess</button>
+        <button type="button" class="modal-window-button-primary" @onclick="ChangeUsername">Change username</button>
+    </Actions>
+</ModalWindow>
+
+<!-- warning container (displayed at the very top) -->
+<div class="warning-container">
+    <AuthorizeView>
+        <!-- Display warnings related to identity to authorized users -->
+        <Authorized>
             @foreach (var warning in customWarnings)
             {
                 <div class="alert alert-warning" role="alert">
@@ -49,75 +66,71 @@
                     }
                 </div>
             }
-        </div>
-        <ModalWindow IsVisible="@(PendingWarning is not null)" Title="Heads Up!" TitleId="home-warning-dialog-title" Variant="ModalVariant.Warning">
-            <ChildContent>
-                @if (PendingWarning == WarningType.EmailAndUserNameAreSame)
-                {
-                    <p>Your email matches your username and it will show up with your guess.</p>
-                }
-                else if (PendingWarning == WarningType.PhoneAndUserNameAreSame)
-                {
-                    <p>Your phone number matches your username and it will show up with your guess.</p>
-                }
-            </ChildContent>
-            <Actions>
-                <button type="button" class="modal-window-button-secondary" @onclick="ContinueGuessAsync">Continue with guess</button>
-                <button type="button" class="modal-window-button-primary" @onclick="ChangeUsername">Change username</button>
-            </Actions>
-        </ModalWindow>
-        <div class="game-page" aria-busy="@(IsLoading ? "true" : "false")">
-            <section class="countdown-panel" aria-labelledby="countdown-heading">
-                <h1 id="countdown-heading">Round ends in</h1>
-                <p class="countdown-value" aria-live="off">@CountdownText</p>
-                <p class="countdown-caption">Today's word - @WordLength letters</p>
-            </section>
+        </Authorized>
 
-            <div class="game-grid">
-                <section class="guess-panel" aria-labelledby="guess-heading">
-                    <h2 id="guess-heading" class="visually-hidden">Make a guess</h2>
+        <!-- Display a warning related to registering / sign in to not authorized users -->
+        <NotAuthorized>
+            <div class="alert alert-warning" role="alert">
+                <span>Currently watching the game in anonymous mode. <a href="Account/Login">Click here to log in</a>.</span>
+            </div>
+        </NotAuthorized>
+    </AuthorizeView>
+</div>
 
-                    @if (IsLoading)
-                    {
-                        <p role="status">Loading today's challenge…</p>
-                    }
-                    else
-                    {
-                        <EditForm @key="editContext" EditContext="editContext" method="post" OnSubmit="VerifyAGuess" FormName="guess-form">
-                            <ChildContent Context="formContext">
-                                <DataAnnotationsValidator />
-                                <fieldset disabled="@(IsSubmitting || DailyRound is null || AttemptsUsed >= MAX_ATTEMPTS)">
-                                    <label class="visually-hidden" for="guess">Your guess</label>
-                                    <p id="guess-help" class="input-help visually-hidden">Use English letters only, between 3 and 20 characters.</p>
-                                    <div class="guess-controls">
-                                        <InputText id="guess" class="form-control guess-input" @bind-Value="Input.Guess"
-                                                   aria-required="true" aria-describedby="guess-help" placeholder="Enter a word"
-                                                   autocomplete="off" autocapitalize="none" spellcheck="false" />
-                                        <button class="btn btn-primary submit-guess" type="submit">@(IsSubmitting ? "Checking…" : "Submit")</button>
-                                    </div>
-                                    <ValidationMessage For="@(() => Input.Guess)" />
-                                </fieldset>
-                            </ChildContent>
-                        </EditForm>
-                    }
+<div class="game-page" aria-busy="@(IsLoading ? "true" : "false")">
+    <section class="countdown-panel" aria-labelledby="countdown-heading">
+        <h1 id="countdown-heading">Round ends in</h1>
+        <p class="countdown-value" aria-live="off">@CountdownText</p>
+        <p class="countdown-caption">Today's word - @WordLength letters</p>
+    </section>
 
-                    <div aria-live="polite" aria-atomic="true">
-                        @if (!string.IsNullOrEmpty(ResultMessage))
-                        {
-                            <div class="feedback @(IsCorrectGuess == true ? "feedback-success" : "feedback-error")" role="status">
-                                <strong>@(IsCorrectGuess == true ? "Correct!" : "Not quite.")</strong> @ResultMessage
+    <div class="game-grid">
+        <section class="guess-panel" aria-labelledby="guess-heading">
+            <h2 id="guess-heading" class="visually-hidden">Make a guess</h2>
+
+            @if (IsLoading)
+            {
+                <p role="status">Loading today's challenge…</p>
+            }
+            else
+            {
+                <EditForm @key="editContext" EditContext="editContext" method="post" OnSubmit="VerifyAGuess" FormName="guess-form">
+                    <ChildContent Context="formContext">
+                        <DataAnnotationsValidator />
+                        <fieldset disabled="@(IsSubmitting || DailyRound is null || AttemptsUsed >= MAX_ATTEMPTS)">
+                            <label class="visually-hidden" for="guess">Your guess</label>
+                            <p id="guess-help" class="input-help visually-hidden">Use English letters only, between 3 and 20 characters.</p>
+                            <div class="guess-controls">
+                                <InputText id="guess" class="form-control guess-input" @bind-Value="Input.Guess"
+                                            aria-required="true" aria-describedby="guess-help" placeholder="Enter a word"
+                                            autocomplete="off" autocapitalize="none" spellcheck="false" />
+                                <button class="btn btn-primary submit-guess" type="submit">@(IsSubmitting ? "Checking…" : "Submit")</button>
                             </div>
-                        }
-                    </div>
-                    @if (!string.IsNullOrEmpty(CustomErrorMessage))
-                    {
-                        <div class="feedback feedback-error" role="alert">@CustomErrorMessage</div>
-                    }
-                    @if (!string.IsNullOrEmpty(GuessHistoryErrorMessage))
-                    {
-                        <div class="feedback feedback-error" role="alert">@GuessHistoryErrorMessage</div>
-                    }
+                            <ValidationMessage For="@(() => Input.Guess)" />
+                        </fieldset>
+                    </ChildContent>
+                </EditForm>
+            }
 
+            <div aria-live="polite" aria-atomic="true">
+                @if (!string.IsNullOrEmpty(ResultMessage))
+                {
+                    <div class="feedback @(IsCorrectGuess == true ? "feedback-success" : "feedback-error")" role="status">
+                        <strong>@(IsCorrectGuess == true ? "Correct!" : "Not quite.")</strong> @ResultMessage
+                    </div>
+                }
+            </div>
+            @if (!string.IsNullOrEmpty(CustomErrorMessage))
+            {
+                <div class="feedback feedback-error" role="alert">@CustomErrorMessage</div>
+            }
+            @if (!string.IsNullOrEmpty(GuessHistoryErrorMessage))
+            {
+                <div class="feedback feedback-error" role="alert">@GuessHistoryErrorMessage</div>
+            }
+
+            <AuthorizeView>
+                <Authorized>
                     <div class="tried-words">
                         <h2>Attempts left: @(MAX_ATTEMPTS - AttemptsUsed)</h2>
                         @if (MyGuesses.Count == 0)
@@ -134,41 +147,41 @@
                             </ul>
                         }
                     </div>
-                </section>
+                </Authorized>
+            </AuthorizeView>
+        </section>
 
-                <section class="round-guesses-panel" aria-labelledby="round-guesses-heading">
-                    <h2 id="round-guesses-heading">Guesses this round</h2>
-                    <p class="panel-caption">Latest guesses · UTC</p>
-                    @if (RoundGuesses.Count == 0)
+        <section class="round-guesses-panel" aria-labelledby="round-guesses-heading">
+            <h2 id="round-guesses-heading">Guesses this round</h2>
+            <p class="panel-caption">Latest guesses · UTC</p>
+            @if (RoundGuesses.Count == 0)
+            {
+                <p class="empty-state">No guesses yet.</p>
+            }
+            else
+            {
+                <ol class="round-guesses">
+                    @foreach (var guess in RoundGuesses)
                     {
-                        <p class="empty-state">No guesses yet.</p>
-                    }
-                    else
-                    {
-                        <ol class="round-guesses">
-                            @foreach (var guess in RoundGuesses)
+                        <li>
+                            <span class="guess-description">
+                                <span class="player-name">@guess.UserName</span> - @guess.Word | <time datetime="@(guess.TriedAtUtc)">@guess.TriedAtUtc</time>
+                            </span>
+                            @if (!guess.IsCorrect)
                             {
-                                <li>
-                                    <span class="guess-description">
-                                        <span class="player-name">@guess.UserName</span> - @guess.Word | <time datetime="@(guess.TriedAtUtc)">@guess.TriedAtUtc</time>
-                                    </span>
-                                    @if (!guess.IsCorrect)
-                                    {
-                                        <span class="guess-mark incorrect-mark" role="img" aria-label="Incorrect guess">×</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="guess-mark correct-mark" role="img" aria-label="Correct guess">✓</span>
-                                    }
-                                </li>
+                                <span class="guess-mark incorrect-mark" role="img" aria-label="Incorrect guess">×</span>
                             }
-                        </ol>
+                            else
+                            {
+                                <span class="guess-mark correct-mark" role="img" aria-label="Correct guess">✓</span>
+                            }
+                        </li>
                     }
-                </section>
-            </div>
-        </div>
-    </ChildContent>
-</AuthorizeView>
+                </ol>
+            }
+        </section>
+    </div>
+</div>
 
 @code {
     // will be showing warnings that appear and stay until they're solved at the top
@@ -207,7 +220,7 @@
 
         try
         {
-            string userId = await GetUserId() ?? throw new Exception("Couldn't extract user id. Make sure user is authenticated"); 
+            string? userId = await GetUserId();
 
             var resiliencePipeline = serviceProvider.GetRequiredKeyedService<ResiliencePipeline>("webResiliencePipeline");
             using var dbContext = await dbContextFactory.CreateDbContextAsync();
@@ -245,7 +258,10 @@
             // display custom warnings (the ones that will appear at the top)
             try
             {
-                await LoadCustomWarningsAsync(userId);
+                if (userId is not null)
+                {
+                    await LoadCustomWarningsAsync(userId);
+                }
             }
             catch (Exception ex)
             {
@@ -306,6 +322,13 @@
         CustomErrorMessage = string.Empty;
         ResultMessage = string.Empty;
         IsCorrectGuess = null;
+
+        if (string.IsNullOrEmpty(await GetUserId()))
+        {
+            CustomErrorMessage = "Please log in to submit a guess.";
+            return;
+        }
+
         Input.Guess = Input.Guess?.Trim() ?? string.Empty;
         if (!editContext.Validate())
         {
@@ -388,18 +411,25 @@
         ResultMessage = isCorrect ? "You guessed the word. Well done!" : "Try another guess!";
     }
 
-    private async Task RefreshRoundGuessesAsync(string userId, int dailyRoundId)
+    private async Task RefreshRoundGuessesAsync(string? userId, int dailyRoundId)
     {
         GuessHistoryErrorMessage = string.Empty;
         try
         {
             using var dbContext = await dbContextFactory.CreateDbContextAsync();
             var guesses = await GetRoundGuessesAsync(dbContext, dailyRoundId);
-            int attemptsUsed = await AttemptsService.GetAttemptsUsed(userId, dailyRoundId);
 
-            AttemptsUsed = attemptsUsed; 
             RoundGuesses = guesses;
-            MyGuesses = guesses.Where(guess => guess.UserId == userId).ToList();
+            if (userId is null)
+            {
+                AttemptsUsed = 0;
+                MyGuesses = [];
+            }
+            else
+            {
+                AttemptsUsed = await AttemptsService.GetAttemptsUsed(userId, dailyRoundId);
+                MyGuesses = guesses.Where(guess => guess.UserId == userId).ToList();
+            }
         }
         catch (Exception ex)
         {
@@ -464,10 +494,8 @@
             if (dailyRound.WinnerUserId != null && dailyRound.WonAtUTC != null)
             {
                 // get the current user
-                string userId = await GetUserId() ?? "no user id";  
-
                 // make sure the reward modal window is shown only to a user who gussed the word correctly - other users should not see the reward window
-                ShowRewardModalWindow = dailyRound.WinnerUserId == userId; 
+                ShowRewardModalWindow = currentUserId is not null && dailyRound.WinnerUserId == currentUserId;
 
                 // display the winner user name, time they won and disable the form
                 WinnerUserName = await GetWinnerUserNameAsync(dbContext, dailyRound);
