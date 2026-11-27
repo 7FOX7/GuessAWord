@@ -1,11 +1,14 @@
 ﻿@page "/balance"
 
+@attribute [Authorize]
+
 @rendermode InteractiveServer
 
 @using System.Globalization
 @using GuessAWord.Data.Enums
 @using GuessAWord.Web.Components.Account.Shared
 @using GuessAWord.Web.Services
+@using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Identity
 
 @implements IDisposable
