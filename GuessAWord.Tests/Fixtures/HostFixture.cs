@@ -55,6 +55,8 @@ namespace GuessAWord.Tests.Fixtures
                         options.SignIn.RequireConfirmedAccount = false;
                         // Match the Identity schema in the existing migration snapshot.
                         options.Stores.SchemaVersion = IdentitySchemaVersions.Version1;
+
+                        options.User.RequireUniqueEmail = true; 
                     })
                     .AddEntityFrameworkStores<ApplicationDbContext>()
                     .AddSignInManager(); 
