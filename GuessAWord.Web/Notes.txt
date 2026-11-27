@@ -583,7 +583,7 @@ GuessAWord Ongoing Improvements (Updated):
 - Users must be able to sign in using their phone number (in case, users don't have an email) - DONE; 
 - Users must be able to anonymously view the game (this won't require them to sign in, and they can access only 'Home' page and they won't be able to submit words) - DONE
 - Add a new page which briefly explains the game rules, and other relevant info
-- When a reward is deposited / withdrawn, make it clear that the reward is virtual-only
+- When a reward is deposited / withdrawn, make it clear that the reward is virtual-only - DONE
 
 2. Implement the following new non-functional requirements:
 - App Specific: 
