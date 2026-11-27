@@ -59,8 +59,18 @@ jobs:
   test: 
     env:
       TESTS_PROJECT: GuessAWord.Tests
+      GUESSAWORD_TEST_CONNECTION_STRING: "Server=localhost,1433;User ID=sa;Password=GuessAWord_Test_123!;TrustServerCertificate=True"
 
     runs-on: ubuntu-latest
+
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_SA_PASSWORD: GuessAWord_Test_123!
+        ports:
+          - 1433:1433
 
     steps:  
       - uses: actions/checkout@v4

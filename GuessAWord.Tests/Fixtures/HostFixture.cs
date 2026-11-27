@@ -41,7 +41,10 @@ namespace GuessAWord.Tests.Fixtures
                     // SQL Server migrations need a SQL Server database, isolated from application data.
                     var databaseName = $"GuessAWord_Test_{Guid.NewGuid():N}";
 
-                    var conString = $@"Server=(localdb)\MSSQLLocalDB;Database={databaseName};Integrated Security=true;TrustServerCertificate=true";
+                    // Environment is ubuntu machine - we're trying to access connection string from its environment. That connection string won't be available when we run tests locally
+                    string? testConString = Environment.GetEnvironmentVariable("GUESSAWORD_TEST_CONNECTION_STRING"); 
+
+                    var conString = string.IsNullOrEmpty(testConString) ? $@"Server=(localdb)\MSSQLLocalDB;Database={databaseName};Integrated Security=true;TrustServerCertificate=true" : string.Join(";", [testConString, $"Database={databaseName}"]);
 
                     // NOTE: keep the database for now. it'll be necessary to have one when we'll be using a UserManager service to create / login a user (those operations require a sort of database schema which is created after applying migrations)
                     services.AddDbContext<ApplicationDbContext>(options =>
