@@ -72,7 +72,7 @@ jobs:
       - run: dotnet test $TESTS_PROJECT
   
   publish:
-    needs: tests
+    needs: test
     runs-on: ubuntu-latest
     strategy:
       # matrix allows us to define multiple configurations for the same job, enabling us to run the same set of steps with different parameters. In this case, we are defining a matrix of projects and their corresponding Docker images to be published.
