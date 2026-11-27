@@ -563,4 +563,39 @@ GuessAWord Ongoing Improvements (Updated):
 
 3. Defer Azure and Advertisement for now until all the above is completed
 
+-----
+
+GuessAWord Ongoing Improvements (Updated): 
+
+1. Implement the following new functional requirements: 
+- Users must be able to anonymously view the game (this won't require them to sign in, and they can access only 'Home' page and they won't be able to submit words) - DONE
+What I did: 
+    - Add a link in 'Account/Register' page which navigates to 'Home' page
+    - All I did was really to decide what will be visible to authorized / not authorized users using ```<AuthorizeView /> , <Authorzied /> , and <NotAuthorized />``` components. I didn't create any unique user sessions, nor I created new user roles, nor I interacted with UserManager or SignInManager anyhow. I implemented the logic by simply deciding what should be displayed to authorized / not authorized users using ```<AuthorizeView /> , <Authorzied /> , and <NotAuthorized />``` components. One example is warning messages at the very top. For authorized users it needs to be warnings related to identity (for example, same username and email, etc.). For not authorized users it needs to be a reminder to log in. I simply wrapped identity related warnings in ```<Authorized />``` and a reminder to log in in ```<NotAuthorized />```. Home page is publicly accessible but what it shows is different - signed-in users see one content, not signed-in users see the other content. 
+    - Show a custom error message when a not signed-in user submits a word
+
+-----
+
+GuessAWord Ongoing Improvements (Updated): 
+
+1. Implement the following new functional requirements: 
+- Users must be able to sign in with GitHub - DONE; 
+- Users must be able to sign in using their phone number (in case, users don't have an email) - DONE; 
+- Users must be able to anonymously view the game (this won't require them to sign in, and they can access only 'Home' page and they won't be able to submit words) - DONE
+- Add a new page which briefly explains the game rules, and other relevant info
+- When a reward is deposited / withdrawn, make it clear that the reward is virtual-only
+
+2. Implement the following new non-functional requirements:
+- App Specific: 
+    - Make sure the UI is consistent - DONE (as of right now)
+    - Make the app nicely presentable on all devices - DONE (as of right now)
+
+- Developer Specific:
+    - Make accessing the Aspire Dashboard's endpoint secure when in production - DONE
+    - Run test suite (Tests Project) before scheduling a 'publish' job when pushing commits to 'master' branch - DONE
+    - Configure Digital Ocean, so it sends an alert when the public game is unavailable and when the Droplet is running low on disk. It must also send an alert if the expected daily round hasn't been created after retries
+    - Add analytics to track things like: How many words distinct players have submitted in a daily round
+
+3. Defer Azure and Advertisement for now until all the above is completed
+
 ----
