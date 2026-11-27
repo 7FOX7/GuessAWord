@@ -512,3 +512,29 @@ Verified Workflow:
     - Find that one user with the CONFIRMED phone / email and send them a reset link
 
 ----
+
+November 26, 2026:
+
+GuessAWord Ongoing Improvements (Updated): 
+
+1. Implement the following new functional requirements: 
+
+- Users must be able to sign in using their phone number (in case, users don't have an email) - DONE; 
+What I did: 
+    - Add a Blazor UI package which has a ```<BitPhoneInput />``` component. In this component we can select a country code (from picker) and enter a phone number. The full phone number (country code + phone number) can then be constructed using a CUSTOM ```GetFullPhoneNumber()``` method which simply concats a country code and phone number together
+    - Add a Twilio package which provides methods for sending SMS messages (kind of similar to the Twilio's SendGrid where you have to provide 'from' and 'to') but now those hold phone numbers instead of emails
+    - Create a page for: 
+        - Verifying phone numbers (a user needs to enter sent code into the input field) 
+        - Resending verification codes (a user needs to enter their phone number into the input field, and verification code will be sent to that phone number after we verify there's a user with this phone number)
+    - Create a random user email, even when they register with a phone number. I did that because ASP.NET Identity requires verified email to sign in successfully (that is, with verified phone number but unverified email user won't be able to sign in). Random email is confirmed when a user successfully verifies their phone number.
+    - Remove a redundant 'email' field from sign-in page. Users will be able to sign-in with their 'username' only. As of right now, there's no way to recover user's account if they forget their username. 
+    - Because pages with 'rendermode InteractiveServer' set, are re-render twice (once on the server, second time as soon as they're visible to the user), some data, like HttpContext, gets lost during the second re-render. For some data that need to 'survive', instead of accessing it from HttpContext, I access it from url params. One example, is when one page redirects to another page when error happens. A user is redirected to another page where that error must be shown, instead of passing that error in ```RedirectWithStatus()```, which becomes unaccessible during a second render because it's stored in a request's cookie, I access it from url parameters
+    - Add a new page in Account/Manage where users can manage their phone numbers. Note: a new phone number is assigned only after a user successfully verifies their new phone number (by entering the right verification code)
+    - Remove a page where a user is asked to create their username after registration. This was done in favor of displaying warnings about emails/phone number matching their username inside the game's '/Home' page. Warnings would be gone as soon as users create different usernames. Warnings would be displayed again if a username matches email/phone number.  
+    - Ensured the following flow in these pages: 
+        - Registration: Make sure a new user is added only if they have a unique email/phone number. If there's a user with duplicate email or phone number - don't create a new user with that email/phone number; 
+        - Resend Email Confirmation / Resend Verification Code: simply send a confirmation to the email/phone number a user enters AFTER confirming a user record with the entered email/phone number exists (that's it)
+        - Change Email / Change Phone Number: Change user info only AFTER a user clicks a confirmation link (email) or enters the right verification code
+        - Forgot Password: Reset password link must be sent only to confirmed emails / phone numbers. If those are not verified - you don't send anything
+
+----
