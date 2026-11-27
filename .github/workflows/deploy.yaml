@@ -56,7 +56,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test: 
+    env:
+      TESTS_PROJECT: GuessAWord.Tests
+
+    runs-on: ubuntu-latest
+
+    steps:  
+      - uses: actions/checkout@v4
+  
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - run: dotnet test $TESTS_PROJECT
+  
   publish:
+    needs: tests
     runs-on: ubuntu-latest
     strategy:
       # matrix allows us to define multiple configurations for the same job, enabling us to run the same set of steps with different parameters. In this case, we are defining a matrix of projects and their corresponding Docker images to be published.
