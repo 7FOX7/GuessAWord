@@ -10,7 +10,7 @@ const string OPEN_AI_MODEL = "gpt-4o-mini";
 
 // NOTE: 
 // use 'Development' volume all the time, unless you need to check production data records
-const string DEVELOPMENT_VOLUME = $"{PROJECT_NAME}-VOLUME"; 
+const string DEVELOPMENT_VOLUME = $"{PROJECT_NAME}-VOLUME";
 const string PRODUCTION_COPY_VOLUME = $"PRODUCTION-COPY--{PROJECT_NAME}-VOLUME";
 
 var otlpApiKey = builder.AddParameter("OTLP-API-KEY", Environment.GetEnvironmentVariable("OTLP-API-KEY") ?? throw new InvalidOperationException("OTLP-API-KEY was not found"), secret: true);
@@ -27,11 +27,11 @@ builder.AddDockerComposeEnvironment("docker-compose-env")
 
 // create a header containing an OTLP API key
 // NOTE: we want OTLP headers to be created only when we're publishing our application (production). while in development mode, OTLP headers are created by Aspire for us
-var otlpHeaders = ReferenceExpression.Create($"x-otlp-api-key={otlpApiKey}");  
+var otlpHeaders = ReferenceExpression.Create($"x-otlp-api-key={otlpApiKey}");
 
 var apiKey = builder.AddParameter("API-KEY-OpenAI", Environment.GetEnvironmentVariable("API-KEY--OpenAI") ?? throw new InvalidOperationException("API-KEY--OpenAI was not found"), secret: true);
 
-var sqlPassword = builder.AddParameter("SQL-PASSWORD", Environment.GetEnvironmentVariable("SQL_PASSWORD") ?? throw new InvalidOperationException("SQL_PASSWORD was not found"), secret: true); 
+var sqlPassword = builder.AddParameter("SQL-PASSWORD", Environment.GetEnvironmentVariable("SQL_PASSWORD") ?? throw new InvalidOperationException("SQL_PASSWORD was not found"), secret: true);
 
 // add open ai resource
 var openai = builder.AddOpenAI($"{PROJECT_NAME}-OpenAI")
@@ -39,12 +39,12 @@ var openai = builder.AddOpenAI($"{PROJECT_NAME}-OpenAI")
 
 // add a child model resource
 // NOTE: this will expose an IChatClient interface on which you can directly call '.GetResponseAsync()' without needing to create a ChatComplete (less code) 
-var chat = openai.AddModel("OpenAI-CHAT", OPEN_AI_MODEL); 
+var chat = openai.AddModel("OpenAI-CHAT", OPEN_AI_MODEL);
 // Add an sql server resource to the app model (builder). This will create a new instance of sql server
 // NOTE: The sql server user and password are already handled for you
 var sql = builder.AddSqlServer($"{PROJECT_NAME}-SQL", sqlPassword)
     .WithLifetime(ContainerLifetime.Persistent)      // switch to Persistent in production to keep all the databases. we're doing this in development to get rid of all junk databases
-    .WithDataVolume(DEVELOPMENT_VOLUME); 
+    .WithDataVolume(DEVELOPMENT_VOLUME);
 
 // Add a database resource to the app model (builder). This will create a database if it doesn't already exist
 // NOTE: a container for the database won't be created because: a: it doens't make sense to create a container for the database, and b: because its a child of an sql server (which is a container)
@@ -53,14 +53,14 @@ var db = sql.AddDatabase($"{PROJECT_NAME}");
 // create a database for hangfire - it'll be storing background job related data
 var hangfireDb = sql.AddDatabase("Hangfire");
 
-var migrations = builder.AddProject<Projects.GuessAWord_MigrationService>($"{PROJECT_NAME}-MIGRATIONS")
+var migrations = builder.AddDotnetProject($"{PROJECT_NAME}-MIGRATIONS", "../GuessAWord.MigrationService/GuessAWord.MigrationService.csproj")
     // Injects the connection string and other db credentials as environment variables in the source (the source in this case is GuessAWord_MigrationService). You can view the environment variables in the dashboard
     .WithReference(db)
     .WithReference(hangfireDb)
     .WaitFor(db)
     .WaitFor(hangfireDb);
 
-var sourceWordsRetrieval = builder.AddProject<Projects.GuessAWord_WordRetrievalService>($"{PROJECT_NAME}-WORDS-RETRIEVAL")
+var sourceWordsRetrieval = builder.AddDotnetProject($"{PROJECT_NAME}-WORDS-RETRIEVAL", "../GuessAWord.WordRetrievalService/GuessAWord.WordRetrievalService.csproj")
     // get direct access to chat
     .WithReference(chat)
     // get access to the hangfire database connection string
@@ -88,9 +88,9 @@ var twilioAuthToken = builder.AddParameter("Twilio-Auth-Token", Environment.GetE
 
 var twilioFromPhoneNumber = builder.AddParameter("From-Phone-Number-Twilio", Environment.GetEnvironmentVariable("From-Phone-Number--Twilio") ?? throw new InvalidOperationException("From-Phone-Number--Twilio"), secret: true);
 
-var fromEmailAddress = builder.AddParameter("From-Email-Address", Environment.GetEnvironmentVariable("From-Email-Address") ?? throw new InvalidOperationException("From-Email-Address"), secret: true); 
+var fromEmailAddress = builder.AddParameter("From-Email-Address", Environment.GetEnvironmentVariable("From-Email-Address") ?? throw new InvalidOperationException("From-Email-Address"), secret: true);
 
-var web = builder.AddProject<Projects.GuessAWord_Web>($"{PROJECT_NAME}-WEB")
+var web = builder.AddDotnetProject($"{PROJECT_NAME}-WEB", "../GuessAWord.Web/GuessAWord.Web.csproj")
     // NOTE: keep .WithExternalHttpEndpoints commented out when creating new container images for production. we want to make sure a web app is NOT accessible on the Internet. Instead, we have a Caddy which proxies all requests to 'guessaword.online' to the web app
 
     // .WithExternalHttpEndpoints()
@@ -108,13 +108,13 @@ var web = builder.AddProject<Projects.GuessAWord_Web>($"{PROJECT_NAME}-WEB")
     .WithEnvironment("From-Phone-Number--Twilio", twilioFromPhoneNumber)
     .WithEnvironment("From-Email-Address", fromEmailAddress)
     // Make sure to wait for the service that adds new words to the database to start
-    .WaitFor(sourceWordsRetrieval); 
+    .WaitFor(sourceWordsRetrieval);
 
 // If we're in publish mode (production)
 if (builder.ExecutionContext.IsPublishMode)
 {
     // Services will be sending requests to the OTLP Dashboard and those requests will have headers containing OTLP API key. (In development, OTLP headers are handled for us by Aspire)
-    migrations.WithEnvironment("OTEL_EXPORTER_OTLP_HEADERS", otlpHeaders); 
+    migrations.WithEnvironment("OTEL_EXPORTER_OTLP_HEADERS", otlpHeaders);
     sourceWordsRetrieval.WithEnvironment("OTEL_EXPORTER_OTLP_HEADERS", otlpHeaders);
     web.WithEnvironment("OTEL_EXPORTER_OTLP_HEADERS", otlpHeaders);
 }

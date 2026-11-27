@@ -1,4 +1,4 @@
-<Project Sdk="Aspire.AppHost.Sdk/17.0.0">
+﻿<Project Sdk="Aspire.AppHost.Sdk/17.0.0">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.Docker" Version="17.0.0" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.0" />
     <PackageReference Include="Aspire.Hosting.OpenAI" Version="17.0.0" />
     <PackageReference Include="Aspire.Hosting.SqlServer" Version="17.0.0" />
     <PackageReference Include="DotNetEnv" Version="3.2.0" />
@@ -18,13 +19,6 @@
 	  <PrivateAssets>all</PrivateAssets>
 	  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 	</PackageReference>
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\GuessAWord.Data\GuessAWord.Data.csproj" />
-    <ProjectReference Include="..\GuessAWord.MigrationService\GuessAWord.MigrationService.csproj" />
-    <ProjectReference Include="..\GuessAWord.Web\GuessAWord.Web.csproj" />
-    <ProjectReference Include="..\GuessAWord.WordRetrievalService\GuessAWord.WordRetrievalService.csproj" />
   </ItemGroup>
 
 </Project>
