@@ -198,7 +198,7 @@
                 var userId = await UserManager.GetUserIdAsync(user);
 
                 RedirectManager.RedirectTo(
-                    "Account/RegisterPhoneConfirmation",
+                    "Account/VerifyPhoneNumber",
                     new() { ["userId"] = userId, ["phoneNumber"] = Input.GetFullPhoneNumber(), ["returnUrl"] = ReturnUrl });
             }
             else

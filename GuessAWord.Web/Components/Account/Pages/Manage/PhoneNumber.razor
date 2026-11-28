@@ -125,7 +125,7 @@
 
         var userId = await UserManager.GetUserIdAsync(user); 
 
-        RedirectManager.RedirectTo("Account/RegisterPhoneConfirmation", new () { ["userId"] = userId, ["phoneNumber"] = Input.GetFullPhoneNumber(), ["returnUrl"] = ReturnUrl });
+        RedirectManager.RedirectTo("Account/VerifyPhoneNumber", new () { ["userId"] = userId, ["phoneNumber"] = Input.GetFullPhoneNumber(), ["returnUrl"] = ReturnUrl });
     }
 
     private sealed class InputModel
