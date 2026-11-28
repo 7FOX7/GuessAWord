@@ -18,6 +18,7 @@
 @inject UserManager<ApplicationUser> UserManager
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject NavigationManager NavigationManager
+@inject ILogger<Home> Logger
 
 <PageTitle>Daily word | GuessAWord</PageTitle>
 
@@ -265,13 +266,13 @@
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Couldn't show top warnings: Message: {ex.Message} | InnerException: {ex.InnerException}");
+                Logger.LogError($"Couldn't show top warnings: Message: {ex.Message} | InnerException: {ex.InnerException}");
             }
         }
         catch (Exception ex)
         {
             CustomErrorMessage = "Today's challenge couldn't be loaded. Please refresh the page to try again.";
-            Console.WriteLine($"An error occurred while retrieving the daily round for the page: {ex.Message}");
+            Logger.LogError($"An error occurred while retrieving the daily round for the page: {ex.Message}");
         }
         finally
         {
@@ -395,7 +396,7 @@
         catch (Exception ex)
         {
             CustomErrorMessage = $"We couldn't complete your submission: {ex.Message}";
-            Console.WriteLine($"Something went wrong while validating a word: {ex.Message}");
+            Logger.LogError($"Something went wrong while validating a word: {ex.Message}");
         }
         finally
         {
@@ -434,7 +435,7 @@
         catch (Exception ex)
         {
             GuessHistoryErrorMessage = "The round's guesses couldn't be refreshed.";
-            Console.WriteLine($"Something went wrong while loading round guesses: {ex.Message}");
+            Logger.LogError($"Something went wrong while loading round guesses: {ex.Message}");
         }
     }
 

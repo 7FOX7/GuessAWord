@@ -16,6 +16,7 @@
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject UserManager<ApplicationUser> UserManager
 @inject NotifyService<BalanceUpdateNotification> NotifyService
+@inject ILogger<Balance> Logger
 
 <PageTitle>Balance</PageTitle>
 
@@ -93,12 +94,12 @@
         catch (InvalidOperationException ex)
         {
             statusMessage = $"Error: {ex.Message}."; 
-            Console.WriteLine(ex.Message); 
+            Logger.LogError(ex.Message); 
         }
         catch (Exception ex)
         {
             statusMessage = "Error: Something went wrong.";
-            Console.WriteLine($"Unexpected exception: {ex.Message}"); 
+            Logger.LogError($"Unexpected exception: {ex.Message}");
         }
     }
 
@@ -113,12 +114,12 @@
         catch (InvalidOperationException ex)
         {
             statusMessage = $"Error: {ex.Message}.";
-            Console.WriteLine(ex.Message);
+            Logger.LogError(ex.Message);
         }
         catch (Exception ex)
         {
             statusMessage = "Error: Something went wrong.";
-            Console.WriteLine($"Unexpected exception: {ex.Message}");
+            Logger.LogError($"Unexpected exception: {ex.Message}");
         }
     }
 
