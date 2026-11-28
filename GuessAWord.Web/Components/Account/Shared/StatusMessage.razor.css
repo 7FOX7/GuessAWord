@@ -1,0 +1,4 @@
+/* CSS for StatusMessage component */
+.status-message {
+    white-space: pre-line;
+}
