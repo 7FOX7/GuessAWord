@@ -2,17 +2,17 @@
 using SendGrid;
 using SendGrid.Helpers.Mail;
 using Twilio;
-using Twilio.Rest.Api.V2010.Account;
+using Twilio.Exceptions;
+using Twilio.Rest.Verify.V2.Service;
 
 namespace GuessAWord.Web.Services
 {
     public class SMSMessageService
     {
-        private readonly string fromNumber; 
-
+        private readonly string pathServiceSid; 
         public SMSMessageService()
         {
-            fromNumber = Environment.GetEnvironmentVariable("From-Phone-Number--Twilio") ?? throw new InvalidOperationException("From-Phone-Number--Twilio");
+            pathServiceSid = Environment.GetEnvironmentVariable("Path-Service-Sid--Twilio") ?? throw new InvalidOperationException("Path-Service-Sid--Twilio variable was not found");
 
             string accountSid = Environment.GetEnvironmentVariable("ACCOUNT-SID--TWILIO") ?? throw new InvalidOperationException("ACCOUNT-SID--TWILIO variable was not found");
 
@@ -21,26 +21,23 @@ namespace GuessAWord.Web.Services
             TwilioClient.Init(accountSid, authToken); 
         }
 
-        public async Task SendVerificationCodeAsync(string toPhoneNumber, string code)
+        public async Task SendVerificationCodeAsync(string toPhoneNumber, string code, string channel = "sms")
         {
-            await MessageResource.CreateAsync
-            (
-                from: fromNumber,
-                to: toPhoneNumber,
-                body: $"Please enter this code to complete verification: {code}"
-            );
-        }
+            try
+            {
+                var verificationResource = await VerificationResource.CreateAsync(
+                    to: toPhoneNumber,
+                    channel: channel,
+                    pathServiceSid: pathServiceSid,
+                    customCode: code
+                );
 
-        public async Task SendPasswordResetLinkAsync(string toPhoneNumber, string resetLink)
-        {
-            await MessageResource.CreateAsync
-            (
-                from: fromNumber,
-                to: toPhoneNumber,
-                body: $"Please open this link to reset your password: {resetLink}"
-            ); 
-
-            Console.WriteLine("Success: Password reset link sent to " + toPhoneNumber);
+                Console.WriteLine($"Verification code was sent successfully to: {toPhoneNumber}"); 
+            }
+            catch (TwilioException e)
+            {
+                Console.WriteLine($"Something went wrong while sending the verification code: {e.Message}");
+            }
         }
     }
 }

@@ -86,9 +86,9 @@ var twilioAccountSid = builder.AddParameter("Twilio-Account-Sid", Environment.Ge
 
 var twilioAuthToken = builder.AddParameter("Twilio-Auth-Token", Environment.GetEnvironmentVariable("AUTH-TOKEN--TWILIO") ?? throw new InvalidOperationException("AUTH-TOKEN--TWILIO was not found"), secret: true);
 
-var twilioFromPhoneNumber = builder.AddParameter("From-Phone-Number-Twilio", Environment.GetEnvironmentVariable("From-Phone-Number--Twilio") ?? throw new InvalidOperationException("From-Phone-Number--Twilio"), secret: true);
+var twilioPathServiceSid = builder.AddParameter("Path-Service-Sid-Twilio", Environment.GetEnvironmentVariable("Path-Service-Sid--Twilio") ?? throw new InvalidOperationException("Path-Service-Sid--Twilio was not found"), secret: true);
 
-var fromEmailAddress = builder.AddParameter("From-Email-Address", Environment.GetEnvironmentVariable("From-Email-Address") ?? throw new InvalidOperationException("From-Email-Address"), secret: true);
+var fromEmailAddress = builder.AddParameter("From-Email-Address", Environment.GetEnvironmentVariable("From-Email-Address") ?? throw new InvalidOperationException("From-Email-Address was not found"), secret: true);
 
 var web = builder.AddDotnetProject($"{PROJECT_NAME}-WEB", "../GuessAWord.Web/GuessAWord.Web.csproj")
     // NOTE: keep .WithExternalHttpEndpoints commented out when creating new container images for production. we want to make sure a web app is NOT accessible on the Internet. Instead, we have a Caddy which proxies all requests to 'guessaword.online' to the web app
@@ -105,7 +105,7 @@ var web = builder.AddDotnetProject($"{PROJECT_NAME}-WEB", "../GuessAWord.Web/Gue
     .WithEnvironment("GitHub-Client-Secret--GuessAWord", githubClientSecret)
     .WithEnvironment("ACCOUNT-SID--TWILIO", twilioAccountSid)
     .WithEnvironment("AUTH-TOKEN--TWILIO", twilioAuthToken)
-    .WithEnvironment("From-Phone-Number--Twilio", twilioFromPhoneNumber)
+    .WithEnvironment("Path-Service-Sid--Twilio", twilioPathServiceSid)
     .WithEnvironment("From-Email-Address", fromEmailAddress)
     // Make sure to wait for the service that adds new words to the database to start
     .WaitFor(sourceWordsRetrieval);
