@@ -144,10 +144,8 @@
                     // username will match the phone number
                     userName = Input.GetFullPhoneNumber();
 
-                    var userWithSamePhoneNumber = PhoneNumberService.FindUserByPhoneNumber(UserManager, Input.GetFullPhoneNumber()); 
-                    
                     // make sure there are no users with the same phone number
-                    if (userWithSamePhoneNumber is not null)
+                    if (PhoneNumberService.PhoneNumberRegistered(UserManager, Input.GetFullPhoneNumber()))
                     {
                         var identityError = new IdentityError
                         {

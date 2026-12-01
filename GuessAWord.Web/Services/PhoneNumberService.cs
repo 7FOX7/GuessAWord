@@ -22,5 +22,7 @@ namespace GuessAWord.Web.Services
 
             return user; 
         }
+
+        public static bool PhoneNumberRegistered(UserManager<ApplicationUser> userManager, string phoneNumber) => FindUserByPhoneNumber(userManager, phoneNumber) is not null;
     }
 }
