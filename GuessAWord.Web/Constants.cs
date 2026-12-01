@@ -62,6 +62,8 @@ namespace GuessAWord.Web
         ];
 
         // a dummy mailbox assigned to users registering with their phone number 
-        public static readonly string DUMMY_MAILBOX = "guessawordtemp.com"; 
+        public static readonly string DUMMY_MAILBOX = "guessawordtemp.com";
+
+        public static string GetFormattedExceptionMessage(Exception ex) => $"Exception Message: {ex.Message} | Inner Exception Message: {ex.InnerException?.Message} | Stack Trace: {ex.StackTrace}";
     }
 }
