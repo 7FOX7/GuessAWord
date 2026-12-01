@@ -11,6 +11,7 @@
 @inject SignInManager<ApplicationUser> SignInManager
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
+@inject Logger<UserName> Logger
 
 <PageTitle>Manage username</PageTitle>
 
@@ -82,7 +83,7 @@
         {
             if (Input.NewUserName is null || Input.NewUserName == username)
             {
-                throw new Exception("Your username is unchanged.");
+                throw new InvalidOperationException("Your username is unchanged.");
             }
 
             if (user is null)
@@ -107,37 +108,34 @@
 
             await ChangeUserName(); 
         }
+        // we know this is our exception, so, we can directly show it to the user
+        catch (InvalidOperationException ex)
+        {
+            message = $"Error: {ex.Message}";
+        }
         catch (Exception ex)
         {
-            // display an error with 'Error' prefix to make it look like an error (not a success message)
-            message = $"Error: {ex.Message}"; 
+            message = "Error: Something went wrong on our end. We couldn't change your username."; 
+            Logger.LogError("Something went wrong while changing the username: {exception}", GetFormattedExceptionMessage(ex)); 
         }
     }
 
     private async Task ChangeUserName()
     {
-        try
+        // hide a warning
+        PendingWarning = null;
+
+        var result = await UserManager.SetUserNameAsync(user!, Input.NewUserName);
+
+        // might fail if there's already a user with the same username
+        if (!result.Succeeded)
         {
-            // hide a warning
-            PendingWarning = null; 
-
-            var result = await UserManager.SetUserNameAsync(user!, Input.NewUserName);
-
-            // might fail if there's already a user with the same username
-            if (!result.Succeeded)
-            {
-                throw new Exception($"Username is already taken.");
-            }
-
-            message = "Username changed successfully.";
-            // re-assign username to avoid submitting the same username
-            username = await UserManager.GetUserNameAsync(user!);
+            throw new InvalidOperationException($"Username is already taken.");
         }
-        catch (Exception ex)
-        {
-            // display an error with 'Error' prefix to make it look like an error (not a success message)
-            message = $"Error: {ex.Message}";
-        }
+
+        message = "Username changed successfully.";
+        // re-assign username to avoid submitting the same username
+        username = await UserManager.GetUserNameAsync(user!);
     }
 
     private sealed class InputModel

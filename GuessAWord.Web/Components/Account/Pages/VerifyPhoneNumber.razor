@@ -97,9 +97,9 @@
         }
         catch (Exception ex)
         {
-            Logger.LogError($"Error occurred during phone number verification: Message: {ex.Message} | Inner Exception: {ex.InnerException}");
+            statusMessage = "Something went wrong on our end. Verification code couldn't be sent.";
 
-            statusMessage = "Error occurred during phone number verification.";
+            Logger.LogError($"Error occurred while sending a verification code: {GetFormattedExceptionMessage(ex)}");
             // NOTE: we're passing 'status message' as a url parameter rather than via .RedirectToWithStatus() because Account/Manage/PhoneNumber gets re-rendered twice - once on the server, and then once on the client. When it gets re-rendered on the client, HttpContext cookie (where status message is stored) doesn't survive => no status message is displayed on Account/Manage/PhoneNumber page
             RedirectManager.RedirectTo(ReturnUrl, new() { ["statusMessage"] = statusMessage });
         }
@@ -157,11 +157,10 @@
         }
         catch (Exception ex)
         {
-            Logger.LogError($"Error occurred during phone number verification: Message: {ex.Message} | Inner Exception: {ex.InnerException}");
+            statusMessage = "Something went wrong on our end. A phone number couldn't be verified.";
 
-            statusMessage = "Error occurred during phone number verification.";
-            
-            // 
+            Logger.LogError($"Error occurred while verifying a phone number: {GetFormattedExceptionMessage(ex)}");
+
             if (ReturnUrl == "Account/Login")
             {
                 RedirectManager.RedirectToWithStatus(ReturnUrl, statusMessage, HttpContext); 

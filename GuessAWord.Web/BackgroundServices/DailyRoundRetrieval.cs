@@ -9,11 +9,11 @@ using static GuessAWord.Web.Constants;
 
 namespace GuessAWord.Web.BackgroundServices
 {
-    internal class DailyRoundRetrieval(IDbContextFactory<ApplicationDbContext> dbContextFactory, IServiceProvider serviceProvider) : BackgroundService
+    internal class DailyRoundRetrieval(IDbContextFactory<ApplicationDbContext> dbContextFactory, IServiceProvider serviceProvider, ILogger<DailyRoundRetrieval> logger) : BackgroundService
     {
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            Console.WriteLine("Hangfire jobs started successfully!");
+            logger.LogInformation("Hangfire jobs started successfully!");
             // question: if I create a dbcontext here, will it always be the same instance of the dbcontext until we restart the host? 
             // answer: Yes, you are correct. ExecuteAsync is called only once when the background service is first started, and it will not be called again until the background service is restarted (e.g., on host restart). Therefore, the DbContext instance created in ExecuteAsync will be the same instance passed to the Ensurer.DailyRoundCreated method during that execution of the background service. However, if the background service is restarted, a new instance of the DbContext will be created when ExecuteAsync is called again.
 
@@ -28,7 +28,7 @@ namespace GuessAWord.Web.BackgroundServices
         {
             try
             {
-                Console.WriteLine("Starting Daily Round retrieval..."); 
+                logger.LogInformation("Starting Daily Round retrieval..."); 
                 // extract the resilience pipeline from the service provider directly because we can't inject the resilience pipeline without using the key
                 var resiliencePipeline = serviceProvider.GetRequiredKeyedService<ResiliencePipeline>("webResiliencePipeline");
                 // get the notify service
@@ -49,12 +49,12 @@ namespace GuessAWord.Web.BackgroundServices
                 });
 
                 // do something with the daily round
-                Console.WriteLine("Successfully retrieved a Daily Round!");
+                logger.LogInformation("Successfully retrieved a Daily Round!");
             }
             catch (Exception ex)
             {
                 // log the exception
-                Console.WriteLine($"An error occurred while retrieving a Daily Round at midnight: {ex.Message}");
+                logger.LogError("Something went wrong while retrieving a Daily Round at midnight: {exception}", GetFormattedExceptionMessage(ex));
             }
         }
     }

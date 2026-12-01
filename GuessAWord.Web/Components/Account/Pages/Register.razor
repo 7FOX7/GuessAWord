@@ -162,7 +162,7 @@
                     break; 
 
                 default: 
-                    throw new InvalidOperationException("No matchine registration type. Failed to setup the username."); 
+                    throw new Exception("No matchine registration type. Failed to setup the username."); 
             }
 
             await UserStore.SetUserNameAsync(user, userName, CancellationToken.None);
@@ -211,11 +211,11 @@
         {
             var identityError = new IdentityError
             {
-                Description = "Something went wrong on our end... Please try again."
+                Description = "Something went wrong on our end. Registration failed."
             }; 
             // show errors to users
             identityErrors = [identityError]; 
-            Logger.LogError($"Something went wrong: {ex.Message} | {ex.InnerException}"); 
+            Logger.LogError("Something went wrong while registering the user: {exception}", GetFormattedExceptionMessage(ex)); 
         }
     }
 

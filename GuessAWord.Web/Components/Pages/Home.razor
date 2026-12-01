@@ -266,7 +266,7 @@
             }
             catch (InvalidOperationException ex)
             {
-                Logger.LogError($"Invalid Operation Exception while showing top warnings: {GetFormattedExceptionMessage(ex)}");
+                Logger.LogWarning($"Invalid Operation Exception while showing top warnings: {GetFormattedExceptionMessage(ex)}");
             }
             catch (Exception ex)
             {

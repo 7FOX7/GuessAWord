@@ -74,9 +74,9 @@
         }
         catch (Exception ex)
         {
-            statusMessage = "Error: Something went wrong on our end... Please try again.";
+            statusMessage = "Error: Something went wrong on our end. We couldn't send you a verification code.";
 
-            Logger.LogError($"Something went wrong: {ex.Message} | {ex.InnerException}");
+            Logger.LogError("Something went wrong while sending a verification code: {exception}", GetFormattedExceptionMessage(ex));
         }
     }
 
