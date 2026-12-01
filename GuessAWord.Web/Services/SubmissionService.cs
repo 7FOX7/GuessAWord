@@ -46,10 +46,10 @@ namespace GuessAWord.Web.Services
                 throw new InvalidOperationException("The current round isn't open for submissions.");
             }
 
-            // check if a word was already submitted by a user
-            if (Ensurer.WordAlreadyTried(dbContext, normalizedInputText, dailyRoundId, userId))
+            // check if a word was already submitted for the current daily round to avoid duplicates and increase other players' chances of guessing the word
+            if (Ensurer.WordAlreadyTried(dbContext, normalizedInputText, dailyRoundId))
             {
-                throw new InvalidOperationException($"'{normalizedInputText}' was already tried.");
+                throw new InvalidOperationException($"The '{normalizedInputText}' has already beein tried this round.");
             }
         }
 

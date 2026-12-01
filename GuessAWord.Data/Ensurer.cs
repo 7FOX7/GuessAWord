@@ -46,9 +46,9 @@ namespace GuessAWord.Data
             return newDailyRound; 
         }
 
-        public static bool WordAlreadyTried(ApplicationDbContext dbContext, string text, int dailyRoundId, string userId)
+        public static bool WordAlreadyTried(ApplicationDbContext dbContext, string text, int dailyRoundId)
         {
-            return dbContext.TriedWords.Where(tw => tw.Text == text && tw.DailyRoundId == dailyRoundId && tw.UserId == userId).Any();
+            return dbContext.TriedWords.Where(tw => tw.Text == text && tw.DailyRoundId == dailyRoundId).Any();
         }
     }
 }
