@@ -58,7 +58,7 @@ namespace GuessAWord.Tests.UserRegistration
             // duplicate phone number
             await phoneNumberStore.SetPhoneNumberAsync(user2, phoneNumber, CancellationToken.None);
 
-            var existingUser = PhoneNumberService.FindByPhoneNumber(userManager, phoneNumber);
+            var existingUser = PhoneNumberService.FindUserByPhoneNumber(userManager, phoneNumber);
 
             Assert.NotNull(existingUser);
             // user's phone numbers are the same

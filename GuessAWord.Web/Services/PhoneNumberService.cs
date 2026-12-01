@@ -5,7 +5,7 @@ namespace GuessAWord.Web.Services
 {
     public static class PhoneNumberService
     {
-        public static ApplicationUser? FindByPhoneNumber(UserManager<ApplicationUser> userManager, string phoneNumber)
+        public static ApplicationUser? FindUserByPhoneNumber(UserManager<ApplicationUser> userManager, string phoneNumber)
         {
             // get all registered users
             var users = userManager.Users.ToList();

@@ -56,7 +56,7 @@
         try
         {
             // get a user by their phone number
-            var user = PhoneNumberService.FindByPhoneNumber(UserManager, Input.GetFullPhoneNumber()); 
+            var user = PhoneNumberService.FindUserByPhoneNumber(UserManager, Input.GetFullPhoneNumber()); 
 
             // if there's no user with this username (=> phone number was never used)
             if (user is null)
