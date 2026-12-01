@@ -463,7 +463,7 @@
                 guess.TriedAtUTC,
                 guess.IsCorrect,
                 guess.UserId))
-            .Take(8)
+            .Take(18)
             .ToListAsync();
 
     private async Task RefreshCountdown(DailyRound dailyRound)
