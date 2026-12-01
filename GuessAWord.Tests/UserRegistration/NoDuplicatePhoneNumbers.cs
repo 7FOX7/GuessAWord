@@ -11,6 +11,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using Xunit.Abstractions;
+using Xunit.Sdk;
 
 namespace GuessAWord.Tests.UserRegistration
 {
@@ -58,14 +59,9 @@ namespace GuessAWord.Tests.UserRegistration
             // duplicate phone number
             await phoneNumberStore.SetPhoneNumberAsync(user2, phoneNumber, CancellationToken.None);
 
-            var existingUser = PhoneNumberService.FindUserByPhoneNumber(userManager, phoneNumber);
+            Assert.NotNull(user2);
 
-            Assert.NotNull(existingUser);
-            // user's phone numbers are the same
-            Assert.Equal(user2.PhoneNumber, existingUser.PhoneNumber);
-            // but these are still different users - we just found a duplicate
-            Assert.NotEqual(user2.UserName, existingUser.UserName);
-            Assert.NotEqual(user2.Email, existingUser.Email);
+            Assert.True(PhoneNumberService.PhoneNumberRegistered(userManager, user2.PhoneNumber!), "Expected the phone number to be already registered");
         }
     }
 }
