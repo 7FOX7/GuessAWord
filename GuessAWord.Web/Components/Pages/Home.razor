@@ -264,15 +264,19 @@
                     await LoadCustomWarningsAsync(userId);
                 }
             }
+            catch (InvalidOperationException ex)
+            {
+                Logger.LogError($"Invalid Operation Exception while showing top warnings: {GetFormattedExceptionMessage(ex)}");
+            }
             catch (Exception ex)
             {
-                Logger.LogError($"Couldn't show top warnings: Message: {ex.Message} | InnerException: {ex.InnerException}");
+                Logger.LogError($"Something went wrong while trying to show top warnings: {GetFormattedExceptionMessage(ex)}");
             }
         }
         catch (Exception ex)
         {
             CustomErrorMessage = "Today's challenge couldn't be loaded. Please refresh the page to try again.";
-            Logger.LogError($"An error occurred while retrieving the daily round for the page: {ex.Message}");
+            Logger.LogError($"Something went wrong while trying to load the challenge: {GetFormattedExceptionMessage(ex)}");
         }
         finally
         {
@@ -285,7 +289,7 @@
         var user = await UserManager.FindByIdAsync(userId);
         if (user is null)
         {
-            throw new Exception("Couldn't find a user using id");
+            throw new InvalidOperationException("Couldn't find a user using id");
         }
 
         if (user.EmailConfirmed && user.Email is not null && user.UserName is not null &&
@@ -376,15 +380,12 @@
             var userId = await GetUserId();
             if (string.IsNullOrEmpty(userId))
             {
-                throw new Exception("Please sign in before submitting a guess.");
+                throw new InvalidOperationException("Please sign in before submitting a guess.");
             }
 
             var normalizedGuess = Input.Guess.ToLower();
-            string? message = await SubmissionService.ValidateInput(normalizedGuess, dailyRoundId, userId);
-            if (!string.IsNullOrEmpty(message))
-            {
-                throw new Exception(message);
-            }
+            // won't return anything on successful validation. exception will be thrown if validation fails
+            await SubmissionService.ValidateInput(normalizedGuess, dailyRoundId, userId);
 
             // daily round is considered finished only when the guess was correct AND we saved the winner
             bool isCorrect = await SubmissionService.GuessAWord(normalizedGuess, dailyRoundId, userId);
@@ -393,10 +394,20 @@
 
             await RefreshRoundGuessesAsync(userId, dailyRoundId);
         }
+        catch (ArgumentException ex)
+        {
+            CustomErrorMessage = $"Submission failed: {ex.Message}";
+            Logger.LogError($"Argument exception during word submission: {GetFormattedExceptionMessage(ex)}");
+        }
+        catch (InvalidOperationException ex)
+        {
+            CustomErrorMessage = $"Submission failed: {ex.Message}";
+            Logger.LogWarning($"Invalid operation exception during word submission: {GetFormattedExceptionMessage(ex)}");
+        }
         catch (Exception ex)
         {
-            CustomErrorMessage = $"We couldn't complete your submission: {ex.Message}";
-            Logger.LogError($"Something went wrong while validating a word: {ex.Message}");
+            CustomErrorMessage = $"Submission failed: {ex.Message}";
+            Logger.LogError($"Something went wrong during word submission: {GetFormattedExceptionMessage(ex)}");
         }
         finally
         {
@@ -435,7 +446,7 @@
         catch (Exception ex)
         {
             GuessHistoryErrorMessage = "The round's guesses couldn't be refreshed.";
-            Logger.LogError($"Something went wrong while loading round guesses: {ex.Message}");
+            Logger.LogError($"Something went wrong while loading round guesses: {GetFormattedExceptionMessage(ex)}");
         }
     }
 

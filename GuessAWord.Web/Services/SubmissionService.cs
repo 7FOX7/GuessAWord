@@ -23,41 +23,34 @@ namespace GuessAWord.Web.Services
 
         // NOTE: a tried word will only be returned if we that's correct / incorrect. Null is returned in cases word could not be verified - for example, it was already submitted or user has not attempts left
         // "
-        public async Task<string?> ValidateInput(string normalizedInputText, int dailyRoundId, string userId)
+        public async Task ValidateInput(string normalizedInputText, int dailyRoundId, string userId)
         {
             if (string.IsNullOrEmpty(normalizedInputText) || dailyRoundId <= 0 || string.IsNullOrEmpty(userId))
             {
-                throw new ArgumentException("Not all arguments were provided");
+                throw new ArgumentException("One or more arguments are missing.");
             }
             // create db context using a factory, and then dispose it after the method is done
             using var dbContext = await dbContextFactory.CreateDbContextAsync();
             
+            var currentDailyRound = await dbContext.DailyRounds.AsNoTracking().Where(d => d.Id == dailyRoundId).FirstOrDefaultAsync() ?? throw new ArgumentException($"No daily round with id {dailyRoundId} was found.");
+
             // if we already have a winner for the current daily round - reject all submissions
-            var currentDailyRound = await dbContext.DailyRounds.AsNoTracking().Where(d => d.Id == dailyRoundId).FirstOrDefaultAsync();
-
-            if (currentDailyRound is null)
-            {
-                return "The current round could not be found";
-            }
-
             if (currentDailyRound.WinnerUserId != null)
             {
-                return "The current round is finished. No new submissions will be considered";
+                throw new InvalidOperationException("There's already a winner for the current daily round. No new submissions will be accepted.");
             }
 
             var now = DateTimeOffset.UtcNow;
             if (now < currentDailyRound.StartsAtUTC || now >= currentDailyRound.EndsAtUTC)
             {
-                return "The current round is not open for submissions";
+                throw new InvalidOperationException("The current round isn't open for submissions.");
             }
 
             // check if a word was already submitted by a user
             if (Ensurer.WordAlreadyTried(dbContext, normalizedInputText, dailyRoundId, userId))
             {
-                return $"'{normalizedInputText}' was already tried.";
+                throw new InvalidOperationException($"'{normalizedInputText}' was already tried.");
             }
-
-            return null;
         }
 
         // Daily round will only be returned if we have a winner. If null is returned that means a user guess was incorrect
@@ -65,7 +58,7 @@ namespace GuessAWord.Web.Services
         {
             if (string.IsNullOrEmpty(normalizedInputText) || dailyRoundId <= 0 || string.IsNullOrEmpty(userId))
             {
-                throw new ArgumentException("Not all arguments are provided");
+                throw new ArgumentException("One or more arguments are missing.");
             }
 
             string cachedWord = await GetCachedWordAsync(dailyRoundId); 
@@ -82,19 +75,19 @@ namespace GuessAWord.Web.Services
             // if 'isFinished' is true, that means we saved the word successfully and determined a winner (the guess was correct)
             // if 'isFinished' is false, that means we saved the word successfully but didn't determine a winner (the guess was incorrect)
             // if 'isFinished' is null, that means at some point an exception was thrown and we rolled back both saving a guess and determining a winner
-            bool isFinished = await DetermineDailyRoundOutcomeAsync(triedWord) ?? throw new Exception("Couldn't determine the outcome for the daily round");
+            bool isFinished = await DetermineDailyRoundOutcomeAsync(triedWord); 
 
             return isFinished; 
         }
 
         // this method will be used to determine who a winner will be for the current daily round
         // NOTE: daily round will be returned only if we determined a winner successfully
-        public async Task<bool?> DetermineDailyRoundOutcomeAsync(TriedWord triedWord)
+        public async Task<bool> DetermineDailyRoundOutcomeAsync(TriedWord triedWord)
         {
             using var dbContext = await dbContextFactory.CreateDbContextAsync();
             // begin a transaction
             using var transaction = await dbContext.Database.BeginTransactionAsync();
-            DailyRound? currentDailyRound = null;
+            DailyRound currentDailyRound = await dbContext.DailyRounds.AsNoTracking().FirstAsync(d => d.Id == triedWord.DailyRoundId);
 
             try
             {
@@ -108,12 +101,12 @@ namespace GuessAWord.Web.Services
                 // in theory, the number of affected rows should always be one, in case it's not - throw an exception
                 if (affectedUserRows != 1)
                 {
-                    throw new InvalidOperationException("The submitting user could not be found");
+                    throw new InvalidOperationException("Submitting guesses at the same time isn't allowed.", new Exception($"Failed to update 'LockVersion' for the user submitting a guess. User id: {triedWord.UserId} | Affected rows: {affectedUserRows}"));
                 }
 
                 // serialize every submission for this round, regardless of which user submitted it
                 int affectedRoundRows = await dbContext.DailyRounds
-                    .Where(d => d.Id == triedWord.DailyRoundId)
+                    .Where(d => d.Id == currentDailyRound.Id)
                     .ExecuteUpdateAsync(setters => setters
                         .SetProperty(
                             d => d.SubmissionLockVersion,
@@ -121,19 +114,17 @@ namespace GuessAWord.Web.Services
 
                 if (affectedRoundRows != 1)
                 {
-                    throw new InvalidOperationException("The current round could not be found");
+                    throw new InvalidOperationException("Submitting guesses at the same time isn't allowed.", new Exception($"Failed to update 'SubmissionLockVersion' for the current daily round. Daily round id: {currentDailyRound.Id} | Affected rows: {affectedRoundRows}"));
                 }
-
-                currentDailyRound = await dbContext.DailyRounds.AsNoTracking().FirstAsync(d => d.Id == triedWord.DailyRoundId);
 
                 var submissionTime = DateTimeOffset.UtcNow;
 
                 // count attempts in this transaction after the user and round locks are held
-                int attemptsUsed = await attemptsService.GetAttemptsUsed(triedWord.UserId, triedWord.DailyRoundId);  
+                int attemptsUsed = await attemptsService.GetAttemptsUsed(triedWord.UserId, currentDailyRound.Id);  
                 // if a user used all their attempts - throw an error
                 if (attemptsUsed >= MAX_ATTEMPTS)
                 {
-                    throw new InvalidOperationException("Max attempt limit is reached");
+                    throw new InvalidOperationException("Max attempt limit is reached.", new Exception($"User id: {triedWord.UserId}."));
                 }
 
                 // add a new tried word 
@@ -171,29 +162,27 @@ namespace GuessAWord.Web.Services
                 // if the number of affected rows is 0 (this might happen if the second transaction fails to execute because it can't override a daily round which already has a winner (from the first transaction)) 
                 if (affectedRows == 0)
                 {
-                    throw new InvalidOperationException("The current round is no longer available for submissions");
+                    throw new InvalidOperationException("There's already a winner for the current daily round. No new submissions will be accepted.");
                 }
 
                 // update the current balance and transactions for the current user and store them in cache
                 await balanceService.DepositAsync(dbContext, triedWord.UserId); 
 
                 // get an updated daily round
-                currentDailyRound = await dbContext.DailyRounds.AsNoTracking().FirstAsync(d => d.Id == triedWord.DailyRoundId);
+                currentDailyRound = await dbContext.DailyRounds.AsNoTracking().FirstAsync(d => d.Id == currentDailyRound.Id);
 
                 // commit a transaction
                 await transaction.CommitAsync();
             }
-            catch (InvalidOperationException ex)
+            catch (InvalidOperationException)
             {
-                Console.WriteLine(ex.Message);
                 await transaction.RollbackAsync();
-                return null;
+                throw; 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                Console.WriteLine($"Something went wrong during a transaction: {ex.Message}");
                 await transaction.RollbackAsync();
-                return null;
+                throw; 
             }
 
             // trigger the outcome notification only after the winning submission commits
@@ -202,9 +191,9 @@ namespace GuessAWord.Web.Services
                 // NOTE: trigger all notifications from SERVICES; don't have a page that's subscribed to a certain event and generates that event itself. => don't have a home page subscribed to the event to receive a daily round that triggers that event itself
                 await notifyService.Update("daily-round-outcome", currentDailyRound);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                Console.WriteLine($"The winning submission committed, but its notification failed: {ex.Message}");
+                throw; 
             }
 
             return true;
@@ -230,7 +219,7 @@ namespace GuessAWord.Web.Services
                 Word guessedWord = dbContext.DailyRounds.AsNoTracking().Where(d => d.Id == dailyRoundId).Select(d => d.Word).First();
                 // by returning you store the guessed word in cache, and next time you're extracting the word from cache
                 return guessedWord.Text;
-            }) ?? throw new Exception("Guessed word is not found in cache or in the database");
+            }) ?? throw new Exception("Failed to extract the guessed word.", new Exception("It's not found in cache or database."));
 
             return cachedWord;
         }
