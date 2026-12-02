@@ -52,6 +52,9 @@
     [SupplyParameterFromQuery]
     private string ReturnUrl { get; set; } = "";
 
+    [SupplyParameterFromQuery]
+    private bool SendMessageInParams { get; set; } = false;
+
     // should only be supplied when we're resetting a password for phone (callback url is Account/ResetPassword in this case)
     [SupplyParameterFromQuery]
     private string? CallbackUrl { get; set; }
@@ -72,7 +75,13 @@
         if (UserId is null || PhoneNumber is null)
         {
             // NOTE: we're passing 'status message' as a url parameter rather than via .RedirectToWithStatus() because Account/Register gets re-rendered twice - once on the server, and then once on the client. When it gets re-rendered on the client, HttpContext cookie (where status message is stored) doesn't survive => no status message is displayed on Account/Register page
-            RedirectManager.RedirectTo(ReturnUrl, new() { ["statusMessage"] = "Error: Invalid user." });
+            CustomRedirect.RedirectTo(
+                RedirectManager, 
+                message: "Error: Invalid user.", 
+                ReturnUrl, 
+                SendMessageInParams, 
+                httpContext: HttpContext
+            ); 
             return;
         }
 
@@ -83,7 +92,13 @@
             if (user is null)
             {
                 // NOTE: we're passing 'status message' as a url parameter rather than via .RedirectToWithStatus() because Account/Register gets re-rendered twice - once on the server, and then once on the client. When it gets re-rendered on the client, HttpContext cookie (where status message is stored) doesn't survive => no status message is displayed on Account/Register page
-                RedirectManager.RedirectTo(ReturnUrl, new() { ["statusMessage"] = "Error: Invalid user." });
+                CustomRedirect.RedirectTo(
+                    RedirectManager,
+                    message: "Error: Invalid user.",
+                    ReturnUrl,
+                    SendMessageInParams,
+                    httpContext: HttpContext
+                );
                 return;
             }
 
@@ -101,7 +116,13 @@
 
             Logger.LogError($"Error occurred while sending a verification code: {GetFormattedExceptionMessage(ex)}");
             // NOTE: we're passing 'status message' as a url parameter rather than via .RedirectToWithStatus() because Account/Manage/PhoneNumber gets re-rendered twice - once on the server, and then once on the client. When it gets re-rendered on the client, HttpContext cookie (where status message is stored) doesn't survive => no status message is displayed on Account/Manage/PhoneNumber page
-            RedirectManager.RedirectTo(ReturnUrl, new() { ["statusMessage"] = statusMessage });
+            CustomRedirect.RedirectTo(
+                RedirectManager,
+                message: statusMessage,
+                ReturnUrl,
+                SendMessageInParams,
+                httpContext: HttpContext
+            );
         }
     }
 
@@ -144,7 +165,13 @@
                 statusMessage = "Thank you for verifying your phone number.";
 
                 // NOTE: we're passing 'status message' as a url parameter rather than via .RedirectToWithStatus() because Account/Manage/PhoneNumber gets re-rendered twice - once on the server, and then once on the client. When it gets re-rendered on the client, HttpContext cookie (where status message is stored) doesn't survive => no status message is displayed on Account/Manage/PhoneNumber page
-                RedirectManager.RedirectTo(ReturnUrl, new() { ["statusMessage"] = statusMessage });
+                CustomRedirect.RedirectTo(
+                   RedirectManager,
+                   message: statusMessage,
+                   ReturnUrl,
+                   SendMessageInParams,
+                   httpContext: HttpContext
+               );
             }
         }
         // during a redirect if NavigationException is thrown it will propagate to finish the redirect
@@ -158,12 +185,13 @@
 
             Logger.LogError($"Error occurred while verifying a phone number: {GetFormattedExceptionMessage(ex)}");
 
-            if (ReturnUrl == "Account/Login")
-            {
-                RedirectManager.RedirectToWithStatus(ReturnUrl, statusMessage, HttpContext); 
-            }
-            // NOTE: we're passing 'status message' as a url parameter rather than via .RedirectToWithStatus() because Account/Manage/PhoneNumber gets re-rendered twice - once on the server, and then once on the client. When it gets re-rendered on the client, HttpContext cookie (where status message is stored) doesn't survive => no status message is displayed on Account/Manage/PhoneNumber page
-            RedirectManager.RedirectTo(ReturnUrl, new() { ["statusMessage"] = statusMessage });
+            CustomRedirect.RedirectTo(
+               RedirectManager,
+               message: statusMessage,
+               ReturnUrl,
+               SendMessageInParams,
+               httpContext: HttpContext
+           );
         }
     }
 
