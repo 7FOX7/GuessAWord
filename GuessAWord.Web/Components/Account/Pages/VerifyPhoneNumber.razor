@@ -153,11 +153,18 @@
                 }
 
                 // also confirm the email (randomly generated) because without a confirmed email we won't be able to login even with a confirmed phone number
-                user.EmailConfirmed = true;
+
+                // preserve the previous email confirmed status, so, when a user is registering (their email isn't confirmed) - it's set back to 'not confirmed' if a phone number change fails. Otherwise, if user's email is already confirmed - it's set back to confirmed after a phone number change fails
+                bool previousEmailConfirmed = user.EmailConfirmed;
+
+                // will be true if a phone number change is successful
+                user.EmailConfirmed = true; 
                 var result = await UserManager.ChangePhoneNumberAsync(user, PhoneNumber!, Input.UserCode);
 
                 if (!result.Succeeded)
                 {
+                    // if a change fails - set to to the previous state.
+                    user.EmailConfirmed = previousEmailConfirmed; 
                     statusMessage = $"Error: {string.Join(", ", result.Errors.Select(error => error.Description))}";
                     return;
                 }
