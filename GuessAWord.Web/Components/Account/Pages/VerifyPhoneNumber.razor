@@ -131,12 +131,9 @@
                     return; 
                 }
 
-                // change the phone number only when codes match
-                user.PhoneNumber = PhoneNumber!;
-                user.PhoneNumberConfirmed = true;
                 // also confirm the email (randomly generated) because without a confirmed email we won't be able to login even with a confirmed phone number
                 user.EmailConfirmed = true;
-                var result = await UserManager.UpdateAsync(user);
+                var result = await UserManager.ChangePhoneNumberAsync(user, PhoneNumber!, Input.UserCode);
 
                 if (!result.Succeeded)
                 {

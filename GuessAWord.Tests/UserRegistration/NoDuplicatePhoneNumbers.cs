@@ -39,6 +39,7 @@ namespace GuessAWord.Tests.UserRegistration
 
             // phone number will be shared between users
             string phoneNumber = "+1234567890";
+            string uniquePhoneNumber = "+1098765432"; 
             // create the first user
             var user1 = AuthHelper.CreateUser();
 
@@ -48,7 +49,6 @@ namespace GuessAWord.Tests.UserRegistration
 
             // add the first user
             var result1 = await userManager.CreateAsync(user1);
-
             Assert.True(result1.Succeeded);
 
             // create the second user
@@ -61,7 +61,20 @@ namespace GuessAWord.Tests.UserRegistration
 
             Assert.NotNull(user2);
 
-            Assert.True(PhoneNumberService.PhoneNumberRegistered(userManager, user2.PhoneNumber!), "Expected the phone number to be already registered");
+            // try to add the second user with a duplicate phone number
+            var result2 = await userManager.CreateAsync(user2);
+            Assert.False(result2.Succeeded);
+            Assert.Contains("DuplicatePhoneNumber", result2.Errors.FirstOrDefault()?.Code);
+
+            // change the second user's phone number so it's not a duplicate
+            var result3 = await userManager.ChangePhoneNumberAsync(user2, uniquePhoneNumber, "123456");
+            Assert.True(result3.Succeeded);
+            Assert.Contains(uniquePhoneNumber, user2.PhoneNumber);
+
+            // try to update with a duplicate phone number
+            await userManager.ChangePhoneNumberAsync(user2, phoneNumber, "123456");
+            Assert.False(result2.Succeeded);
+            Assert.Contains("DuplicatePhoneNumber", result2.Errors.FirstOrDefault()?.Code);
         }
     }
 }

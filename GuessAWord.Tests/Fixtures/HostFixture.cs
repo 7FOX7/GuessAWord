@@ -1,5 +1,6 @@
 ﻿using GuessAWord.Data.Contexts;
 using GuessAWord.Data.Entities;
+using GuessAWord.Web.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -56,13 +57,14 @@ namespace GuessAWord.Tests.Fixtures
                     {
                         options.SignIn.RequireConfirmedEmail = false;
                         options.SignIn.RequireConfirmedAccount = false;
-                        // Match the Identity schema in the existing migration snapshot.
-                        options.Stores.SchemaVersion = IdentitySchemaVersions.Version1;
+                        // Match the application Identity schema and migration snapshot.
+                        options.Stores.SchemaVersion = IdentitySchemaVersions.Version3;
 
                         options.User.RequireUniqueEmail = true; 
                     })
                     .AddEntityFrameworkStores<ApplicationDbContext>()
-                    .AddSignInManager(); 
+                    .AddSignInManager()
+                    .AddUserValidator<UniquePhoneNumberValidator>();
                 });
 
                 // add authentication middlewares

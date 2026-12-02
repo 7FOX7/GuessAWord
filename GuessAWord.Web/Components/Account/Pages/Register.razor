@@ -143,20 +143,6 @@
                     await phoneNumberStore.SetPhoneNumberAsync(user, Input.GetFullPhoneNumber(), CancellationToken.None);
                     // username will match the phone number
                     userName = Input.GetFullPhoneNumber();
-
-                    // make sure there are no users with the same phone number
-                    if (PhoneNumberService.PhoneNumberRegistered(UserManager, Input.GetFullPhoneNumber()))
-                    {
-                        var identityError = new IdentityError
-                        {
-                            Description = "User with the same phone number already exists."
-                        };
-
-                        // show errors to users
-                        identityErrors = [identityError];
-
-                        return; 
-                    }
                     break; 
 
                 default: 

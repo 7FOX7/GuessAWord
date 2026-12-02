@@ -104,7 +104,8 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
     })
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddSignInManager()
-    .AddDefaultTokenProviders();
+    .AddDefaultTokenProviders()
+    .AddUserValidator<UniquePhoneNumberValidator>();
 
 builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentitySendGridEmailSender>();
 builder.Services.AddSingleton<SMSMessageService>(); 

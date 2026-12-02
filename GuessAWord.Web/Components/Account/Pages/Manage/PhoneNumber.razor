@@ -3,7 +3,6 @@
 @rendermode InteractiveServer
 
 @using System.Text
-@using GuessAWord.Web.Services
 @using Microsoft.AspNetCore.Identity
 
 @inject UserManager<ApplicationUser> UserManager
@@ -116,13 +115,6 @@
         {
             StatusMessage = "Error: Your phone number is unchanged.";
             return;
-        }
-
-        // check if there's already registered phone number - don't let users change to a phone number which is already registered
-        if (PhoneNumberService.PhoneNumberRegistered(UserManager, Input.GetFullPhoneNumber()))
-        {
-            StatusMessage = "Error: User with the same phone number already exists."; 
-            return; 
         }
 
         if (user is null)
