@@ -42,7 +42,7 @@
 @code {
     private string? statusMessage;
 
-    private string ReturnUrl { get; set; } = "";
+    private string ReturnUrl { get; set; } = "Account/VerifyPhoneNumber";
 
     [SupplyParameterFromForm]
     private InputModel Input { get; set; } = default!;
@@ -58,16 +58,13 @@
         {
             // get a user by their phone number
             var user = await UserManager.Users.FirstOrDefaultAsync(u => u.PhoneNumber == Input.GetFullPhoneNumber());
+            string? userId = null; 
 
-            // if there's no user with this username (=> phone number was never used)
-            if (user is null)
+            // don't reveal that a user with this phone number doesn't exist
+            if (user is not null)
             {
-                statusMessage = "Error: No user registered with this phone number.";
-                return;
+                userId = await UserManager.GetUserIdAsync(user);
             }
-
-            // otherwise, navigate them to the page where they'll need to enter a verification code
-            var userId = await UserManager.GetUserIdAsync(user);
             
             RedirectManager.RedirectTo(
             "Account/VerifyPhoneNumber",
