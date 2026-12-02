@@ -49,7 +49,7 @@ namespace GuessAWord.Web.Services
             // check if a word was already submitted for the current daily round to avoid duplicates and increase other players' chances of guessing the word
             if (Ensurer.WordAlreadyTried(dbContext, normalizedInputText, dailyRoundId))
             {
-                throw new InvalidOperationException($"The '{normalizedInputText}' has already beein tried this round.");
+                throw new InvalidOperationException($"The '{normalizedInputText}' has already been tried this round.");
             }
         }
 
