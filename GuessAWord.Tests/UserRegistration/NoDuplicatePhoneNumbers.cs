@@ -19,9 +19,12 @@ namespace GuessAWord.Tests.UserRegistration
     {
         private readonly IHost host;
 
-        public NoDuplicatePhoneNumbers(HostFixture hostFixture)
+        private readonly ITestOutputHelper output;
+
+        public NoDuplicatePhoneNumbers(HostFixture hostFixture, ITestOutputHelper output)
         {
             host = hostFixture.Host;
+            this.output = output;
         }
 
         [Fact]
@@ -67,14 +70,15 @@ namespace GuessAWord.Tests.UserRegistration
             Assert.Contains("DuplicatePhoneNumber", result2.Errors.FirstOrDefault()?.Code);
 
             // change the second user's phone number so it's not a duplicate
-            var result3 = await userManager.ChangePhoneNumberAsync(user2, uniquePhoneNumber, "123456");
+            await phoneNumberStore.SetPhoneNumberAsync(user2, uniquePhoneNumber, CancellationToken.None);
+            var result3 = await userManager.CreateAsync(user2);
             Assert.True(result3.Succeeded);
-            Assert.Contains(uniquePhoneNumber, user2.PhoneNumber);
 
-            // try to update with a duplicate phone number
-            await userManager.ChangePhoneNumberAsync(user2, phoneNumber, "123456");
-            Assert.False(result2.Succeeded);
-            Assert.Contains("DuplicatePhoneNumber", result2.Errors.FirstOrDefault()?.Code);
+            // after registering the second user with a unique phone number - try to set change their phone number to a duplicate
+            var token1 = await userManager.GenerateChangePhoneNumberTokenAsync(user2, phoneNumber);
+            var result4 = await userManager.ChangePhoneNumberAsync(user2, phoneNumber, token1);
+            Assert.False(result4.Succeeded);
+            Assert.Contains("DuplicatePhoneNumber", result4.Errors.FirstOrDefault()?.Code);
         }
     }
 }

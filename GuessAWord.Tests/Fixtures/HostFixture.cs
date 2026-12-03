@@ -63,6 +63,8 @@ namespace GuessAWord.Tests.Fixtures
                     })
                     .AddEntityFrameworkStores<ApplicationDbContext>()
                     .AddSignInManager()
+                    // add this to be able to generate phone tokens when changing a phone number => `GenerateChangePhoneNumberTokenAsync()` will throw an error if you don't call `.AddDefaultTokenProviders()`
+                    .AddDefaultTokenProviders()
                     .AddUserValidator<UniquePhoneNumberValidator>();
                 });
 
