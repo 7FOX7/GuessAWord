@@ -56,9 +56,8 @@ namespace GuessAWord.Tests.Fixtures
                     services.AddIdentityCore<ApplicationUser>(options =>
                     {
                         options.SignIn.RequireConfirmedEmail = false;
-                        options.SignIn.RequireConfirmedAccount = false;
-                        // Match the application Identity schema and migration snapshot.
-                        options.Stores.SchemaVersion = IdentitySchemaVersions.Version3;
+                        options.SignIn.RequireConfirmedAccount = false; 
+                        options.Stores.SchemaVersion = IdentitySchemaVersions.Version1;
 
                         options.User.RequireUniqueEmail = true; 
                     })
