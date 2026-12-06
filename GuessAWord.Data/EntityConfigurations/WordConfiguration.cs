@@ -27,6 +27,9 @@ namespace GuessAWord.Data.EntityConfigurations
             builder.Property(p => p.Text)
                 .HasMaxLength(20);
 
+            builder.Property(p => p.Category)
+                .HasMaxLength(60); 
+
             // make sure the text is always unique
             builder.HasIndex(p => p.Text)
                 .IsUnique(); 
