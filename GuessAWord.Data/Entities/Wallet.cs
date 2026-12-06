@@ -8,7 +8,7 @@ namespace GuessAWord.Data.Entities
     {
         public int Id { get; set; }
         public decimal CurrentBalance { get; set; }
-        public string UserId { get; set; }
+        public required string UserId { get; set; }
         public virtual ApplicationUser User { get; set; }
     }
 }

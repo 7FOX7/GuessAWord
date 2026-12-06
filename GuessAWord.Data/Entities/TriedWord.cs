@@ -12,7 +12,7 @@ namespace GuessAWord.Data.Entities
         public DateTimeOffset TriedAtUTC { get; set; } = DateTimeOffset.UtcNow; 
         
         // for attempts - count how many user ids 
-        public string UserId { get; set; }
+        public required string UserId { get; set; }
         public virtual ApplicationUser User { get; set; }
 
         // this will be used to refer to a certain date when a word was tried
