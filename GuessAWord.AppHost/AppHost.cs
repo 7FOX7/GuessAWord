@@ -6,7 +6,7 @@ Env.Load(".env");
 var builder = DistributedApplication.CreateBuilder(args);
 
 const string PROJECT_NAME = "GuessAWord";
-const string OPEN_AI_MODEL = "gpt-4o-mini";
+const string OPEN_AI_MODEL = "gpt-6-luna";
 
 // NOTE: 
 // use 'Development' volume all the time, unless you need to check production data records
