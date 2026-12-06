@@ -44,10 +44,11 @@ namespace GuessAWord.WordRetrievalService
                 // get all existing words we have so far
                 var allWords = await dbContext.Words.AsNoTracking().Select(w => w.Text).ToListAsync();
 
-                string promptList = allWords.Count == 0 ? "" : string.Join(", ", allWords); 
+                string promptList = allWords.Count == 0 ? "" : string.Join(", ", allWords);
 
+                int wordCount = (MAX_BATCH + MIN_BATCH) / 2; 
                 // a prompt to send to chat gpt
-                string prompt = $"Generate {(MAX_BATCH + MIN_BATCH) / 2} unique random words in lowercase with the number of characters between 3 and 20 that are NOT in this list: [{promptList}] \n\n NOTE: separate each word with a single comma (,) WITHOUT spaces. Expected format: apple,banana,car,microservice ...";
+                string prompt = $"Generate exactly {wordCount} unique random English words in lowercase each containing between 3 and 20 characters, that are NOT in this list: [{promptList}] \n\n Assign one relevant category to each generated word (e.g., ocean -> nature, cat -> animal, apple -> food, microservice -> tech).\n\nFollow these strict formatting rules:\n- Separate each word with a single comma (,) without spaces.\n- Place all {wordCount} categories after all {wordCount} words.\n- Separate the words section from the categories section with a single pipe character (|).\n- Separate each category with a single comma (,) without spaces.\n- Categories must be in lowercase and consist of a single word.\n- Categories must appear in the exact same order as their corresponding words.\n- Categories may be repeated, but generated words must be unique.\n- Return exactly {wordCount} words and {wordCount} corresponding categories.\n- Do not include explanations, quotation marks, markdown, spaces, or line breaks.\n\nExpected output format:\ncat,apple,microservice,ocean,hammer|animal,food,tech,nature,tool";
 
                 // chat client is already configured for us by Aspire
                 var chat = scope.ServiceProvider.GetRequiredService<IChatClient>(); 
