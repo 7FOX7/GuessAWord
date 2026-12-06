@@ -17,7 +17,7 @@ namespace GuessAWord.Data.Entities
         public decimal Amount { get; set; }
         public decimal BalanceBefore { get; set; }
         public decimal BalanceAfter { get; set; }
-        public string UserId { get; set; }
+        public required string UserId { get; set; }
         public virtual ApplicationUser User { get; set; }
     }
 }
