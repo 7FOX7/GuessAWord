@@ -83,7 +83,7 @@
     <section class="countdown-panel" aria-labelledby="countdown-heading">
         <h1 id="countdown-heading">Round ends in</h1>
         <p class="countdown-value" aria-live="off">@CountdownText</p>
-        <p class="countdown-caption">Today's word - @WordLength letters</p>
+        <p class="countdown-caption">Today's word - @WordLength letters. Category - @WordCategory</p>
     </section>
 
     <div class="game-grid">
@@ -198,6 +198,7 @@
     private DailyRound? DailyRound { get; set; }
     private string RoundDate { get; set; } = DateTime.UtcNow.ToShortDateString();
     private int WordLength { get; set; }
+    private string WordCategory { get; set; } = string.Empty; 
     private List<GuessEntry> RoundGuesses { get; set; } = [];
     private List<GuessEntry> MyGuesses { get; set; } = [];
     private EditContext editContext { get; set; } = default!;
@@ -238,11 +239,13 @@
             });
 
             var wordLength = await GetWordLengthAsync(dbContext, dailyRound);
+            string wordCategory = await GetWordCategoryAsync(dbContext, dailyRound); 
 
             DailyRound = dailyRound;
             CountdownTimer = new Timer(async (d) => await RefreshCountdown(dailyRound), null, TimeSpan.Zero, TimeSpan.FromSeconds(1));
             RoundDate = dailyRound.RoundDateUTC.ToShortDateString();
             WordLength = wordLength;
+            WordCategory = wordCategory; 
             await RefreshRoundGuessesAsync(userId, dailyRound.Id);
 
             // if we have a winner (for example, the event was triggered after we determined a winner for the current daily round), then display the winner info
@@ -485,6 +488,7 @@
     {
         using var dbContext = await dbContextFactory.CreateDbContextAsync();
         var wordLength = await GetWordLengthAsync(dbContext, dailyRound);
+        string wordCategory = await GetWordCategoryAsync(dbContext, dailyRound); 
         var guesses = await GetRoundGuessesAsync(dbContext, dailyRound.Id);
         var currentUserId = await GetUserId();
 
@@ -500,6 +504,7 @@
             DailyRound = dailyRound;
             RoundDate = dailyRound.RoundDateUTC.ToShortDateString();
             WordLength = wordLength;
+            WordCategory = wordCategory; 
             RoundGuesses = guesses;
             MyGuesses = currentUserId is null ? [] : guesses.Where(guess => guess.UserId == currentUserId).ToList();
             GuessHistoryErrorMessage = string.Empty;
@@ -542,6 +547,8 @@
 
     private static Task<int> GetWordLengthAsync(ApplicationDbContext dbContext, DailyRound dailyRound) =>
         dbContext.DailyRounds.AsNoTracking().Where(d => d.Id == dailyRound.Id).Select(d => d.Word.Text.Length).FirstAsync();
+
+    private static Task<string> GetWordCategoryAsync(ApplicationDbContext dbContext, DailyRound dailyRound) => dbContext.DailyRounds.AsNoTracking().Where(d => d.Id == dailyRound.Id).Select(d => d.Word.Category).FirstAsync(); 
 
     private static async Task<string> GetWinnerUserNameAsync(ApplicationDbContext dbContext, DailyRound dailyRound) 
     {
