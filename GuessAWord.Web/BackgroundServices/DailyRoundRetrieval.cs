@@ -26,36 +26,45 @@ namespace GuessAWord.Web.BackgroundServices
         [Queue(QUEUE_RETRIEVE_DAILY_ROUND)]
         public async Task RetrieveDailyRound()
         {
+            // get the notify service
+            var notifyService = serviceProvider.GetRequiredService<NotifyService<DailyRound>>();
+            var letterRevealService = serviceProvider.GetRequiredService<LetterRevealService>(); 
+
             try
             {
-                logger.LogInformation("Starting Daily Round retrieval..."); 
-                // extract the resilience pipeline from the service provider directly because we can't inject the resilience pipeline without using the key
-                var resiliencePipeline = serviceProvider.GetRequiredKeyedService<ResiliencePipeline>("webResiliencePipeline");
-                // get the notify service
-                var notifyService = serviceProvider.GetRequiredService<NotifyService<DailyRound>>();
+                var dailyRound = await GetDailyRoundAsync();
+                // call the Update() method and pass a new daily round
+                await notifyService.Update("dailyRoundRetrieval", dailyRound);
 
-                await resiliencePipeline.ExecuteAsync(async token =>
-                {
-                    // this will give us a scoped dbContext which is created from a singleton dbContextFactory service
-                    // NOTE: don't forget to dispose of the dbContext after using it. DbContextFacotry doesn't manage the lifetime of the DbContext instances it creates, so it's important to dispose of them when they are no longer needed to free up resources and avoid potential memory leaks.
-                    using var dbContext = await dbContextFactory.CreateDbContextAsync(token);
-
-                    // question: should I use ToLongDateString() for a more precise date format? or is ToShortDateString() enough?
-                    // answer: ToShortDateString() is enough for this purpose, as it provides a concise representation of the date without the time component. It will return a string in the format "MM/dd/yyyy" (or the equivalent format based on the current culture), which is sufficient for creating a DailyRound record based on the current date. Using ToLongDateString() would include additional information such as the day of the week and the full month name, which is not necessary for this use case.
-                    var dailyRound = await Ensurer.DailyRoundCreated(dbContext, DateOnly.Parse(DateTime.UtcNow.ToShortDateString()));
-
-                    // call the Update() method and pass a new daily round
-                    await notifyService.Update("dailyRoundRetrieval", dailyRound);
-                });
-
-                // do something with the daily round
-                logger.LogInformation("Successfully retrieved a Daily Round!");
+                // schedule letter reveals
+                await letterRevealService.ScheduleLetterReveals(dailyRound); 
             }
             catch (Exception ex)
             {
                 // log the exception
-                logger.LogError("Something went wrong while retrieving a Daily Round at midnight: {exception}", GetFormattedExceptionMessage(ex));
+                logger.LogError("Something went wrong while retrieving a Daily Round: {exception}", GetFormattedExceptionMessage(ex));
             }
+        }
+
+        private async Task<DailyRound> GetDailyRoundAsync()
+        {
+            // extract the resilience pipeline from the service provider directly because we can't inject the resilience pipeline without using the key
+            var resiliencePipeline = serviceProvider.GetRequiredKeyedService<ResiliencePipeline>("webResiliencePipeline");
+
+            var dailyRound = await resiliencePipeline.ExecuteAsync(async token =>
+            {
+                // this will give us a scoped dbContext which is created from a singleton dbContextFactory service
+                // NOTE: don't forget to dispose of the dbContext after using it. DbContextFacotry doesn't manage the lifetime of the DbContext instances it creates, so it's important to dispose of them when they are no longer needed to free up resources and avoid potential memory leaks.
+                using var dbContext = await dbContextFactory.CreateDbContextAsync(token);
+
+                // question: should I use ToLongDateString() for a more precise date format? or is ToShortDateString() enough?
+                // answer: ToShortDateString() is enough for this purpose, as it provides a concise representation of the date without the time component. It will return a string in the format "MM/dd/yyyy" (or the equivalent format based on the current culture), which is sufficient for creating a DailyRound record based on the current date. Using ToLongDateString() would include additional information such as the day of the week and the full month name, which is not necessary for this use case.
+                var dailyRound = await Ensurer.DailyRoundCreated(dbContext, DateOnly.Parse(DateTime.UtcNow.ToShortDateString()));
+
+                return dailyRound; 
+            });
+
+            return dailyRound ?? throw new Exception("Daily round is null."); 
         }
     }
 }
