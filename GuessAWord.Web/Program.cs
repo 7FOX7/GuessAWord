@@ -142,7 +142,7 @@ builder.Services.AddHangfire(config =>
 // register a hangfire server
 builder.Services.AddHangfireServer(options =>
 {
-    options.Queues = [QUEUE_RETRIEVE_DAILY_ROUND]; 
+    options.Queues = [QUEUE_RETRIEVE_DAILY_ROUND, QUEUE_REVEAL_LETTER]; 
 });
 
 builder.Services.AddBitBlazorUIExtrasServices();

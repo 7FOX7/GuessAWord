@@ -16,8 +16,9 @@ namespace GuessAWord.Web
 
         public static readonly int EMAIL_RESEND_DELAY = 90;
 
-        // hangfire queue
+        // hangfire queues
         public const string QUEUE_RETRIEVE_DAILY_ROUND = "retrieve-daily-round";
+        public const string QUEUE_REVEAL_LETTER = "reveal-letter";
 
         // determines what country codes will be displayed when a user is registering / signing in with a phone number
         public static readonly ICollection<BitCountry> PREFERRED_COUNTRIES =
