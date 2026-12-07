@@ -13,6 +13,7 @@
 @inject IDbContextFactory<ApplicationDbContext> dbContextFactory
 @inject IServiceProvider serviceProvider
 @inject NotifyService<DailyRound> NotifyService
+@inject NotifyService<char> NotifyLetterRevealService
 @inject SubmissionService SubmissionService
 @inject AttemptsService AttemptsService
 @inject UserManager<ApplicationUser> UserManager
@@ -218,6 +219,7 @@
         Input ??= new();
         editContext = new EditContext(Input);
         NotifyService.Notify += OnNotify;
+        NotifyLetterRevealService.Notify += OnNotifyLetterReveal; 
 
         try
         {
@@ -523,9 +525,18 @@
         });
     }
 
+    public async Task OnNotifyLetterReveal(string key, char letter)
+    {
+        await InvokeAsync(async () =>
+        {
+            StateHasChanged();
+        });
+    }
+
     public void Dispose()
     {
         NotifyService.Notify -= OnNotify;
+        NotifyLetterRevealService.Notify -= OnNotifyLetterReveal; 
         CountdownTimer?.Dispose();
     }
 
