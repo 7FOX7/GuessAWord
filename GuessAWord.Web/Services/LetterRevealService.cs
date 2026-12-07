@@ -29,6 +29,7 @@ namespace GuessAWord.Web.Services
             }
         }
 
+        [Queue(QUEUE_REVEAL_LETTER)]
         private async Task RevealLetterAsync(char letter, int dailyRoundId)
         {
             var notifyService = serviceProvider.GetRequiredService<NotifyService<char>>();
