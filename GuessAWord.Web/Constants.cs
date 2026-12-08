@@ -16,6 +16,8 @@ namespace GuessAWord.Web
 
         public static readonly int EMAIL_RESEND_DELAY = 90;
 
+        public static readonly int MAX_LETTER_HINTS = 2; 
+
         // hangfire queues
         public const string QUEUE_RETRIEVE_DAILY_ROUND = "retrieve-daily-round";
         public const string QUEUE_REVEAL_LETTER = "reveal-letter";
