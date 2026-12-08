@@ -114,8 +114,9 @@ builder.Services.AddSingleton<SMSMessageService>();
 builder.Services.AddSingleton<NotifyService<DailyRound>>();
 // Register a custom notify service to send owner-scoped balance and transaction updates after withdrawing
 builder.Services.AddSingleton<NotifyService<BalanceUpdateNotification>>();
-// Register a custom notify service to send a letter of a guessed word which is revealed after X time (hint)
-builder.Services.AddSingleton<NotifyService<char>>(); 
+// Register a custom notify service to send a revealed letter and its position.
+builder.Services.AddSingleton<NotifyService<LetterRevealNotification>>();
+builder.Services.AddSingleton<LetterRevealService>();
 
 builder.Services.AddResiliencePipeline("webResiliencePipeline", config =>
 {
