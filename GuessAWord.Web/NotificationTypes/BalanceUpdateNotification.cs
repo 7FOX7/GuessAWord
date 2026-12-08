@@ -1,6 +1,6 @@
 using GuessAWord.Data.Entities;
 
-namespace GuessAWord.Web.Services;
+namespace GuessAWord.Web.NotificationTypes;
 
 public sealed record BalanceUpdateNotification(string UserId, decimal Balance, List<BalanceTransaction> Transactions)
 {

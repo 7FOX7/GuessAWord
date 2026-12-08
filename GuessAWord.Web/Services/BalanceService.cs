@@ -1,6 +1,7 @@
 ﻿using GuessAWord.Data.Contexts;
 using GuessAWord.Data.Entities;
 using GuessAWord.Data.Enums;
+using GuessAWord.Web.NotificationTypes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using static GuessAWord.Web.Constants; 
