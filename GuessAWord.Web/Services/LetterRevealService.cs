@@ -43,7 +43,7 @@ namespace GuessAWord.Web.Services
                     await dbContext.SaveChangesAsync();
                     
                     // schedule a job, so a letter hint is revealed at its reveal time
-                    BackgroundJob.Schedule(() => RevealLetterAsync(dailyRound, letterHint.Entity.Id), TimeSpan.FromHours(revealTimes[i])); 
+                    BackgroundJob.Schedule(() => RevealLetterAsync(letterHint.Entity.Id), TimeSpan.FromHours(revealTimes[i])); 
                 }
             }
             catch (InvalidOperationException ex)
@@ -58,16 +58,19 @@ namespace GuessAWord.Web.Services
         }
 
         [Queue(QUEUE_REVEAL_LETTER)]
-        public async Task RevealLetterAsync(DailyRound dailyRound, int hintId)
+        public async Task RevealLetterAsync(int hintId)
         {
             try
             {
                 using var dbContext = await dbContextFactory.CreateDbContextAsync();
 
-                var letterHint = await dbContext.LetterHints.AsNoTracking().Where(h => h.Id == hintId && h.RevealedAtUTC == null).SingleOrDefaultAsync(); 
+                // this will extract the hint that:
+                // - hasn't been shown yet (h.RevealedAtUTC == null)
+                // - for the round that hasn't been finished yet (h.DailyRound.WinnerUserId == null)
+                var letterHint = await dbContext.LetterHints.AsNoTracking().Where(h => h.Id == hintId && h.RevealedAtUTC == null && h.DailyRound.WinnerUserId == null).SingleOrDefaultAsync(); 
 
-                // if letter hint is missing or we already have a winner - a hint won't be displayed
-                if (letterHint is null || dailyRound.WinnerUserId is not null)
+                // if letter hint is missing - a hint won't be displayed
+                if (letterHint is null)
                 {
                     return;
                 }
