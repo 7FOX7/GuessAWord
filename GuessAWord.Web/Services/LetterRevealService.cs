@@ -74,7 +74,9 @@ namespace GuessAWord.Web.Services
 
                 // mark the letter as 'revealed', so then we could display all revealed letters. those letters that weren't marked as 'revealed' won't be displayed 
                 letterHint.RevealedAtUTC = DateTimeOffset.UtcNow;
-                dbContext.LetterHints.Update(letterHint); 
+                dbContext.LetterHints.Update(letterHint);
+                // save changes immediately. otherwise, they won't be persisted
+                await dbContext.SaveChangesAsync();
 
                 var notifyService = serviceProvider.GetRequiredService<NotifyService<LetterRevealNotification>>();
 
