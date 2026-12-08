@@ -19,7 +19,8 @@ namespace GuessAWord.Data
         // ensure if a daily round matching a specific date exists. If not - create it
         public async static Task<DailyRound> DailyRoundCreated(ApplicationDbContext dbContext, DateOnly date) 
         {
-            var dailyRound = await dbContext.DailyRounds.AsNoTracking().Where(r => r.RoundDateUTC == date).FirstOrDefaultAsync();
+            // include a 'Word', so we coud reference it later (for example, when retrieving a word text) via 'dailyRound.Word' 
+            var dailyRound = await dbContext.DailyRounds.AsNoTracking().Where(r => r.RoundDateUTC == date).Include(d => d.Word).FirstOrDefaultAsync();
 
             // if daily round already exists just return it
             if (dailyRound != null)
