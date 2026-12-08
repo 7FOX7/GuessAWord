@@ -13,7 +13,7 @@
 @inject IDbContextFactory<ApplicationDbContext> dbContextFactory
 @inject IServiceProvider serviceProvider
 @inject NotifyService<DailyRound> NotifyService
-@inject NotifyService<char> NotifyLetterRevealService
+@inject NotifyService<LetterRevealNotification> NotifyLetterRevealService
 @inject SubmissionService SubmissionService
 @inject AttemptsService AttemptsService
 @inject UserManager<ApplicationUser> UserManager
@@ -84,6 +84,7 @@
         <h1 id="countdown-heading">Round ends in</h1>
         <p class="countdown-value" aria-live="off">@CountdownText</p>
         <p class="countdown-caption">Today's word - @WordLength letters. Category - @WordCategory</p>
+        <p class="revealed-word" aria-label="@($"Word revealed so far: {MaskedWord}")">@MaskedWord</p>
     </section>
 
     <div class="game-grid">
@@ -205,6 +206,9 @@
     private Timer? CountdownTimer { get; set; }
     private string? CountdownText { get; set; }
     private int AttemptsUsed { get; set; }
+    // int - letter position; char - the letter
+    private Dictionary<int, char> RevealedLetters { get; set; } = [];
+    private string MaskedWord => string.Join(' ', Enumerable.Range(0, WordLength).Select(index => RevealedLetters.TryGetValue(index, out var letter) ? letter.ToString() : "_"));
 
     [SupplyParameterFromForm]
     private InputModel Input { get; set; } = default!;
@@ -246,6 +250,7 @@
             RoundDate = dailyRound.RoundDateUTC.ToShortDateString();
             WordLength = wordLength;
             WordCategory = wordCategory; 
+            RevealedLetters = await GetRevealedLettersAsync(dbContext, dailyRound.Id);
             await RefreshRoundGuessesAsync(userId, dailyRound.Id);
 
             // if we have a winner (for example, the event was triggered after we determined a winner for the current daily round), then display the winner info
@@ -490,6 +495,7 @@
         int wordLength = await GetWordLengthAsync(dbContext, dailyRound);
         string wordCategory = await GetWordCategoryAsync(dbContext, dailyRound); 
         var guesses = await GetRoundGuessesAsync(dbContext, dailyRound.Id);
+        var revealedLetters = await GetRevealedLettersAsync(dbContext, dailyRound.Id);
         var currentUserId = await GetUserId();
 
         await InvokeAsync(async () =>
@@ -505,6 +511,7 @@
             RoundDate = dailyRound.RoundDateUTC.ToShortDateString();
             WordLength = wordLength;
             WordCategory = wordCategory; 
+            RevealedLetters = revealedLetters;
             RoundGuesses = guesses;
             MyGuesses = currentUserId is null ? [] : guesses.Where(guess => guess.UserId == currentUserId).ToList();
             GuessHistoryErrorMessage = string.Empty;
@@ -530,10 +537,12 @@
         });
     }
 
-    public async Task OnNotifyLetterReveal(string key, char letter)
+    public async Task OnNotifyLetterReveal(string key, LetterRevealNotification notification)
     {
-        await InvokeAsync(async () =>
+        await InvokeAsync(() =>
         {
+            // set "[letter position] = letter" in a dictionary 
+            RevealedLetters[notification.Index] = notification.Letter;
             StateHasChanged();
         });
     }
@@ -545,8 +554,7 @@
         CountdownTimer?.Dispose();
     }
 
-    private static Task<int> GetWordLengthAsync(ApplicationDbContext dbContext, DailyRound dailyRound) =>
-        dbContext.DailyRounds.AsNoTracking().Where(d => d.Id == dailyRound.Id).Select(d => d.Word.Text.Length).FirstAsync();
+    private static Task<int> GetWordLengthAsync(ApplicationDbContext dbContext, DailyRound dailyRound) => dbContext.DailyRounds.AsNoTracking().Where(d => d.Id == dailyRound.Id).Select(d => d.Word.Text.Length).FirstAsync();
 
     private static Task<string> GetWordCategoryAsync(ApplicationDbContext dbContext, DailyRound dailyRound) => dbContext.DailyRounds.AsNoTracking().Where(d => d.Id == dailyRound.Id).Select(d => d.Word.Category).FirstAsync(); 
 
@@ -570,6 +578,17 @@
         var userId = UserManager.GetUserId(authenticationState.User); 
 
         return userId; 
+    }
+
+    private static async Task<Dictionary<int, char>> GetRevealedLettersAsync(ApplicationDbContext dbContext, int dailyRoundId)
+    {
+        // only those letters that were revealed after a certain period of time will be displayed 
+        var reveals = await dbContext.LetterHints
+            .AsNoTracking()
+            .Where(h => h.DailyRoundId == dailyRoundId && h.RevealedAtUTC != null)
+            .ToListAsync();
+
+        return reveals.ToDictionary(hint => hint.Position, hint => hint.Letter[0]);
     }
 
     private sealed record GuessEntry(string UserName, string Word, DateTimeOffset TriedAtUtc, bool IsCorrect, string UserId);

@@ -51,6 +51,16 @@
     font-size: 1rem;
 }
 
+.revealed-word {
+    margin: 0.35rem 0 0;
+    color: #fff;
+    font-family: monospace;
+    font-size: clamp(1.25rem, 4vw, 1.8rem);
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    line-height: 1.2;
+}
+
 .round-length {
     margin-left: 0.15rem;
 }
