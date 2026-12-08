@@ -174,6 +174,39 @@ namespace GuessAWord.Data.Migrations
                     b.ToTable("DailyRounds", (string)null);
                 });
 
+            modelBuilder.Entity("GuessAWord.Data.Entities.LetterHint", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DailyRoundId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Letter")
+                        .IsRequired()
+                        .HasMaxLength(1)
+                        .HasColumnType("nvarchar(1)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("RevealAtUTC")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("RevealedAtUTC")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DailyRoundId", "Position")
+                        .IsUnique();
+
+                    b.ToTable("LetterHints", (string)null);
+                });
+
             modelBuilder.Entity("GuessAWord.Data.Entities.TriedWord", b =>
                 {
                     b.Property<int>("Id")
@@ -432,6 +465,17 @@ namespace GuessAWord.Data.Migrations
                     b.Navigation("Word");
                 });
 
+            modelBuilder.Entity("GuessAWord.Data.Entities.LetterHint", b =>
+                {
+                    b.HasOne("GuessAWord.Data.Entities.DailyRound", "DailyRound")
+                        .WithMany("Hints")
+                        .HasForeignKey("DailyRoundId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("DailyRound");
+                });
+
             modelBuilder.Entity("GuessAWord.Data.Entities.TriedWord", b =>
                 {
                     b.HasOne("GuessAWord.Data.Entities.DailyRound", "DailyRound")
@@ -527,6 +571,8 @@ namespace GuessAWord.Data.Migrations
 
             modelBuilder.Entity("GuessAWord.Data.Entities.DailyRound", b =>
                 {
+                    b.Navigation("Hints");
+
                     b.Navigation("TriedWords");
                 });
 
