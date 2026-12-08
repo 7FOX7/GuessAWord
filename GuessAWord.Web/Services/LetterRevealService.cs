@@ -1,13 +1,12 @@
 using GuessAWord.Data.Contexts;
 using GuessAWord.Data.Entities;
+using GuessAWord.Web.NotificationTypes;
 using Hangfire;
 using Microsoft.EntityFrameworkCore;
 using static GuessAWord.Web.Constants;
 
 namespace GuessAWord.Web.Services
 {
-    public sealed record LetterRevealNotification(int DailyRoundId, int Index, char Letter);
-
     public sealed class LetterRevealService(IDbContextFactory<ApplicationDbContext> dbContextFactory, IServiceProvider serviceProvider, ILogger<LetterRevealService> logger)
     {
         public async Task ScheduleLetterReveals(DailyRound dailyRound)

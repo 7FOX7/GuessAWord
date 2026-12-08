@@ -4,6 +4,7 @@ using GuessAWord.Data.Entities;
 using GuessAWord.Web.BackgroundServices;
 using GuessAWord.Web.Components;
 using GuessAWord.Web.Components.Account;
+using GuessAWord.Web.NotificationTypes;
 using GuessAWord.Web.Services;
 using Hangfire;
 using Microsoft.AspNetCore.Components.Authorization;
