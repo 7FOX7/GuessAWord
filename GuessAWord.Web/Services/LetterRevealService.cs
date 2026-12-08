@@ -43,7 +43,7 @@ namespace GuessAWord.Web.Services
                     await dbContext.SaveChangesAsync();
                     
                     // schedule a job, so a letter hint is revealed at its reveal time
-                    BackgroundJob.Schedule(() => RevealLetterAsync(letterHint.Entity.Id), TimeSpan.FromHours(revealTimes[i])); 
+                    BackgroundJob.Schedule(() => RevealLetterAsync(letterHint.Entity.Id), letterHint.Entity.RevealAtUTC - DateTimeOffset.UtcNow); 
                 }
             }
             catch (InvalidOperationException ex)
