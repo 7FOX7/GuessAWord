@@ -1,78 +1,114 @@
-﻿using GuessAWord.Data.Contexts;
+using GuessAWord.Data.Contexts;
 using GuessAWord.Data.Entities;
 using Hangfire;
 using Microsoft.EntityFrameworkCore;
-using static GuessAWord.Web.Constants; 
+using static GuessAWord.Web.Constants;
 
 namespace GuessAWord.Web.Services
 {
+    public sealed record LetterRevealNotification(int DailyRoundId, int Index, char Letter);
+
     public sealed class LetterRevealService(IDbContextFactory<ApplicationDbContext> dbContextFactory, IServiceProvider serviceProvider, ILogger<LetterRevealService> logger)
     {
         public async Task ScheduleLetterReveals(DailyRound dailyRound)
         {
             try
             {
-                string word = dailyRound.Word.Text; 
-                // get a random letter index
-                int randomIndex = GetRandomLetterIndex(word, null);
-                BackgroundJob.Schedule(() => RevealLetterAsync(word[randomIndex], dailyRound.Id), TimeSpan.FromHours(9));
-                // make sure the next letter revealed isn't the same letter you already revealed
-                BackgroundJob.Schedule(() => RevealLetterAsync(word[GetRandomLetterIndex(word, randomIndex)], dailyRound.Id), TimeSpan.FromHours(18));
+                using var dbContext = await dbContextFactory.CreateDbContextAsync();
+
+                var hints = dbContext.LetterHints.AsNoTracking().Where(h => h.DailyRoundId == dailyRound.Id); 
+
+                // assuming a daily round passed is a new daily round - it's expected there's no hints
+                if (hints.Any())
+                {
+                    throw new InvalidOperationException($"There are already {hints.Count()} hints for the daily round: {dailyRound.Id}"); 
+                }
+
+                string word = dailyRound.Word.Text;
+                // get random letter positions 
+                var randomPositions = GetRandomPositions(word.Length, MAX_LETTER_HINTS);
+                int[] revealTimes = [9, 18]; 
+
+                for (int i = 0; i < MAX_LETTER_HINTS; i++)
+                {
+                    var letterHint = dbContext.LetterHints.Add(
+                        new LetterHint
+                        {
+                            Position = randomPositions[i],
+                            Letter = word[randomPositions[i]].ToString(),
+                            RevealAtUTC = dailyRound.StartsAtUTC.AddHours(revealTimes[i]), 
+                            DailyRoundId = dailyRound.Id
+                        }
+                    );
+
+                    await dbContext.SaveChangesAsync();
+                    
+                    // schedule a job, so a letter hint is revealed at its reveal time
+                    BackgroundJob.Schedule(() => RevealLetterAsync(dailyRound, letterHint.Entity.Id), TimeSpan.FromHours(revealTimes[i])); 
+                }
             }
-            catch (ArgumentNullException ex)
+            catch (InvalidOperationException ex)
             {
-                logger.LogError("Argument Null Exception: {exception}", GetFormattedExceptionMessage(ex));
+                logger.LogWarning("Invalid Operation Exception: {exception}", GetFormattedExceptionMessage(ex)); 
             }
             catch (Exception ex)
             {
-                logger.LogError("Something went wrong while scheduling letter reveals: {exception}", GetFormattedExceptionMessage(ex));
+                logger.LogError("Something went wrong while scheduling letter reveals for daily round {DailyRoundId}. {exception}", dailyRound.Id, GetFormattedExceptionMessage(ex));
+                throw;
             }
         }
 
         [Queue(QUEUE_REVEAL_LETTER)]
-        private async Task RevealLetterAsync(char letter, int dailyRoundId)
+        public async Task RevealLetterAsync(DailyRound dailyRound, int hintId)
         {
-            var notifyService = serviceProvider.GetRequiredService<NotifyService<char>>();
-
             try
             {
-                // check if the round is already finished
                 using var dbContext = await dbContextFactory.CreateDbContextAsync();
 
-                string? winnerUserId = (await dbContext.DailyRounds.AsNoTracking().FirstAsync(d => d.Id == dailyRoundId)).WinnerUserId; 
+                var letterHint = await dbContext.LetterHints.AsNoTracking().Where(h => h.Id == hintId && h.RevealedAtUTC == null).SingleOrDefaultAsync(); 
 
-                // we want to make sure we send hints only when the round is not finished yet
-                if (winnerUserId is null)
+                // if letter hint is missing or we already have a winner - a hint won't be displayed
+                if (letterHint is null || dailyRound.WinnerUserId is not null)
                 {
-                    await notifyService.Update("letterReveal", letter);
-                    logger.LogInformation("A reveal letter was send successfully"); 
+                    return;
                 }
+
+                // mark the letter as 'revealed', so then we could display all revealed letters. those letters that weren't marked as 'revealed' won't be displayed 
+                letterHint.RevealedAtUTC = DateTimeOffset.UtcNow;
+                dbContext.LetterHints.Update(letterHint); 
+
+                var notifyService = serviceProvider.GetRequiredService<NotifyService<LetterRevealNotification>>();
+
+                await notifyService.Update("letterReveal", new LetterRevealNotification(letterHint.DailyRoundId, letterHint.Position, letterHint.Letter[0]));
+
+                logger.LogInformation("A reveal letter was sent successfully for daily round {DailyRoundId} at position {Position}", letterHint.DailyRoundId, letterHint.Position);
             }
             catch (Exception ex)
             {
-                logger.LogError("Something went wrong while revealing a letter: {exception}", GetFormattedExceptionMessage(ex)); 
+                logger.LogError("Something went wrong while revealing hint {HintId}. {exception}", hintId, GetFormattedExceptionMessage(ex));
+                throw;
             }
         }
 
-        private static int GetRandomLetterIndex(string word, int? avoidIndex)
+        // create a test for this method
+        private static int[] GetRandomPositions(int wordLength, int maxPositions)
         {
-            if (string.IsNullOrEmpty(word))
-            {
-                ArgumentNullException.ThrowIfNullOrEmpty(nameof(word)); 
-            }
+            List<int> randomPositions = []; 
 
-            int randomIndex = new Random().Next(word.Length - 1);
-            // if we have a letter index we don't want to reveal again
-            if (avoidIndex.HasValue)
+            while (randomPositions.Count < maxPositions)
             {
-                // make sure you don't reveal a letter at the same index
-                while (randomIndex == avoidIndex)
+                // get a random position
+                int position = new Random().Next(wordLength);
+                // we want to make sure all positions are unique
+                if (randomPositions.Contains(position))
                 {
-                    randomIndex = new Random().Next(word.Length - 1);
+                    continue; 
                 }
+
+                randomPositions.Add(position); 
             }
 
-            return randomIndex; 
+            return [.. randomPositions]; 
         }
     }
 }
