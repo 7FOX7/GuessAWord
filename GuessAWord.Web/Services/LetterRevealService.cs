@@ -53,7 +53,8 @@ namespace GuessAWord.Web.Services
             catch (Exception ex)
             {
                 logger.LogError("Something went wrong while scheduling letter reveals for daily round {DailyRoundId}. {exception}", dailyRound.Id, GetFormattedExceptionMessage(ex));
-                throw;
+                // re-throw the exception to ensure that Hangfire will retry the job according to its retry policy. If we don't re-throw, Hangfire will consider the job as successfully completed and won't retry it.
+                throw; 
             }
         }
 
@@ -90,7 +91,8 @@ namespace GuessAWord.Web.Services
             catch (Exception ex)
             {
                 logger.LogError("Something went wrong while revealing hint {HintId}. {exception}", hintId, GetFormattedExceptionMessage(ex));
-                throw;
+                // re-throw the exception to ensure that Hangfire will retry the job according to its retry policy. If we don't re-throw, Hangfire will consider the job as successfully completed and won't retry it.
+                throw; 
             }
         }
 
