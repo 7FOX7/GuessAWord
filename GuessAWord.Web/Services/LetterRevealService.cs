@@ -11,10 +11,16 @@ namespace GuessAWord.Web.Services
     {
         public async Task ScheduleLetterReveals(DailyRound dailyRound)
         {
+            string word = dailyRound.Word.Text;
+            // get random letter positions 
+            var randomPositions = GetRandomPositions(word.Length, MAX_LETTER_HINTS);
+            int[] revealTimes = [9, 18];
+
+            using var dbContext = await dbContextFactory.CreateDbContextAsync();
+            using var transaction = await dbContext.Database.BeginTransactionAsync();
+
             try
             {
-                using var dbContext = await dbContextFactory.CreateDbContextAsync();
-
                 var hints = dbContext.LetterHints.AsNoTracking().Where(h => h.DailyRoundId == dailyRound.Id); 
 
                 // assuming a daily round passed is a new daily round - it's expected there's no hints
@@ -22,11 +28,6 @@ namespace GuessAWord.Web.Services
                 {
                     throw new InvalidOperationException($"There are already {hints.Count()} hints for the daily round: {dailyRound.Id}"); 
                 }
-
-                string word = dailyRound.Word.Text;
-                // get random letter positions 
-                var randomPositions = GetRandomPositions(word.Length, MAX_LETTER_HINTS);
-                int[] revealTimes = [9, 18]; 
 
                 for (int i = 0; i < MAX_LETTER_HINTS; i++)
                 {
@@ -45,6 +46,9 @@ namespace GuessAWord.Web.Services
                     // schedule a job, so a letter hint is revealed at its reveal time
                     BackgroundJob.Schedule(() => RevealLetterAsync(letterHint.Entity.Id), letterHint.Entity.RevealAtUTC - DateTimeOffset.UtcNow); 
                 }
+
+                // commit the transaction when all letter hints are created and scheduled successfully. if any of the letter hints creation or scheduling fails, the transaction will be rolled back and no letter hints will be created
+                await transaction.CommitAsync(); 
             }
             catch (InvalidOperationException ex)
             {
@@ -52,6 +56,8 @@ namespace GuessAWord.Web.Services
             }
             catch (Exception ex)
             {
+                // roll back the transaction if any exception occurs during the letter hints creation or scheduling
+                await transaction.RollbackAsync();
                 logger.LogError("Something went wrong while scheduling letter reveals for daily round {DailyRoundId}. {exception}", dailyRound.Id, GetFormattedExceptionMessage(ex));
                 // re-throw the exception to ensure that Hangfire will retry the job according to its retry policy. If we don't re-throw, Hangfire will consider the job as successfully completed and won't retry it.
                 throw; 

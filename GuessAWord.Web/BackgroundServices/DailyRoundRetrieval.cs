@@ -36,8 +36,18 @@ namespace GuessAWord.Web.BackgroundServices
                 // call the Update() method and pass a new daily round
                 await notifyService.Update("dailyRoundRetrieval", dailyRound);
 
-                // schedule letter reveals
-                await letterRevealService.ScheduleLetterReveals(dailyRound); 
+                // schedule letter reveals for the daily round in its own try-catch block, so if scheduling letter reveals fails, it won't affect the daily round retrieval job
+                try
+                {
+                    // schedule letter reveals
+                    await letterRevealService.ScheduleLetterReveals(dailyRound);
+                }
+                catch (Exception ex)
+                {
+                    // log the exception
+                    logger.LogError("Something went wrong while scheduling letter reveals for daily round {DailyRoundId}. {exception}", dailyRound.Id, GetFormattedExceptionMessage(ex));
+                    // don't re-throw the exception here, because we don't want to retry the job for scheduling letter reveals. The daily round retrieval job has already succeeded, and we don't want to retry it just because scheduling letter reveals failed
+                }
             }
             catch (Exception ex)
             {
