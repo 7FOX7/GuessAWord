@@ -43,6 +43,12 @@ namespace GuessAWord.Data
 
             // save just created daily round
             await dbContext.SaveChangesAsync();
+
+            // explicitly load the 'Word' navigation, so 'newDailyRound' also has access to this navigation property
+            await dbContext.Entry(newDailyRound)
+                .Reference(d => d.Word)
+                .LoadAsync();
+            
             // return a daily round
             return newDailyRound; 
         }
