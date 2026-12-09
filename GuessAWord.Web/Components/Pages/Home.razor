@@ -542,7 +542,14 @@
     {
         await InvokeAsync(() =>
         {
-            // set "[letter position] = letter" in a dictionary 
+            // make sure the notification is for the current daily round and the letter position is valid
+            if (DailyRound?.Id != notification.DailyRoundId || notification.Index < 0 || notification.Index >= WordLength)
+            {
+                return;
+            }
+
+            // notification.Index - the position of the letter
+            // notification.Letter - the letter that was revealed
             RevealedLetters[notification.Index] = notification.Letter;
             StateHasChanged();
         });
