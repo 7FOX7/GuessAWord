@@ -43,6 +43,8 @@ namespace GuessAWord.Web.BackgroundServices
             {
                 // log the exception
                 logger.LogError("Something went wrong while retrieving a Daily Round: {exception}", GetFormattedExceptionMessage(ex));
+                // re-throw the exception to ensure that Hangfire will retry the job according to its retry policy. If we don't re-throw, Hangfire will consider the job as successfully completed and won't retry it.
+                throw; 
             }
         }
 
