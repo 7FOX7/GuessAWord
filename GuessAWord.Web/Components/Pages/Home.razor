@@ -251,7 +251,7 @@
             RoundDate = dailyRound.RoundDateUTC.ToShortDateString();
             WordLength = wordLength;
             WordCategory = wordCategory; 
-            RevealedLetters = await GetRevealedLettersAsync(dbContext, dailyRound.Id);
+            RevealedLetters = await GetRevealedLettersAsync(dbContext, dailyRound);
             await RefreshRoundGuessesAsync(userId, dailyRound.Id);
 
             // if we have a winner (for example, the event was triggered after we determined a winner for the current daily round), then display the winner info
@@ -496,7 +496,7 @@
         int wordLength = await GetWordLengthAsync(dbContext, dailyRound);
         string wordCategory = await GetWordCategoryAsync(dbContext, dailyRound); 
         var guesses = await GetRoundGuessesAsync(dbContext, dailyRound.Id);
-        var revealedLetters = await GetRevealedLettersAsync(dbContext, dailyRound.Id);
+        var revealedLetters = await GetRevealedLettersAsync(dbContext, dailyRound);
         var currentUserId = await GetUserId();
 
         await InvokeAsync(async () =>
@@ -588,12 +588,25 @@
         return userId; 
     }
 
-    private static async Task<Dictionary<int, char>> GetRevealedLettersAsync(ApplicationDbContext dbContext, int dailyRoundId)
+    private static async Task<Dictionary<int, char>> GetRevealedLettersAsync(ApplicationDbContext dbContext, DailyRound dailyRound)
     {
+        // if the current round already has a winner - we want to show the whole word
+        if (dbContext.DailyRounds.AsNoTracking().Where(d => d.Id == dailyRound.Id && d.WinnerUserId != null).Any())
+        {
+            var guessedWord = await GetGuessedWordAsync(dbContext, dailyRound); 
+            var letters = new Dictionary<int, char>(); 
+
+            for (int i = 0; i < guessedWord.Length; i++)
+            {
+                letters[i] = guessedWord[i];     
+            }
+
+            return letters; 
+        }
         // only those letters that were revealed after a certain period of time will be displayed 
         var reveals = await dbContext.LetterHints
             .AsNoTracking()
-            .Where(h => h.DailyRoundId == dailyRoundId && h.RevealedAtUTC != null)
+            .Where(h => h.DailyRoundId == dailyRound.Id && h.RevealedAtUTC != null)
             .ToListAsync();
 
         return reveals.ToDictionary(hint => hint.Position, hint => hint.Letter[0]);
