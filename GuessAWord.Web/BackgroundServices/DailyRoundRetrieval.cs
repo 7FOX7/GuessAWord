@@ -24,6 +24,7 @@ namespace GuessAWord.Web.BackgroundServices
         }
 
         [Queue(QUEUE_RETRIEVE_DAILY_ROUND)]
+        [AutomaticRetry(Attempts = 5, DelaysInSeconds = [10])]
         public async Task RetrieveDailyRound()
         {
             DailyRound? dailyRound;
