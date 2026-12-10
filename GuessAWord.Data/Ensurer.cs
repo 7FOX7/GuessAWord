@@ -57,5 +57,31 @@ namespace GuessAWord.Data
         {
             return dbContext.TriedWords.Where(tw => tw.Text == text && tw.DailyRoundId == dailyRoundId).Any();
         }
+
+        public static int[] GetRandomPositions(int sourceLength, int maxPositions)
+        {
+            // source length can't be less than or equal to max positions
+            if (sourceLength <= maxPositions)
+            {
+                throw new ArgumentException("Source length can't be less than or equal to max positions."); 
+            }
+
+            List<int> randomPositions = [];
+
+            while (randomPositions.Count < maxPositions)
+            {
+                // get a random position
+                int position = new Random().Next(sourceLength);
+                // we want to make sure all positions are unique
+                if (randomPositions.Contains(position))
+                {
+                    continue;
+                }
+
+                randomPositions.Add(position);
+            }
+
+            return [.. randomPositions];
+        }
     }
 }
