@@ -26,28 +26,15 @@ namespace GuessAWord.Web.BackgroundServices
         [Queue(QUEUE_RETRIEVE_DAILY_ROUND)]
         public async Task RetrieveDailyRound()
         {
-            // get the notify service
-            var notifyService = serviceProvider.GetRequiredService<NotifyService<DailyRound>>();
-            var letterRevealService = serviceProvider.GetRequiredService<LetterRevealService>(); 
+            DailyRound? dailyRound;
 
             try
             {
-                var dailyRound = await GetDailyRoundAsync();
+                // get the notify service
+                var notifyService = serviceProvider.GetRequiredService<NotifyService<DailyRound>>();
+                dailyRound = await GetDailyRoundAsync();
                 // call the Update() method and pass a new daily round
                 await notifyService.Update("dailyRoundRetrieval", dailyRound);
-
-                // schedule letter reveals for the daily round in its own try-catch block, so if scheduling letter reveals fails, it won't affect the daily round retrieval job
-                try
-                {
-                    // schedule letter reveals
-                    await letterRevealService.ScheduleLetterReveals(dailyRound);
-                }
-                catch (Exception ex)
-                {
-                    // log the exception
-                    logger.LogError("Something went wrong while scheduling letter reveals for daily round {DailyRoundId}. {exception}", dailyRound.Id, GetFormattedExceptionMessage(ex));
-                    // don't re-throw the exception here, because we don't want to retry the job for scheduling letter reveals. The daily round retrieval job has already succeeded, and we don't want to retry it just because scheduling letter reveals failed
-                }
             }
             catch (Exception ex)
             {
@@ -55,6 +42,21 @@ namespace GuessAWord.Web.BackgroundServices
                 logger.LogError("Something went wrong while retrieving a Daily Round: {exception}", GetFormattedExceptionMessage(ex));
                 // re-throw the exception to ensure that Hangfire will retry the job according to its retry policy. If we don't re-throw, Hangfire will consider the job as successfully completed and won't retry it.
                 throw; 
+            }
+
+            // schedule letter reveals for the daily round in its own try-catch block, so if scheduling letter reveals fails, it won't affect the daily round retrieval job
+            try
+            {
+                var letterRevealService = serviceProvider.GetRequiredService<LetterRevealService>();
+                // schedule letter reveals
+                await letterRevealService.ScheduleLetterReveals(dailyRound);
+            }
+            catch (Exception ex)
+            {
+                // log the exception
+                logger.LogError("Something went wrong while scheduling letter reveals for daily round {DailyRoundId}. {exception}", dailyRound.Id, GetFormattedExceptionMessage(ex));
+                // re-throw the exception to ensure that Hangfire will retry the job according to its retry policy. If we don't re-throw, Hangfire will consider the job as successfully completed and won't retry it.
+                throw;
             }
         }
 
