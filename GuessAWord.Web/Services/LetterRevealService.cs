@@ -51,6 +51,9 @@ namespace GuessAWord.Web.Services
                         hintIds.Add(letterHint.Entity.Id);
                         // schedule a job, so a letter hint is revealed at its reveal time
                         // also, get the job's id, so we could then reference it
+
+                        // question: if the `RevealLetterAsync` fails its max retry attempts, will the `Background.Schedule` job throw an exception thus rolling back the transaction and deleting all scheduled jobs for this daily round or not? 
+                        // answer: No, the `BackgroundJob.Schedule` method does not throw an exception if the scheduled job fails after its maximum retry attempts. The scheduling of the job itself is a separate operation from the execution of the job. The `BackgroundJob.Schedule` method will successfully schedule the job, and it will return a job ID. If the scheduled job fails during execution (e.g., in `RevealLetterAsync`), Hangfire will handle the retries according to its configuration, but it will not affect the transaction or cause an exception to be thrown in the `ScheduleLetterReveals` method. Therefore, if you want to ensure that all scheduled jobs are deleted in case of an exception during scheduling, you should handle that logic explicitly in your code, as you are doing with the `HangfireService.DeleteExistingMethodJobs` call in the catch block.
                         BackgroundJob.Schedule(() => RevealLetterAsync(letterHint.Entity.Id), letterHint.Entity.RevealAtUTC - DateTimeOffset.UtcNow);
                     }
 
