@@ -93,6 +93,7 @@ namespace GuessAWord.Web.Services
             try
             {
                 using var dbContext = await dbContextFactory.CreateDbContextAsync();
+                using var transaction = await dbContext.Database.BeginTransactionAsync();
 
                 // this will extract the hint that:
                 // - hasn't been shown yet (h.RevealedAtUTC == null)
@@ -105,15 +106,26 @@ namespace GuessAWord.Web.Services
                     return;
                 }
 
-                // mark the letter as 'revealed', so then we could display all revealed letters. those letters that weren't marked as 'revealed' won't be displayed 
-                letterHint.RevealedAtUTC = DateTimeOffset.UtcNow;
-                dbContext.LetterHints.Update(letterHint);
-                // save changes immediately. otherwise, they won't be persisted
-                await dbContext.SaveChangesAsync();
+                try
+                {
+                    // mark the letter as 'revealed', so then we could display all revealed letters. those letters that weren't marked as 'revealed' won't be displayed 
+                    letterHint.RevealedAtUTC = DateTimeOffset.UtcNow;
+                    dbContext.LetterHints.Update(letterHint);
+                    // save changes immediately. otherwise, they won't be persisted
+                    await dbContext.SaveChangesAsync();
 
-                var notifyService = serviceProvider.GetRequiredService<NotifyService<LetterRevealNotification>>();
+                    var notifyService = serviceProvider.GetRequiredService<NotifyService<LetterRevealNotification>>();
 
-                await notifyService.Update("letterReveal", new LetterRevealNotification(letterHint.DailyRoundId, letterHint.Position, letterHint.Letter[0]));
+                    await notifyService.Update("letterReveal", new LetterRevealNotification(letterHint.DailyRoundId, letterHint.Position, letterHint.Letter[0]));
+                    // commit a transaction only after the notification is sent successfully, so if the notification fails to send, the letter won't be marked as revealed
+                    await transaction.CommitAsync();
+                }
+                catch (Exception)
+                {
+                    // rollback a transaction 
+                    await transaction.RollbackAsync();
+                    throw; 
+                }
             }
             catch (Exception ex)
             {
