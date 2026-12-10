@@ -1,3 +1,4 @@
+using GuessAWord.Data;
 using GuessAWord.Data.Contexts;
 using GuessAWord.Data.Entities;
 using GuessAWord.Web.NotificationTypes;
@@ -15,7 +16,7 @@ namespace GuessAWord.Web.Services
             {
                 string word = dailyRound.Word.Text;
                 // get random letter positions 
-                var randomPositions = GetRandomPositions(word.Length, MAX_LETTER_HINTS);
+                var randomPositions = Ensurer.GetRandomPositions(word.Length, MAX_LETTER_HINTS);
                 int[] revealTimes = [9, 18];
 
                 using var dbContext = await dbContextFactory.CreateDbContextAsync();
@@ -133,27 +134,6 @@ namespace GuessAWord.Web.Services
                 // re-throw the exception to ensure that Hangfire will retry the job according to its retry policy. If we don't re-throw, Hangfire will consider the job as successfully completed and won't retry it.
                 throw; 
             }
-        }
-
-        // create a test for this method
-        private static int[] GetRandomPositions(int wordLength, int maxPositions)
-        {
-            List<int> randomPositions = []; 
-
-            while (randomPositions.Count < maxPositions)
-            {
-                // get a random position
-                int position = new Random().Next(wordLength);
-                // we want to make sure all positions are unique
-                if (randomPositions.Contains(position))
-                {
-                    continue; 
-                }
-
-                randomPositions.Add(position); 
-            }
-
-            return [.. randomPositions]; 
         }
     }
 }
