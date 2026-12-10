@@ -11,53 +11,73 @@ namespace GuessAWord.Web.Services
     {
         public async Task ScheduleLetterReveals(DailyRound dailyRound)
         {
-            string word = dailyRound.Word.Text;
-            // get random letter positions 
-            var randomPositions = GetRandomPositions(word.Length, MAX_LETTER_HINTS);
-            int[] revealTimes = [9, 18];
-
-            using var dbContext = await dbContextFactory.CreateDbContextAsync();
-            using var transaction = await dbContext.Database.BeginTransactionAsync();
-
             try
             {
+                string word = dailyRound.Word.Text;
+                // get random letter positions 
+                var randomPositions = GetRandomPositions(word.Length, MAX_LETTER_HINTS);
+                int[] revealTimes = [9, 18];
+
+                using var dbContext = await dbContextFactory.CreateDbContextAsync();
+                using var transaction = await dbContext.Database.BeginTransactionAsync(); 
+
                 var hints = dbContext.LetterHints.AsNoTracking().Where(h => h.DailyRoundId == dailyRound.Id); 
 
                 // assuming a daily round passed is a new daily round - it's expected there's no hints
                 if (hints.Any())
                 {
-                    throw new InvalidOperationException($"There are already {hints.Count()} hints for the daily round: {dailyRound.Id}"); 
+                    logger.LogWarning("There are already {count} hints for the daily round: {dailyRoundId}", hints.Count(), dailyRound.Id);
+                    return; 
                 }
+                // will be storing hint ids which we will use to delete scheduled jobs (whose methods accept that hint id) in case of an exception
+                List<int> hintIds = [];
 
-                for (int i = 0; i < MAX_LETTER_HINTS; i++)
+                try
                 {
-                    var letterHint = dbContext.LetterHints.Add(
-                        new LetterHint
-                        {
-                            Position = randomPositions[i],
-                            Letter = word[randomPositions[i]].ToString(),
-                            RevealAtUTC = dailyRound.StartsAtUTC.AddHours(revealTimes[i]), 
-                            DailyRoundId = dailyRound.Id
-                        }
-                    );
+                    for (int i = 0; i < MAX_LETTER_HINTS; i++)
+                    {
+                        var letterHint = dbContext.LetterHints.Add(
+                            new LetterHint
+                            {
+                                Position = randomPositions[i],
+                                Letter = word[randomPositions[i]].ToString(),
+                                RevealAtUTC = dailyRound.StartsAtUTC.AddHours(revealTimes[i]),
+                                DailyRoundId = dailyRound.Id
+                            }
+                        );
 
-                    await dbContext.SaveChangesAsync();
-                    
-                    // schedule a job, so a letter hint is revealed at its reveal time
-                    BackgroundJob.Schedule(() => RevealLetterAsync(letterHint.Entity.Id), letterHint.Entity.RevealAtUTC - DateTimeOffset.UtcNow); 
+                        // call it inside the loop before scheduling the job, so hint id is populated with id that a database assigns to it after saving it
+                        await dbContext.SaveChangesAsync();
+                        hintIds.Add(letterHint.Entity.Id);
+                        // schedule a job, so a letter hint is revealed at its reveal time
+                        // also, get the job's id, so we could then reference it
+                        BackgroundJob.Schedule(() => RevealLetterAsync(letterHint.Entity.Id), letterHint.Entity.RevealAtUTC - DateTimeOffset.UtcNow);
+                    }
+
+                    // on success commit a transaction
+                    await transaction.CommitAsync(); 
                 }
+                catch (Exception)
+                {
+                    // rollback a transaction (discarding all hint rows)
+                    await transaction.RollbackAsync();
 
-                // commit the transaction when all letter hints are created and scheduled successfully. if any of the letter hints creation or scheduling fails, the transaction will be rolled back and no letter hints will be created
-                await transaction.CommitAsync(); 
-            }
-            catch (InvalidOperationException ex)
-            {
-                logger.LogWarning("Invalid Operation Exception: {exception}", GetFormattedExceptionMessage(ex)); 
+                    try
+                    {
+                        // pass the queue to ensure enqueued jobs that match the queue are deleted
+                        HangfireService.DeleteExistingMethodJobs(nameof(RevealLetterAsync), QUEUE_REVEAL_LETTER, hintIds);
+                    }
+                    catch (Exception ex)
+                    {
+                        logger.LogError("Failed to clean up reveal jobs for daily round {DailyRoundId}. {exception}", dailyRound.Id, GetFormattedExceptionMessage(ex));
+                    }
+
+                    throw; 
+                }
             }
             catch (Exception ex)
             {
-                // roll back the transaction if any exception occurs during the letter hints creation or scheduling
-                await transaction.RollbackAsync();
+                // when something goes wrong, for example, hints are not persisted to the database or jobs schedule fail - we want to let Hangfire to try to call this method again while making sure the code is in sync (for example, if no hints were saved to the database - there should not be any hint reveals scheduled; similarly, if hint reveals failed to schedule, we want to make sure there are no hints stored in the database)
                 logger.LogError("Something went wrong while scheduling letter reveals for daily round {DailyRoundId}. {exception}", dailyRound.Id, GetFormattedExceptionMessage(ex));
                 // re-throw the exception to ensure that Hangfire will retry the job according to its retry policy. If we don't re-throw, Hangfire will consider the job as successfully completed and won't retry it.
                 throw; 
@@ -91,8 +111,6 @@ namespace GuessAWord.Web.Services
                 var notifyService = serviceProvider.GetRequiredService<NotifyService<LetterRevealNotification>>();
 
                 await notifyService.Update("letterReveal", new LetterRevealNotification(letterHint.DailyRoundId, letterHint.Position, letterHint.Letter[0]));
-
-                logger.LogInformation("A reveal letter was sent successfully for daily round {DailyRoundId} at position {Position}", letterHint.DailyRoundId, letterHint.Position);
             }
             catch (Exception ex)
             {
