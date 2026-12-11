@@ -21,6 +21,8 @@ namespace GuessAWord.Data.Contexts
 
         public DbSet<BalanceTransaction> BalanceTransactions { get; set; }
 
+        public DbSet<Streak> Streaks { get; set; }
+
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
         {
         }
