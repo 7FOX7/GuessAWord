@@ -7,8 +7,11 @@ namespace GuessAWord.Data.Entities
 {
     public class ApplicationUser : IdentityUser
     {
-        // game-specific fields
-        public virtual Wallet Wallet { get; set; } = new Wallet() { UserId = string.Empty }; 
+        // 1:1
+        public virtual Wallet Wallet { get; set; } = new Wallet() { UserId = string.Empty };
+        public virtual Streak Streak { get; set; } = new Streak() { UserId = string.Empty };
+        
+        // 1:M 
         public virtual ICollection<TriedWord> TriedWords { get; set; } = new List<TriedWord>();
         public virtual ICollection<DailyRound> DailyRounds { get; set; } = new List<DailyRound>(); 
         public virtual ICollection<BalanceTransaction> BalanceTransactions { get; set; } = new List<BalanceTransaction>();
