@@ -1,10 +1,148 @@
 ﻿@page "/PersonalDashboard"
+@using GuessAWord.Data.Contexts
+@using GuessAWord.Web.Components.Account.Shared
 @using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
 
 @attribute [Authorize]
 
-<h3>PersonalDashboard</h3>
+@inject IDbContextFactory<ApplicationDbContext> dbContextFactory
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ILogger<PersonalDashboard> Logger
+
+<PageTitle>Personal Dashboard</PageTitle>
+
+<StatusMessage Message="@statusMessage" />
+
+<h1>Personal Dashboard</h1>
+
+<h2>General:</h2>
+<p>Total Rounds played: @total.RoundsPlayed</p>
+<p>Total Rounds won: @total.RoundsWon</p>
+<p>Total Rewards earned: @total.RewardsEarned</p>
+
+<h2>Streaks:</h2>
+<p>Current Streak: @streak.Current</p>
+<p>Longest Streak: @streak.Longest</p>
+
+<h2>Fastest Victory:</h2>
+<p>What the word was: @fastestVictory.Word</p>
+<p>How many attempts it tooke to guess the word: @fastestVictory.AttemptsCount</p>
+<p>When it was: @fastestVictory.RoundDateUTC</p>
 
 @code {
+    private string statusMessage = string.Empty; 
+    // classes which wrap related data
+    private Total total = default!; 
+    private Streak streak = default!; 
+    private FastestVictory fastestVictory = default!;
 
+    protected async override Task OnInitializedAsync()
+    {
+        try
+        {
+            var userId = await GetUserId();
+            // initialize all classes
+            total = new Total(dbContextFactory); 
+            streak = new Streak(dbContextFactory); 
+            fastestVictory = new FastestVictory(dbContextFactory); 
+
+            // because for each calculation a new instance of dbcontext is created, we don't need to worry about exceptions where operations on the same dbcontext are executing in parallel
+            await Task.WhenAll([ 
+                total.Calculate(userId), 
+                streak.Calculate(userId), 
+                fastestVictory.Calculate(userId)
+            ]); 
+        }
+        catch (InvalidOperationException ex)
+        {
+            statusMessage = $"Error: {ex.Message}.";
+            Logger.LogWarning($"Invalid Operation Exception while trying to show the content: {GetFormattedExceptionMessage(ex)}");
+        }
+        catch (Exception ex)
+        {
+            statusMessage = "Error: Something went wrong while trying to show the content.";
+            Logger.LogError($"Something went wrong while trying to show the content: {GetFormattedExceptionMessage(ex)}");
+        }
+    }
+
+    private async Task<string> GetUserId()
+    {
+        var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var userId = UserManager.GetUserId(authenticationState.User) ?? throw new InvalidOperationException("Couldn't extract user id. Make sure user is authenticated");
+
+        return userId; 
+    }
+
+
+    private interface ICalculate
+    {
+        Task Calculate(string userId); 
+    }
+
+    private class Total(IDbContextFactory<ApplicationDbContext> dbContextFactory) : ICalculate
+    {
+        public int RoundsPlayed { get; set; }
+        public int RoundsWon { get; set; }
+        public int RewardsEarned { get; set; }
+
+        public async Task Calculate(string userId)
+        {
+            using var dbContext = await dbContextFactory.CreateDbContextAsync();
+
+            // get the number of rounds played
+            // Reminder: AsNoTracking => C# object isn't created in memory, EF Core doesn't have anything to track
+            RoundsPlayed = dbContext.TriedWords.AsNoTracking().Where(t => t.UserId == userId).AsEnumerable().DistinctBy(t => t.DailyRoundId).Count();
+
+            RoundsWon = dbContext.DailyRounds.AsNoTracking().Where(d => d.WinnerUserId == userId).Count();
+            RewardsEarned = RoundsWon * REWARD_AMOUNT;
+        }
+    }
+
+    private class Streak(IDbContextFactory<ApplicationDbContext> dbContextFactory) : ICalculate
+    {
+        // current streak
+        public int Current { get; set; }
+        // longest streak
+        public int Longest { get; set; }
+
+        public async Task Calculate(string userId)
+        {
+            using var dbContext = await dbContextFactory.CreateDbContextAsync();
+
+            var streak = await dbContext.Streaks.AsNoTracking().Where(s => s.UserId == userId).FirstOrDefaultAsync();
+
+            if (streak is not null)
+            {
+                Current = streak.CurrentStreak;
+                Longest = streak.LongestStreak;
+            }
+        }
+    }
+
+    private class FastestVictory(IDbContextFactory<ApplicationDbContext> dbContextFactory) : ICalculate
+    {
+        public string Word { get; set; } = string.Empty; 
+        public int AttemptsCount { get; set; }
+        public DateOnly RoundDateUTC { get; set; }
+
+        public async Task Calculate(string userId)
+        {
+            using var dbContext = await dbContextFactory.CreateDbContextAsync();
+
+            // get the daily round where a user was a winner and it was their fastest victory. 
+            // NOTE: no value can be returned (for example, if a didn't win any rounds), that's why we're using '.FirstOrDefaultAsync'
+            var candidateDailyRound = await dbContext.DailyRounds.AsNoTracking().Where(d => d.WinnerUserId == userId).Include(d => d.Word).Include(d => d.TriedWords).OrderBy(d => d.TriedWords.Count()).FirstOrDefaultAsync(); 
+
+            if (candidateDailyRound is not null)
+            {
+                Word = candidateDailyRound.Word.Text;
+                AttemptsCount = candidateDailyRound.TriedWords.Count();
+                RoundDateUTC = candidateDailyRound.RoundDateUTC;
+            }
+        }
+    }
 }
+
