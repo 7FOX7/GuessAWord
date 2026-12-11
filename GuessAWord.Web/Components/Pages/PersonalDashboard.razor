@@ -16,21 +16,66 @@
 
 <StatusMessage Message="@statusMessage" />
 
-<h1>Personal Dashboard</h1>
+<section class="dashboard-page" aria-labelledby="dashboard-heading">
+    <h1 id="dashboard-heading">Personal Dashboard</h1>
 
-<h2>General:</h2>
-<p>Total Rounds played: @total.RoundsPlayed</p>
-<p>Total Rounds won: @total.RoundsWon</p>
-<p>Total Rewards earned: @total.RewardsEarned</p>
-
-<h2>Streaks:</h2>
-<p>Current Streak: @streak.Current</p>
-<p>Longest Streak: @streak.Longest</p>
-
-<h2>Fastest Victory:</h2>
-<p>What the word was: @fastestVictory.Word</p>
-<p>How many attempts it tooke to guess the word: @fastestVictory.AttemptsCount</p>
-<p>When it was: @fastestVictory.RoundDateUTC</p>
+    <div class="dashboard-table-scroll">
+        <table class="dashboard-table">
+            <caption class="visually-hidden">Your personal game statistics</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Rounds played</th>
+                    <th scope="col">Rounds won</th>
+                    <th scope="col">Rewards earned</th>
+                    <th scope="col">Streaks</th>
+                    <th scope="col">Fastest victory</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="dashboard-total">@total.RoundsPlayed</td>
+                    <td class="dashboard-total">@total.RoundsWon</td>
+                    <td class="dashboard-total">@total.RewardsEarned</td>
+                    <td>
+                        <dl class="dashboard-details">
+                            <div>
+                                <dt>Current</dt>
+                                <dd>@streak.Current</dd>
+                            </div>
+                            <div>
+                                <dt>Longest</dt>
+                                <dd>@streak.Longest</dd>
+                            </div>
+                        </dl>
+                    </td>
+                    <td>
+                        @if (string.IsNullOrWhiteSpace(fastestVictory.Word))
+                        {
+                            <span class="dashboard-empty">No victories yet</span>
+                        }
+                        else
+                        {
+                            <dl class="dashboard-details">
+                                <div>
+                                    <dt>Word</dt>
+                                    <dd>@fastestVictory.Word</dd>
+                                </div>
+                                <div>
+                                    <dt>Attempts</dt>
+                                    <dd>@fastestVictory.AttemptsCount</dd>
+                                </div>
+                                <div>
+                                    <dt>Date</dt>
+                                    <dd>@fastestVictory.RoundDateUTC</dd>
+                                </div>
+                            </dl>
+                        }
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
 
 @code {
     private string statusMessage = string.Empty; 
