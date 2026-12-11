@@ -207,6 +207,35 @@ namespace GuessAWord.Data.Migrations
                     b.ToTable("LetterHints", (string)null);
                 });
 
+            modelBuilder.Entity("GuessAWord.Data.Entities.Streak", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CurrentStreak")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("LastModifiedUTC")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("LongestStreak")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("Streaks", (string)null);
+                });
+
             modelBuilder.Entity("GuessAWord.Data.Entities.TriedWord", b =>
                 {
                     b.Property<int>("Id")
@@ -476,6 +505,17 @@ namespace GuessAWord.Data.Migrations
                     b.Navigation("DailyRound");
                 });
 
+            modelBuilder.Entity("GuessAWord.Data.Entities.Streak", b =>
+                {
+                    b.HasOne("GuessAWord.Data.Entities.ApplicationUser", "User")
+                        .WithOne("Streak")
+                        .HasForeignKey("GuessAWord.Data.Entities.Streak", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("GuessAWord.Data.Entities.TriedWord", b =>
                 {
                     b.HasOne("GuessAWord.Data.Entities.DailyRound", "DailyRound")
@@ -562,6 +602,9 @@ namespace GuessAWord.Data.Migrations
                     b.Navigation("BalanceTransactions");
 
                     b.Navigation("DailyRounds");
+
+                    b.Navigation("Streak")
+                        .IsRequired();
 
                     b.Navigation("TriedWords");
 
