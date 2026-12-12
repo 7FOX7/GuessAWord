@@ -68,5 +68,9 @@ namespace GuessAWord.Web
         public static readonly string DUMMY_MAILBOX = "guessawordtemp.com";
 
         public static string GetFormattedExceptionMessage(Exception ex) => $"Exception Message: {ex.Message} | Inner Exception Message: {ex.InnerException?.Message} | Stack Trace: {ex.StackTrace}";
+
+        public static readonly IReadOnlyList<string> CONTRIBUTION_COLORS = ["#eff2f5", "#aceebb", "#4ac26b", "#2da44e", "#116329"];
+
+        public static readonly IReadOnlyList<int> CONTRIBUTION_THRESHOLDS = [1, (MAX_ATTEMPTS / 3), (MAX_ATTEMPTS / 2), (MAX_ATTEMPTS - 1)]; 
     }
 }

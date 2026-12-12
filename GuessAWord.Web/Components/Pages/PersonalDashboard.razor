@@ -1,6 +1,11 @@
 ﻿@page "/PersonalDashboard"
+@* @rendermode InteractiveServer *@
+
+@using System.Globalization
 @using GuessAWord.Data.Contexts
 @using GuessAWord.Web.Components.Account.Shared
+@using Heatmap.Components
+@using Heatmap.Components.Models
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.EntityFrameworkCore
@@ -75,6 +80,18 @@
             </tbody>
         </table>
     </div>
+
+    <div class="contribution-container-scroll">
+        <ContributionHeatmap 
+            Data="contribution.ContributionData"
+            @bind-SelectedDate="contribution.Selected"
+            Colors="CONTRIBUTION_COLORS" 
+            Thresholds="CONTRIBUTION_THRESHOLDS"
+            SummaryFormat="{0} submissions"
+            TooltipFormatter=@(c => $"{c.Count} submissions on {c.Date.ToString("dddd dd MMMM", new CultureInfo("en-US"))}.") 
+            Dark
+        />
+    </div>
 </section>
 
 @code {
@@ -83,6 +100,8 @@
     private Total total = default!; 
     private Streak streak = default!; 
     private FastestVictory fastestVictory = default!;
+    // for contribution heatmap
+    private Contribution contribution = default!; 
 
     protected async override Task OnInitializedAsync()
     {
@@ -93,12 +112,14 @@
             total = new Total(dbContextFactory); 
             streak = new Streak(dbContextFactory); 
             fastestVictory = new FastestVictory(dbContextFactory); 
+            contribution = new Contribution(dbContextFactory); 
 
             // because for each calculation a new instance of dbcontext is created, we don't need to worry about exceptions where operations on the same dbcontext are executing in parallel
             await Task.WhenAll([ 
                 total.Calculate(userId), 
                 streak.Calculate(userId), 
-                fastestVictory.Calculate(userId)
+                fastestVictory.Calculate(userId),
+                contribution.Calculate(userId)
             ]); 
         }
         catch (InvalidOperationException ex)
@@ -120,7 +141,6 @@
 
         return userId; 
     }
-
 
     private interface ICalculate
     {
@@ -187,6 +207,24 @@
                 AttemptsCount = candidateDailyRound.TriedWords.Count();
                 RoundDateUTC = candidateDailyRound.RoundDateUTC;
             }
+        }
+    }
+
+    private class Contribution(IDbContextFactory<ApplicationDbContext> dbContextFactory) : ICalculate
+    {
+        public IEnumerable<ContributionDay> ContributionData { get; set; } = []; 
+        public DateOnly? Selected { get; set; }
+
+        public async Task Calculate(string userId)
+        {
+            var dbContext = await dbContextFactory.CreateDbContextAsync();
+
+            ContributionData = dbContext.TriedWords
+                .AsNoTracking()
+                .Where(t => t.UserId == userId)
+                .GroupBy(t => t.DailyRound.RoundDateUTC)
+                .Select(g => new ContributionDay { Date = g.Key, Count = g.Count() })
+                .AsEnumerable(); 
         }
     }
 }
