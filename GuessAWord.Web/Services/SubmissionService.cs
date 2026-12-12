@@ -145,9 +145,43 @@ namespace GuessAWord.Web.Services
                 {
                     throw new InvalidOperationException("Max attempt limit is reached.", new Exception($"User id: {triedWord.UserId}."));
                 }
+                // if no attempts were used - we want to update the streaks
+                if (attemptsUsed == 0)
+                {
+                    // ASSUMPTION: a streak is always created for a user when they register, so we can assume that a streak exists for the current user
+                    var streak = await dbContext.Streaks.FirstAsync(s => s.UserId == triedWord.UserId);
+                    // soon after a user registers, their longest streak is 0, so we want to update the streak to 1 in that case
+                    if (streak.LongestStreak == 0)
+                    {
+                        streak.CurrentStreak = 1;
+                        streak.LongestStreak = 1;
+                        streak.LastModifiedUTC = submissionTime;
 
+                        dbContext.Streaks.Update(streak); 
+                    }
+
+                    // if more than one day has passed since the last submission - reset the streak
+                    else if (streak.LastModifiedUTC.Date != submissionTime.AddDays(-1).Date)
+                    {
+                        streak.CurrentStreak = 1;
+                        streak.LastModifiedUTC = submissionTime; 
+                        // longest streak stays unchanged
+                    }
+                    // in all other cases - increase the current streak and update the longest streak if needed
+                    else
+                    {
+                        streak.CurrentStreak += 1; 
+
+                        // if updated streak is greater than the existing longest streak - update the longest streak
+                        if (streak.CurrentStreak > streak.LongestStreak)
+                        {
+                            streak.LongestStreak = streak.CurrentStreak;
+                        }
+                    }
+                }
                 // add a new tried word 
                 dbContext.TriedWords.Add(triedWord);
+                // persist all changes tracked by the db context to the database
                 await dbContext.SaveChangesAsync();
 
                 // if the word isn't correct - return early by only saving the word without determining a winner
