@@ -13,6 +13,19 @@
     margin: 0;
 }
 
+.contribution-container-scroll {
+    padding: 15px; 
+    width: auto; 
+    max-width: fit-content; 
+    height: auto;
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border: 2px solid #ffd800;
+    border-radius: 14px;
+    scrollbar-color: #ffd800 #202020;
+}
+
 .dashboard-table-scroll {
     width: 100%;
     height: auto;
