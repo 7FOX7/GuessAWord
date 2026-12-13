@@ -76,9 +76,9 @@
 
 <div class="game-page" aria-busy="@(IsLoading ? "true" : "false")">
     <section class="countdown-panel" aria-labelledby="countdown-heading">
-        <h1 id="countdown-heading">Round ends in</h1>
+        <h1 id="countdown-heading">Next round in</h1>
         <p class="countdown-value" aria-live="off">@CountdownText</p>
-        <p class="countdown-caption">Today's word - @WordLength letters. Category - @WordCategory</p>
+        <p class="countdown-caption">Today's word - @WordLength letters. Category - @(WordCategory).</p>
         <p class="revealed-word" aria-label="@($"Word revealed so far: {MaskedWord}")">@MaskedWord</p>
     </section>
 
