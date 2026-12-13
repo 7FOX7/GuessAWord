@@ -115,7 +115,7 @@
         }
         catch (Exception ex)
         {
-            message = "Error: Something went wrong on our end. We couldn't change your username."; 
+            message = "Error: Something went wrong while trying to change your username."; 
             Logger.LogError("Something went wrong while changing the username: {exception}", GetFormattedExceptionMessage(ex)); 
         }
     }

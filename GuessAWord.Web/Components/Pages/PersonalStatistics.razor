@@ -128,7 +128,7 @@
         }
         catch (InvalidOperationException ex)
         {
-            statusMessage = $"Error: {ex.Message}.";
+            statusMessage = "Error: Something went wrong while trying to show the content.";
             Logger.LogWarning($"Invalid Operation Exception while trying to show the content: {GetFormattedExceptionMessage(ex)}");
         }
         catch (Exception ex)

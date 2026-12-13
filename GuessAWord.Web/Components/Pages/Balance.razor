@@ -95,12 +95,12 @@
         catch (InvalidOperationException ex)
         {
             statusMessage = $"Error: {ex.Message}."; 
-            Logger.LogWarning($"Invalid Operation Exception while displaying the page: {GetFormattedExceptionMessage(ex)}"); 
+            Logger.LogWarning($"Invalid Operation Exception while trying to show the content: {GetFormattedExceptionMessage(ex)}");
         }
         catch (Exception ex)
         {
-            statusMessage = "Error: Something went wrong while displaying the page.";
-            Logger.LogError($"Something went wrong while displaying the page: {GetFormattedExceptionMessage(ex)}");
+            statusMessage = "Error: Something went wrong while trying to show the content.";
+            Logger.LogError($"Something went wrong while trying to show the content.: {GetFormattedExceptionMessage(ex)}");
         }
     }
 
@@ -119,7 +119,7 @@
         }
         catch (Exception ex)
         {
-            statusMessage = "Error: Something went wrong.";
+            statusMessage = "Error: Something went wrong during the withdraw operation.";
             Logger.LogError($"Something went wrong during the withdraw operation: {GetFormattedExceptionMessage(ex)}");
         }
     }

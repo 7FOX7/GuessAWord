@@ -405,11 +405,6 @@
 
             await RefreshRoundGuessesAsync(userId, dailyRoundId);
         }
-        catch (ArgumentException ex)
-        {
-            CustomErrorMessage = $"Submission failed: {ex.Message}";
-            Logger.LogError($"Argument exception during word submission: {GetFormattedExceptionMessage(ex)}");
-        }
         catch (InvalidOperationException ex)
         {
             CustomErrorMessage = $"Submission failed: {ex.Message}";
@@ -417,8 +412,8 @@
         }
         catch (Exception ex)
         {
-            CustomErrorMessage = $"Submission failed: {ex.Message}";
-            Logger.LogError($"Something went wrong during word submission: {GetFormattedExceptionMessage(ex)}");
+            CustomErrorMessage = $"Something went wrong during the submission process.";
+            Logger.LogError($"Something went wrong during the submission process: {GetFormattedExceptionMessage(ex)}");
         }
         finally
         {
