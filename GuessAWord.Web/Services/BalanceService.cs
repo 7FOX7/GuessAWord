@@ -17,9 +17,9 @@ namespace GuessAWord.Web.Services
             {
                 using var dbContext = await dbContextFactory.CreateDbContextAsync();
 
-                decimal balance = await dbContext.Wallets.AsNoTracking().Where(w => w.UserId == userId).Select(w => w.CurrentBalance).FirstAsync();
+                var wallet = await dbContext.Wallets.AsNoTracking().FirstAsync(w => w.UserId == userId);
 
-                return balance;
+                return wallet.CurrentBalance; 
             });
 
             return balance; 
@@ -47,8 +47,9 @@ namespace GuessAWord.Web.Services
         public async Task WithdrawAsync(string userId)
         {
             using var dbContext = await dbContextFactory.CreateDbContextAsync();
-            
-            var wallet = dbContext.Wallets.AsNoTracking().Where(w => w.UserId == userId).FirstOrDefault() ?? throw new InvalidOperationException("Make sure you guess at least one word");
+
+            // wallet will be created when a user registers, so it should always exist. 
+            var wallet = await dbContext.Wallets.FirstAsync(w => w.UserId == userId);
 
             // user can't withdraw a balance which is 0 or less
             if (wallet.CurrentBalance <= 0)
@@ -64,10 +65,6 @@ namespace GuessAWord.Web.Services
             balanceBefore = wallet.CurrentBalance;
             // withdraw ALL the existing balance
             wallet.CurrentBalance = 0m;
-            // update the wallet
-            dbContext.Wallets.Update(wallet);
-
-            await dbContext.SaveChangesAsync();
 
             // add a new transaction for the current user
             dbContext.BalanceTransactions.Add(new BalanceTransaction()
@@ -80,6 +77,7 @@ namespace GuessAWord.Web.Services
                 UserId = userId
             });
 
+            // save changes to the database (both wallet and transaction)
             await dbContext.SaveChangesAsync();
 
             // store balance and transactions in cache
@@ -98,35 +96,16 @@ namespace GuessAWord.Web.Services
         // TODO: make sure balance and balance transactions updates are happening as a SINGLE transaction to ensure consistency
         public async Task DepositAsync(ApplicationDbContext dbContext, string userId)
         {
-            // otherwise, proceed with 'setting up' a winner
-            // get the current user's wallet if exists
-            var wallet = dbContext.Wallets.AsNoTracking().Where(w => w.UserId == userId).FirstOrDefault();
+            // wallet will be created when a user registers, so it should always exist. 
+            var wallet = await dbContext.Wallets.FirstAsync(w => w.UserId == userId);
 
             decimal balanceBefore = 0m;
             decimal balanceAfter = 0m;
-            // set the state to detached so EF Core doesn't track its state
-            if (wallet != null)
-            {
-                // set the balance before
-                balanceBefore = wallet.CurrentBalance;
-                // increase the balance by 100 for now
-                wallet.CurrentBalance += REWARD_AMOUNT;
-                // set the balance after
-                balanceAfter = balanceBefore + REWARD_AMOUNT;
-                // update the wallet
-                dbContext.Wallets.Update(wallet);
-            }
-            else
-            {
-                dbContext.Wallets.Add(new Wallet()
-                {
-                    CurrentBalance = REWARD_AMOUNT,
-                    UserId = userId,
-                });
-                balanceAfter = REWARD_AMOUNT;
-            }
 
-            await dbContext.SaveChangesAsync();
+            // set the balance before
+            balanceBefore = wallet.CurrentBalance;
+            wallet.CurrentBalance += REWARD_AMOUNT;
+            balanceAfter = balanceBefore + REWARD_AMOUNT;
 
             // add a new transaction for the current user
             dbContext.BalanceTransactions.Add(new BalanceTransaction()
@@ -139,6 +118,7 @@ namespace GuessAWord.Web.Services
                 UserId = userId
             });
 
+            // save changes to the database (both wallet and transaction)
             await dbContext.SaveChangesAsync();
 
             // store balance and transactions in cache
