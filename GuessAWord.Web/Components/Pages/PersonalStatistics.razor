@@ -1,4 +1,4 @@
-﻿@page "/PersonalDashboard"
+﻿@page "/PersonalStatistics"
 @* @rendermode InteractiveServer *@
 
 @using System.Globalization
@@ -15,84 +15,88 @@
 @inject IDbContextFactory<ApplicationDbContext> dbContextFactory
 @inject UserManager<ApplicationUser> UserManager
 @inject AuthenticationStateProvider AuthenticationStateProvider
-@inject ILogger<PersonalDashboard> Logger
+@inject ILogger<PersonalStatistics> Logger
 
-<PageTitle>Personal Dashboard</PageTitle>
+<PageTitle>Personal Statistics</PageTitle>
+
+<h1>Personal Statistics</h1>
 
 <StatusMessage Message="@statusMessage" />
 
-<section class="dashboard-page" aria-labelledby="dashboard-heading">
-    <h1 id="dashboard-heading">Personal Dashboard</h1>
-
-    <div class="dashboard-table-scroll">
-        <table class="dashboard-table">
-            <caption class="visually-hidden">Your personal game statistics</caption>
-            <thead>
-                <tr>
-                    <th scope="col">Rounds played</th>
-                    <th scope="col">Rounds won</th>
-                    <th scope="col">Rewards earned</th>
-                    <th scope="col">Streaks</th>
-                    <th scope="col">Fastest victory</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td class="dashboard-total">@total.RoundsPlayed</td>
-                    <td class="dashboard-total">@total.RoundsWon</td>
-                    <td class="dashboard-total">@total.RewardsEarned</td>
-                    <td>
-                        <dl class="dashboard-details">
-                            <div>
-                                <dt>Current</dt>
-                                <dd>@streak.Current</dd>
-                            </div>
-                            <div>
-                                <dt>Longest</dt>
-                                <dd>@streak.Longest</dd>
-                            </div>
-                        </dl>
-                    </td>
-                    <td>
-                        @if (string.IsNullOrWhiteSpace(fastestVictory.Word))
-                        {
-                            <span class="dashboard-empty">No victories yet</span>
-                        }
-                        else
-                        {
+<div>
+    <h2>Check out your personal statistics.</h2>
+    <hr />
+    <section class="statistics-page" aria-labelledby="statistics-heading">
+        <div class="dashboard-table-scroll">
+            <table class="dashboard-table">
+                <caption class="visually-hidden">Your personal game statistics</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Rounds played</th>
+                        <th scope="col">Rounds won</th>
+                        <th scope="col">Rewards earned</th>
+                        <th scope="col">Streaks</th>
+                        <th scope="col">Fastest victory</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="dashboard-total">@total.RoundsPlayed</td>
+                        <td class="dashboard-total">@total.RoundsWon</td>
+                        <td class="dashboard-total">@total.RewardsEarned</td>
+                        <td>
                             <dl class="dashboard-details">
                                 <div>
-                                    <dt>Word</dt>
-                                    <dd>@fastestVictory.Word</dd>
+                                    <dt>Current</dt>
+                                    <dd>@streak.Current</dd>
                                 </div>
                                 <div>
-                                    <dt>Attempts</dt>
-                                    <dd>@fastestVictory.AttemptsCount</dd>
-                                </div>
-                                <div>
-                                    <dt>Date</dt>
-                                    <dd>@fastestVictory.RoundDateUTC</dd>
+                                    <dt>Longest</dt>
+                                    <dd>@streak.Longest</dd>
                                 </div>
                             </dl>
-                        }
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
+                        </td>
+                        <td>
+                            @if (string.IsNullOrWhiteSpace(fastestVictory.Word))
+                            {
+                                <span class="dashboard-empty">No victories yet</span>
+                            }
+                            else
+                            {
+                                <dl class="dashboard-details">
+                                    <div>
+                                        <dt>Word</dt>
+                                        <dd>@fastestVictory.Word</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Attempts</dt>
+                                        <dd>@fastestVictory.AttemptsCount</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Date</dt>
+                                        <dd>@fastestVictory.RoundDateUTC</dd>
+                                    </div>
+                                </dl>
+                            }
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
 
-    <div class="contribution-container-scroll">
-        <ContributionHeatmap 
-            Data="contribution.ContributionData"
-            @bind-SelectedDate="contribution.Selected"
-            Colors="CONTRIBUTION_COLORS" 
-            Thresholds="CONTRIBUTION_THRESHOLDS"
-            SummaryFormat="{0} submissions"
-            TooltipFormatter=@(c => $"{c.Count} submissions on {c.Date.ToString("dddd dd MMMM", new CultureInfo("en-US"))}.") 
-            Dark
-        />
-    </div>
-</section>
+        <div class="contribution-container-scroll">
+            <ContributionHeatmap 
+                Data="contribution.ContributionData"
+                @bind-SelectedDate="contribution.Selected"
+                Colors="CONTRIBUTION_COLORS" 
+                Thresholds="CONTRIBUTION_THRESHOLDS"
+                SummaryFormat="{0} submissions"
+                TooltipFormatter=@(c => $"{c.Count} submissions on {c.Date.ToString("dddd dd MMMM", new CultureInfo("en-US"))}.") 
+                Dark
+            />
+        </div>
+    </section>
+</div>
 
 @code {
     private string statusMessage = string.Empty; 
