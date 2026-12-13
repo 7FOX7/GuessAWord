@@ -2,9 +2,6 @@
 using GuessAWord.Tests.Fixtures;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace GuessAWord.Tests.DailyRoundRetrieval
 {

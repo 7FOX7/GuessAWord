@@ -1,7 +1,4 @@
 ﻿using GuessAWord.Data;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace GuessAWord.Tests.General
 {

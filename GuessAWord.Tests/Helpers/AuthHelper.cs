@@ -1,9 +1,5 @@
 ﻿using GuessAWord.Data.Entities;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace GuessAWord.Tests.Helpers
 {
@@ -30,7 +26,7 @@ namespace GuessAWord.Tests.Helpers
                 throw new NotSupportedException("The default UI requires a user store with email support.");
             }
 
-            return (IUserEmailStore <ApplicationUser>)userStore;
+            return (IUserEmailStore<ApplicationUser>)userStore;
         }
 
         public static IUserPhoneNumberStore<ApplicationUser> GetPhoneNumberStore(UserManager<ApplicationUser> userManager, IUserStore<ApplicationUser> userStore)

@@ -1,13 +1,7 @@
 ﻿using GuessAWord.Data;
-using GuessAWord.Data.Contexts;
-using GuessAWord.Data.Entities;
 using GuessAWord.Tests.Fixtures;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace GuessAWord.Tests.DailyRoundRetrieval
 {
@@ -17,14 +11,14 @@ namespace GuessAWord.Tests.DailyRoundRetrieval
 
         public EnsureNoDuplicateDailyRecords(HostFixture hostFixture)
         {
-            host = hostFixture.Host; 
+            host = hostFixture.Host;
         }
 
         [Fact]
         public async Task Test1()
         {
             // create a scope to ensure we get a new instance of services (like db context). this is necessary when you have several methods using db context that execute simultaniously
-            using var scope = host.Services.CreateScope(); 
+            using var scope = host.Services.CreateScope();
 
             var dbContext = await Helper.PrepareDbContextAsync(scope);
 

@@ -5,14 +5,10 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using System;
-using System.Collections.Generic;
-using System.Security.Claims;
 using System.Text;
 
 namespace GuessAWord.Tests.Fixtures
@@ -43,7 +39,7 @@ namespace GuessAWord.Tests.Fixtures
                     var databaseName = $"GuessAWord_Test_{Guid.NewGuid():N}";
 
                     // Environment is ubuntu machine - we're trying to access connection string from its environment. That connection string won't be available when we run tests locally
-                    string? testConString = Environment.GetEnvironmentVariable("GUESSAWORD_TEST_CONNECTION_STRING"); 
+                    string? testConString = Environment.GetEnvironmentVariable("GUESSAWORD_TEST_CONNECTION_STRING");
 
                     var conString = string.IsNullOrEmpty(testConString) ? $@"Server=(localdb)\MSSQLLocalDB;Database={databaseName};Integrated Security=true;TrustServerCertificate=true" : string.Join(";", [testConString, $"Database={databaseName}"]);
 
@@ -56,10 +52,10 @@ namespace GuessAWord.Tests.Fixtures
                     services.AddIdentityCore<ApplicationUser>(options =>
                     {
                         options.SignIn.RequireConfirmedEmail = false;
-                        options.SignIn.RequireConfirmedAccount = false; 
+                        options.SignIn.RequireConfirmedAccount = false;
                         options.Stores.SchemaVersion = IdentitySchemaVersions.Version1;
 
-                        options.User.RequireUniqueEmail = true; 
+                        options.User.RequireUniqueEmail = true;
                     })
                     .AddEntityFrameworkStores<ApplicationDbContext>()
                     .AddSignInManager()
