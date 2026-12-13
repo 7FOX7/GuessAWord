@@ -3,16 +3,11 @@ using GuessAWord.Data.Entities;
 using GuessAWord.Tests.Fixtures;
 using GuessAWord.Tests.Helpers;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using System;
-using System.Collections.Generic;
 using System.Net;
-using System.Text;
-using System.Web;
 
 namespace GuessAWord.Tests.ProtectedPageAccessAndLocalLogin
 {
@@ -20,12 +15,12 @@ namespace GuessAWord.Tests.ProtectedPageAccessAndLocalLogin
     {
         private readonly IHost host;
 
-        public ProtectedPageAccessAndLocalLogin(HostFixture hostFixture) 
+        public ProtectedPageAccessAndLocalLogin(HostFixture hostFixture)
         {
             this.host = hostFixture.Host;
         }
 
-        [Fact] 
+        [Fact]
         public async Task AccessPublicEndpoint()
         {
             // start the server host before getting a client
@@ -35,7 +30,7 @@ namespace GuessAWord.Tests.ProtectedPageAccessAndLocalLogin
             var response = await client.GetAsync("/Home");
             string message = await response.Content.ReadAsStringAsync();
             // server is expected to return the full path
-            Assert.Equal("/Home", message);  
+            Assert.Equal("/Home", message);
         }
 
         [Fact]

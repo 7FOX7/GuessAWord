@@ -2,16 +2,10 @@
 using GuessAWord.Data.Entities;
 using GuessAWord.Tests.Fixtures;
 using GuessAWord.Tests.Helpers;
-using GuessAWord.Web.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using System;
-using System.Collections.Generic;
-using System.Text;
-using Xunit.Abstractions;
-using Xunit.Sdk;
 
 namespace GuessAWord.Tests.UserRegistration
 {
@@ -42,13 +36,13 @@ namespace GuessAWord.Tests.UserRegistration
 
             // phone number will be shared between users
             string phoneNumber = "+1234567890";
-            string uniquePhoneNumber = "+1098765432"; 
+            string uniquePhoneNumber = "+1098765432";
             // create the first user
             var user1 = AuthHelper.CreateUser();
 
             await emailStore.SetEmailAsync(user1, "user1@test.com", CancellationToken.None);
             await userStore.SetUserNameAsync(user1, "user1", CancellationToken.None);
-            await phoneNumberStore.SetPhoneNumberAsync(user1, phoneNumber, CancellationToken.None); 
+            await phoneNumberStore.SetPhoneNumberAsync(user1, phoneNumber, CancellationToken.None);
 
             // add the first user
             var result1 = await userManager.CreateAsync(user1);

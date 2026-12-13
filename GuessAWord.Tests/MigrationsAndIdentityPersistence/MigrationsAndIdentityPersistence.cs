@@ -2,16 +2,10 @@
 using GuessAWord.Data.Entities;
 using GuessAWord.Tests.Fixtures;
 using GuessAWord.Tests.Helpers;
-using GuessAWord.Tests.MigrationsAndIdentityPersistence; 
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using System;
-using System.Collections.Generic;
-using System.Security.Claims;
-using System.Text;
 
 namespace GuessAWord.Tests.MigrationsAndIdentityPersistence
 {
@@ -60,13 +54,13 @@ namespace GuessAWord.Tests.MigrationsAndIdentityPersistence
 
             // create an instance of user manager for the current scope
             var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-            var userStore = scope.ServiceProvider.GetRequiredService<IUserStore<ApplicationUser>>(); 
+            var userStore = scope.ServiceProvider.GetRequiredService<IUserStore<ApplicationUser>>();
             // attach username to 'user'
             await userStore.SetUserNameAsync(user, USERNAME, CancellationToken.None);
 
             var emailStore = AuthHelper.GetEmailStore(userManager, userStore);
             // attach email to 'user' 
-            await emailStore.SetEmailAsync(user, EMAIL, CancellationToken.None); 
+            await emailStore.SetEmailAsync(user, EMAIL, CancellationToken.None);
 
             // create a new user
             var resultCreate = await userManager.CreateAsync(user, PASSWORD);
@@ -74,7 +68,7 @@ namespace GuessAWord.Tests.MigrationsAndIdentityPersistence
             Assert.True(resultCreate.Succeeded);
 
             // retrieve the user from the database
-            ApplicationUser foundUser = await userManager.FindByNameAsync(USERNAME) ?? new ApplicationUser(); 
+            ApplicationUser foundUser = await userManager.FindByNameAsync(USERNAME) ?? new ApplicationUser();
 
             // make sure the user was retrieved successfully
             Assert.Equal(USERNAME, foundUser.UserName);
@@ -86,7 +80,7 @@ namespace GuessAWord.Tests.MigrationsAndIdentityPersistence
             Assert.True(resultDelete.Succeeded);
 
             // make sure the user was deleted from the database
-            ApplicationUser? deletedUser = await userManager.FindByNameAsync(USERNAME); 
+            ApplicationUser? deletedUser = await userManager.FindByNameAsync(USERNAME);
 
             // make sure the deleted user is null
             Assert.Null(deletedUser);
