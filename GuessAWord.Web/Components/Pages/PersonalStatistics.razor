@@ -146,9 +146,9 @@
 
     private class Total(IDbContextFactory<ApplicationDbContext> dbContextFactory) : ICalculate
     {
-        public int RoundsPlayed { get; set; }
-        public int RoundsWon { get; set; }
-        public int RewardsEarned { get; set; }
+        public int RoundsPlayed { get; private set; }
+        public int RoundsWon { get; private set; }
+        public int RewardsEarned { get; private set; }
 
         public async Task Calculate(string userId)
         {
@@ -166,9 +166,9 @@
     private class Streak(IDbContextFactory<ApplicationDbContext> dbContextFactory) : ICalculate
     {
         // current streak
-        public int Current { get; set; }
+        public int Current { get; private set; }
         // longest streak
-        public int Longest { get; set; }
+        public int Longest { get; private set; }
 
         public async Task Calculate(string userId)
         {
@@ -186,9 +186,9 @@
 
     private class FastestVictory(IDbContextFactory<ApplicationDbContext> dbContextFactory) : ICalculate
     {
-        public string Word { get; set; } = string.Empty; 
-        public int AttemptsCount { get; set; }
-        public DateOnly RoundDateUTC { get; set; }
+        public string Word { get; private set; } = string.Empty; 
+        public int AttemptsCount { get; private set; }
+        public DateOnly RoundDateUTC { get; private set; }
 
         public async Task Calculate(string userId)
         {
@@ -209,9 +209,9 @@
 
     private class Contribution(IDbContextFactory<ApplicationDbContext> dbContextFactory) : ICalculate
     {
-        public IEnumerable<ContributionDay> ContributionData { get; set; } = []; 
+        public IEnumerable<ContributionDay> ContributionData { get; private set; } = []; 
         // will be used to set the end date of the contribution heatmap. The end date will be set to the current date in UTC.
-        public DateOnly EndDate { get; set; } = DateOnly.FromDateTime(DateTimeOffset.UtcNow.Date);
+        public DateOnly EndDate { get; } = DateOnly.FromDateTime(DateTimeOffset.UtcNow.Date);
 
         public async Task Calculate(string userId)
         {
