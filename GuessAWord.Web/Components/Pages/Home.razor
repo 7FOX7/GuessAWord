@@ -340,7 +340,7 @@
         }
 
         Input.Guess = Input.Guess?.Trim() ?? string.Empty;
-        if (!editContext.Validate())
+        if (!(await editContext.ValidateAsync()))
         {
             return;
         }
