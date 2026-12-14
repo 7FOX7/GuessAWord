@@ -57,6 +57,11 @@ concurrency:
 
 jobs:
   test: 
+    # tests will run on every push to master OR when a pull request is merged into master with the 'deploy' label.
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.merged == true &&
+      contains(github.event.pull_request.labels.*.name, 'deploy'))
     env:
       TESTS_PROJECT: GuessAWord.Tests
       GUESSAWORD_TEST_CONNECTION_STRING: "Server=localhost,1433;User ID=sa;Password=GuessAWord_Test_123!;TrustServerCertificate=True"
@@ -83,6 +88,11 @@ jobs:
   
   publish:
     needs: test
+    # publish will run only when a pull request is merged into master with the 'deploy' label (which kind of enforces creating a pull request for every deployment)
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.merged == true &&
+      contains(github.event.pull_request.labels.*.name, 'deploy')
     runs-on: ubuntu-latest
     strategy:
       # matrix allows us to define multiple configurations for the same job, enabling us to run the same set of steps with different parameters. In this case, we are defining a matrix of projects and their corresponding Docker images to be published.
