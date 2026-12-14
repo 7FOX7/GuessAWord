@@ -107,7 +107,7 @@
         try
         {
             // if there are invalid fields - just return
-            if (!ValidateFields(editContext))
+            if (!(await ValidateFields(editContext)))
             {
                 return; 
             }
@@ -194,7 +194,7 @@
         }
     }
 
-    private bool ValidateFields(EditContext editContext)
+    private async Task<bool> ValidateFields(EditContext editContext)
     {
         validationMessageStore ??= new ValidationMessageStore(editContext); 
         // clear old validation messages
@@ -230,7 +230,7 @@
         }
 
         // this will add validation messages to the store that are associated with attrbiutes like [Require] from InputModel
-        editContext.Validate(); 
+        await editContext.ValidateAsync(); 
         // update the UI
         editContext.NotifyValidationStateChanged(); 
 
