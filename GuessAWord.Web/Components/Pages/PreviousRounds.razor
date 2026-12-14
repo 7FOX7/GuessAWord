@@ -1,7 +1,120 @@
 ﻿@page "/PreviousRounds"
 
-<h3>PreviousRounds</h3>
+@rendermode InteractiveServer
+
+@inject IDbContextFactory<ApplicationDbContext> dbContextFactory
+@inject ILogger<PreviousRounds> logger
+
+<PageTitle>Previous Rounds</PageTitle>
+
+<h1>Previous Rounds</h1>
+
+<StatusMessage Message="@statusMessage" />
+
+<div>
+    <!-- TODO: think about a better wording -->
+    <h2>Search for rounds that have already passed.</h2>
+    <hr />
+
+    <BitDatePicker 
+        DefaultValue="DateTimeOffset.UtcNow"
+        OnChange="dateTime => OnChange(DateOnly.FromDateTime(dateTime?.UtcDateTime ?? DateTimeOffset.UtcNow.Date))" 
+    />
+
+    <h3>Previous Daily Round</h3>
+    <p>Date: @previousDailyRound.Date</p>
+    <p>Guessed word: @previousDailyRound.GuessedWord</p>
+    <p>Guessed at: @previousDailyRound.GuessedAt</p>
+    <p>Winner: @previousDailyRound.WinnerUserName</p>
+    <p>Total submissions: @previousDailyRound.TotalSubmissions</p>
+</div>
 
 @code {
+    private string statusMessage = string.Empty;
+    private IPreviousDailyRound previousDailyRound = default!;
 
+    protected async override Task OnInitializedAsync()
+    {
+        previousDailyRound = new PreviousDailyRound(dbContextFactory); 
+    }
+
+    private async Task OnChange(DateOnly date)
+    {
+        try
+        {
+            // reset all values before making calculations, so we start clean
+            Reset();
+            await previousDailyRound.Calculate(date); 
+        }
+        // our catched exceptions
+        catch (InvalidOperationException ex)
+        {
+            statusMessage = $"Error: {ex.Message}";
+        }
+        catch (Exception ex)
+        {
+            statusMessage = $"Error: Something went wrong while trying to find a daily round for {date}";
+            logger.LogError("Something went wrong while trying to find a daily round for {date}. {exception}", date, GetFormattedExceptionMessage(ex));
+        }
+    }
+
+    private void Reset()
+    {
+        statusMessage = string.Empty;
+        previousDailyRound.Reset();
+    }
+
+    private interface IPreviousDailyRound
+    {
+        // a daily round date
+        DateOnly? Date { get; }
+        string? GuessedWord { get; }
+        // we might not have a winner
+        TimeOnly? GuessedAt { get; }
+        string? WinnerUserName { get; }
+        // total submissions from ALL players
+        int? TotalSubmissions { get; }
+
+        // calculate values based on the date selected 
+        Task Calculate(DateOnly date); 
+        // reset values to their default values
+        void Reset(); 
+    }
+
+    // can't access the dbContextFactory directly from the razor page, so we need to pass it to the class constructor from the razor page
+    private class PreviousDailyRound(IDbContextFactory<ApplicationDbContext> dbContextFactory) : IPreviousDailyRound
+    {
+        public DateOnly? Date { get; private set; }
+        public string? GuessedWord { get; private set; } 
+        public TimeOnly? GuessedAt { get; private set; }
+        public string? WinnerUserName { get; private set; } 
+        public int? TotalSubmissions { get; private set; }
+
+        public async Task Calculate(DateOnly date)
+        {
+            using var dbContext = await dbContextFactory.CreateDbContextAsync();
+
+            // !!! a passed date might be out of range, we need to account for it
+            var dailyRound = await dbContext.DailyRounds.AsNoTracking().Include(d => d.Word).FirstOrDefaultAsync(d => d.RoundDateUTC == date) ?? throw new InvalidOperationException("There isn't daily round for this date.");
+
+            Date = dailyRound.RoundDateUTC;
+            GuessedWord = dailyRound.Word.Text;
+            TotalSubmissions = dailyRound.SubmissionLockVersion;
+
+            if (dailyRound.WinnerUserId is not null && dailyRound.WonAtUTC is not null)
+            {
+                GuessedAt = TimeOnly.FromDateTime(dailyRound.WonAtUTC.Value.Date);
+                WinnerUserName = await dbContext.Users.AsNoTracking().Where(u => u.Id == dailyRound.WinnerUserId).Select(u => u.UserName).FirstAsync();
+            }
+        }
+
+        public void Reset()
+        {
+            Date = null; 
+            GuessedWord = null; 
+            GuessedAt = null; 
+            WinnerUserName = null; 
+            TotalSubmissions = null; 
+        }
+    }
 }
