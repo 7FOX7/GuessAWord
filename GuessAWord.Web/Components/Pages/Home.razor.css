@@ -234,6 +234,9 @@
     margin: 0.8rem 0 0;
     padding: 0;
     list-style: none;
+    overflow-y: auto;
+    scrollbar-color: #dc7900 #202020;
+    max-height: var(--scroll-area-max-height);
 }
 
 .round-guesses li {

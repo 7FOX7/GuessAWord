@@ -54,8 +54,11 @@
     gap: 1rem 2.5rem;
     min-height: 180px;
     padding: 2rem;
-    border: 2px solid #ff7028;
+    border: 2px solid #dc7900;
     border-radius: 24px;
+    overflow-y: auto;
+    scrollbar-color: #dc7900 #202020;
+    max-height: var(--scroll-area-max-height);
 }
 
 .search-results::before {
