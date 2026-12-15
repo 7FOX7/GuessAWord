@@ -82,7 +82,7 @@
                 .ToListAsync(); 
 
             // filter records based on the input and apply the limit
-            Results.AddRange(submissions.Where(s => s.UserName.Contains(input) || s.Word.Contains(input) || s.TriedAtUtc.ToString().Contains(input)).Take(limit));
+            Results.AddRange(submissions.Where(s => s.UserName.Contains(input, StringComparison.OrdinalIgnoreCase) || s.Word.Contains(input, StringComparison.OrdinalIgnoreCase) || s.TriedAtUtc.ToString().Contains(input, StringComparison.OrdinalIgnoreCase)).Take(limit));
         }
     }
 
