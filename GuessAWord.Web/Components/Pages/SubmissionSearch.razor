@@ -14,26 +14,43 @@
     <hr />
 
     <div>
-        <label>Search</label>
-        <InputText ValueChanged="v => massiveSearch.SearchAsync(v, 20)" placeholder="enter anything..." />
+        <label for="searchText">Search</label>
+        <InputText 
+            id="searchText"
+            placeholder="enter anything..."
+            @bind-Value="searchText" 
+        />
+        <BitButton ButtonType="BitButtonType.Button" OnClick="b => massiveSearch.SearchAsync(searchText, 20)" AutoLoading="true" @bind-Loading="loading" Reclickable="false">Search</BitButton>
     </div>
 
     <div>
         <h3>Search Results</h3>
-        @foreach (var result in massiveSearch.Results)
+
+        @if (loading)
         {
-            <div>
-                <p>Username: @result.UserName</p>
-                <p>Word: @result.Word</p>
-                <p>Tried at: @result.TriedAtUtc</p>
-                <p>Is correct: @result.IsCorrect</p>
-            </div>
-            <hr />
+            <p>Please wait for a bit...</p>
+        }
+        else
+        {
+            @foreach (var result in massiveSearch.Results)
+            {
+                <div>
+                    <p>Username: @result.UserName</p>
+                    <p>Word: @result.Word</p>
+                    <p>Tried at: @result.TriedAtUtc</p>
+                    <p>Is correct: @result.IsCorrect</p>
+                </div>
+                <hr />
+            }
         }
     </div>
 </div>
 
 @code {
+    // will be storing search text from the input
+    private string searchText = string.Empty;
+    // will be used to indicate whether the search is in progress or not
+    private bool loading = false; 
     private MassiveSearch massiveSearch = default!;
 
     protected async override Task OnInitializedAsync()
@@ -47,6 +64,9 @@
 
         public async Task SearchAsync(string input, int limit = int.MaxValue)
         {
+            // clear previous results before searching again
+            Results.Clear();
+
             using var dbContext = await dbContextFactory.CreateDbContextAsync(); 
             
             // take all records
@@ -61,14 +81,8 @@
                 ))
                 .ToListAsync(); 
 
-            // first search through usernames
-            Results.AddRange(submissions.Where(s => s.UserName.Contains(input))); 
-            // next search through words
-            Results.AddRange(submissions.Where(s => s.Word.Contains(input))); 
-            // next search through submission times
-            Results.AddRange(submissions.Where(s => s.TriedAtUtc.ToString().Contains(input)));
-            // take exactly how many we need
-            Results.Take(limit); 
+            // filter records based on the input and apply the limit
+            Results.AddRange(submissions.Where(s => s.UserName.Contains(input) || s.Word.Contains(input) || s.TriedAtUtc.ToString().Contains(input)).Take(limit));
         }
     }
 
