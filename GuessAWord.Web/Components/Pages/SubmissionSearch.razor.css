@@ -1,0 +1,112 @@
+.submission-search-page {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    color: #d4d4d4;
+}
+
+.search-controls {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+}
+
+.search-controls ::deep .search-input {
+    width: min(100%, 425px);
+    min-height: 3.4rem;
+    padding: 0.65rem 1rem;
+    color: #eee;
+    background: #202020;
+    border: 2px solid #d0d0d0;
+    border-radius: 16px;
+    font-size: 1.1rem;
+}
+
+.search-controls ::deep .search-input::placeholder {
+    color: #aaa;
+    opacity: 1;
+}
+
+.search-controls ::deep .search-button {
+    min-height: 3.4rem;
+    padding: 0.65rem 1.2rem;
+    color: #eee;
+    background: #202020;
+    border: 2px solid #4da9ff;
+    border-radius: 16px;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.search-controls ::deep .search-button:hover {
+    color: #fff;
+    background: #293b4b;
+    border-color: #83c5ff;
+}
+
+.search-results {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 2.5rem;
+    min-height: 180px;
+    padding: 2rem;
+    border: 2px solid #ff7028;
+    border-radius: 24px;
+}
+
+.search-results::before {
+    position: absolute;
+    top: 1.5rem;
+    bottom: 1.5rem;
+    left: 50%;
+    width: 2px;
+    background: #242424;
+    content: "";
+    transform: translateX(-50%);
+}
+
+.search-result,
+.search-status {
+    align-self: center;
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: #d4d4d4;
+    font-size: 1.125rem;
+}
+
+.search-status {
+    grid-column: 1 / -1;
+    text-align: center;
+}
+
+@media (max-width: 899.98px) {
+    .submission-search-page {
+        gap: 1.5rem;
+    }
+
+    .search-controls {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 1rem;
+    }
+
+    .search-controls ::deep .search-input,
+    .search-controls ::deep .search-button {
+        width: 100%;
+        min-height: 60px;
+    }
+
+    .search-results {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1.25rem;
+        padding: 1.25rem;
+    }
+
+    .search-results::before {
+        display: none;
+    }
+}
