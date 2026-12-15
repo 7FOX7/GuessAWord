@@ -12,21 +12,95 @@
 <StatusMessage Message="@statusMessage" />
 
 <div>
-    <!-- TODO: think about a better wording -->
-    <h2>Search for rounds that have already passed.</h2>
+    <h2>Select the date for the round you&prime;d like to view.</h2>
     <hr />
+    <section class="previous-rounds-page">
+        <div class="date-picker-container">
+            <label>Date</label>
+            <BitDatePicker 
+                TimeZone="TimeZoneInfo.Utc"
+                DefaultValue="DateTimeOffset.UtcNow.AddDays(1)"
+                DisableFuture
+                OnChange="d => OnChange(d)" 
+            />
+        </div>
 
-    <BitDatePicker 
-        DefaultValue="DateTimeOffset.UtcNow"
-        OnChange="dateTime => OnChange(DateOnly.FromDateTime(dateTime?.UtcDateTime ?? DateTimeOffset.UtcNow.Date))" 
-    />
+        <div class="dashboard-table-scroll">
+            <table class="dashboard-table">
+                <caption class="visually-hidden">Previous round&prime;s details </caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Round</th>
+                        <th scope="col">Winner</th>
+                        <th scope="col">Submissions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <!-- Round details -->
+                        <td>
+                            @if (previousDailyRound.Date is null)
+                            {
+                                <span class="dashboard-empty">-</span>
+                            }
+                            else
+                            {
+                                <dl class="dashboard-details">
+                                    <div>
+                                        <dt>Date</dt>
+                                        <dd>@previousDailyRound.Date</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Guessed word</dt>
+                                        <dd>@previousDailyRound.GuessedWord</dd>
+                                    </div>
+                                </dl>
+                            }
+                        </td>
 
-    <h3>Previous Daily Round</h3>
-    <p>Date: @previousDailyRound.Date</p>
-    <p>Guessed word: @previousDailyRound.GuessedWord</p>
-    <p>Guessed at: @previousDailyRound.GuessedAt</p>
-    <p>Winner: @previousDailyRound.WinnerUserName</p>
-    <p>Total submissions: @previousDailyRound.TotalSubmissions</p>
+                        <!-- Winner details -->
+                        <td>
+                            @if (string.IsNullOrEmpty(previousDailyRound.WinnerUserName))
+                            {
+                                <span class="dashboard-empty">-</span>
+                            }
+                            else
+                            {
+                                <dl class="dashboard-details">
+                                    <div>
+                                        <dt>Username</dt>
+                                        <dd>@previousDailyRound.WinnerUserName</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Guessed at (UTC)</dt>
+                                        <dd>@previousDailyRound.GuessedAt</dd>
+                                    </div>
+                                </dl>
+                            }
+                        </td>
+                        
+                        <!-- Submission details -->
+                        <td>
+                            @if (!previousDailyRound.TotalSubmissions.HasValue)
+                            {
+                                <span class="dashboard-empty">-</span>
+                            }
+                            else
+                            {
+                                <dl class="dashboard-details">
+                                    <div>
+                                        <dt>Total submissions</dt>
+                                        <dd>@previousDailyRound.TotalSubmissions</dd>
+                                    </div>
+                                </dl>
+                                <button>View all Submissions</button>
+                            }
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
 </div>
 
 @code {
@@ -38,13 +112,18 @@
         previousDailyRound = new PreviousDailyRound(dbContextFactory); 
     }
 
-    private async Task OnChange(DateOnly date)
+    private async Task OnChange(DateTimeOffset? dateTimeOffset)
     {
         try
         {
+            ArgumentNullException.ThrowIfNull(dateTimeOffset);
             // reset all values before making calculations, so we start clean
             Reset();
-            await previousDailyRound.Calculate(date); 
+            await previousDailyRound.Calculate(DateOnly.FromDateTime(dateTimeOffset.Value.DateTime));
+        }
+        catch (ArgumentNullException)
+        {
+            statusMessage = "Error: No date is selected."; 
         }
         // our catched exceptions
         catch (InvalidOperationException ex)
@@ -53,8 +132,8 @@
         }
         catch (Exception ex)
         {
-            statusMessage = $"Error: Something went wrong while trying to find a daily round for {date}";
-            logger.LogError("Something went wrong while trying to find a daily round for {date}. {exception}", date, GetFormattedExceptionMessage(ex));
+            statusMessage = $"Error: Something went wrong while trying to find a daily round for {dateTimeOffset}.";
+            logger.LogError("Something went wrong while trying to find a daily round for {date}. {exception}", dateTimeOffset, GetFormattedExceptionMessage(ex));
         }
     }
 
@@ -103,7 +182,7 @@
 
             if (dailyRound.WinnerUserId is not null && dailyRound.WonAtUTC is not null)
             {
-                GuessedAt = TimeOnly.FromDateTime(dailyRound.WonAtUTC.Value.Date);
+                GuessedAt = TimeOnly.FromDateTime(dailyRound.WonAtUTC.Value.DateTime);
                 WinnerUserName = await dbContext.Users.AsNoTracking().Where(u => u.Id == dailyRound.WinnerUserId).Select(u => u.UserName).FirstAsync();
             }
         }
