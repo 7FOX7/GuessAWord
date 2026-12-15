@@ -9,41 +9,40 @@
 <h1>Submission Search</h1>
 
 <div>
-    <!-- TODO: give the heading a better wording -->
     <h2>Search for submissions.</h2>
     <hr />
+    <section class="submission-search-page">
+        <div class="search-form-section">
+            <div class="search-controls">
+                <InputText 
+                    id="searchText"
+                    placeholder="Enter any details"
+                    @bind-Value="searchText"
+                    class="search-input"
+                />
+                <BitButton ButtonType="BitButtonType.Button" OnClick="b => massiveSearch.SearchAsync(searchText, 20)" AutoLoading="true" @bind-Loading="loading" Reclickable="false" class="search-button">Search</BitButton>
+            </div>
+        </div>
 
-    <div>
-        <label for="searchText">Search</label>
-        <InputText 
-            id="searchText"
-            placeholder="enter anything..."
-            @bind-Value="searchText" 
-        />
-        <BitButton ButtonType="BitButtonType.Button" OnClick="b => massiveSearch.SearchAsync(searchText, 20)" AutoLoading="true" @bind-Loading="loading" Reclickable="false">Search</BitButton>
-    </div>
-
-    <div>
-        <h3>Search Results</h3>
-
-        @if (loading)
-        {
-            <p>Please wait for a bit...</p>
-        }
-        else
-        {
-            @foreach (var result in massiveSearch.Results)
-            {
-                <div>
-                    <p>Username: @result.UserName</p>
-                    <p>Word: @result.Word</p>
-                    <p>Tried at: @result.TriedAtUtc</p>
-                    <p>Is correct: @result.IsCorrect</p>
-                </div>
-                <hr />
-            }
-        }
-    </div>
+        <section class="search-results-section" aria-labelledby="search-results-heading">
+            <h3 id="search-results-heading">Search Results</h3>
+            <div class="search-results">
+                @if (loading)
+                {
+                    <p class="search-status">Please wait for a bit...</p>
+                }
+                else
+                {
+                    @foreach (var result in massiveSearch.Results)
+                    {
+                        <p class="search-result">
+                            @result.UserName - @result.Word | @result.TriedAtUtc | Correct: @result.IsCorrect
+                        </p>
+                    }
+                }
+            </div>
+        </section>
+    </section>
 </div>
 
 @code {
