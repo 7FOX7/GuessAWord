@@ -117,9 +117,9 @@
     {
         try
         {
-            ArgumentNullException.ThrowIfNull(dateTimeOffset);
             // reset all values before making calculations, so we start clean
             Reset();
+            ArgumentNullException.ThrowIfNull(dateTimeOffset);
             await previousDailyRound.Calculate(DateOnly.FromDateTime(dateTimeOffset.Value.DateTime));
         }
         catch (ArgumentNullException)
