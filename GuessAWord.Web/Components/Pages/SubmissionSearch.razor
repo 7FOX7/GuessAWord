@@ -3,10 +3,13 @@
 @rendermode InteractiveServer
 
 @inject IDbContextFactory<ApplicationDbContext> dbContextFactory
+@inject ILogger<PreviousRounds> logger
 
 <PageTitle>Submission Search</PageTitle>
 
 <h1>Submission Search</h1>
+
+<StatusMessage Message="@statusMessage" />
 
 <div>
     <h2>Search for submissions.</h2>
@@ -20,7 +23,7 @@
                     @bind-Value="searchText"
                     class="search-input"
                 />
-                <BitButton ButtonType="BitButtonType.Button" OnClick="b => massiveSearch.SearchAsync(searchText, 20)" AutoLoading="true" @bind-Loading="loading" Reclickable="false" class="search-button">Search</BitButton>
+                <BitButton ButtonType="BitButtonType.Button" OnClick="b => OnClick(searchText)" AutoLoading="true" @bind-Loading="loading" Reclickable="false" class="search-button">Search</BitButton>
             </div>
         </div>
 
@@ -46,6 +49,7 @@
 </div>
 
 @code {
+    private string statusMessage = string.Empty;
     // will be storing search text from the input
     private string searchText = string.Empty;
     // will be used to indicate whether the search is in progress or not
@@ -57,31 +61,62 @@
         massiveSearch = new MassiveSearch(dbContextFactory); 
     }
 
+    private async Task OnClick(string input)
+    {
+        try
+        {
+            // reset all values before making search, so we start clean
+            Reset();
+            if (string.IsNullOrWhiteSpace(input))
+            {
+                throw new ArgumentNullException(message: "Please provide any submission details.", null);
+            }
+            await massiveSearch.SearchAsync(input, 20); 
+        }
+        catch (ArgumentNullException ex)
+        {
+            statusMessage = $"Error: {ex.Message}";
+        }
+        catch (Exception ex)
+        {
+            statusMessage = $"Error: Something went wrong while trying to find submissions based on your input.";
+            logger.LogError("Something went wrong while trying to find submissions based on the input {input}. {exception}", input, GetFormattedExceptionMessage(ex));
+        }
+    }
+
+    private void Reset()
+    {
+        statusMessage = string.Empty;
+        massiveSearch.Reset();
+    }
+
     private class MassiveSearch(IDbContextFactory<ApplicationDbContext> dbContextFactory) : IMassiveSearchAsync<SubmissionEntry>
     {
         public List<SubmissionEntry> Results { get; } = []; 
 
         public async Task SearchAsync(string input, int limit = int.MaxValue)
         {
-            // clear previous results before searching again
-            Results.Clear();
+            using var dbContext = await dbContextFactory.CreateDbContextAsync();
 
-            using var dbContext = await dbContextFactory.CreateDbContextAsync(); 
-            
             // take all records
             var submissions = await dbContext.TriedWords
                 .AsNoTracking()
                 .Include(t => t.User)
                 .Select(t => new SubmissionEntry(
                     t.User.UserName ?? "Player",
-                    t.Text, 
+                    t.Text,
                     t.TriedAtUTC,
                     t.IsCorrect
                 ))
-                .ToListAsync(); 
+                .ToListAsync();
 
             // filter records based on the input and apply the limit
             Results.AddRange(submissions.Where(s => s.UserName.Contains(input, StringComparison.OrdinalIgnoreCase) || s.Word.Contains(input, StringComparison.OrdinalIgnoreCase) || s.TriedAtUtc.ToString().Contains(input, StringComparison.OrdinalIgnoreCase)).Take(limit));
+        }
+
+        public void Reset()
+        {
+            Results.Clear();
         }
     }
 
