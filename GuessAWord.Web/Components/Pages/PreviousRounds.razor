@@ -19,8 +19,9 @@
             <label>Date</label>
             <BitDatePicker 
                 TimeZone="TimeZoneInfo.Utc"
-                DefaultValue="DateTimeOffset.UtcNow.AddDays(1)"
+                DefaultValue="null"
                 DisableFuture
+                Today="DateTimeOffset.UtcNow.AddDays(-1)"
                 OnChange="d => OnChange(d)" 
             />
         </div>
@@ -175,6 +176,12 @@
 
             // !!! a passed date might be out of range, we need to account for it
             var dailyRound = await dbContext.DailyRounds.AsNoTracking().Include(d => d.Word).FirstOrDefaultAsync(d => d.RoundDateUTC == date) ?? throw new InvalidOperationException("There isn't daily round for this date.");
+
+            // we want to make sure a player can't see today's / future's round details
+            if (date >= dbContext.DailyRounds.AsNoTracking().MaxBy(d => d.RoundDateUTC)?.RoundDateUTC)
+            {
+                throw new InvalidOperationException("Can't view this daily round.");
+            }
 
             Date = dailyRound.RoundDateUTC;
             GuessedWord = dailyRound.Word.Text;
