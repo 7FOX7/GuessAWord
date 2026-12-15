@@ -1,5 +1,9 @@
 ﻿@page "/SubmissionSearch"
 
+@rendermode InteractiveServer
+
+@inject IDbContextFactory<ApplicationDbContext> dbContextFactory
+
 <PageTitle>Submission Search</PageTitle>
 
 <h1>Submission Search</h1>
@@ -8,8 +12,65 @@
     <!-- TODO: give the heading a better wording -->
     <h2>Search for submissions.</h2>
     <hr />
+
+    <div>
+        <label>Search</label>
+        <InputText ValueChanged="v => massiveSearch.SearchAsync(v, 20)" placeholder="enter anything..." />
+    </div>
+
+    <div>
+        <h3>Search Results</h3>
+        @foreach (var result in massiveSearch.Results)
+        {
+            <div>
+                <p>Username: @result.UserName</p>
+                <p>Word: @result.Word</p>
+                <p>Tried at: @result.TriedAtUtc</p>
+                <p>Is correct: @result.IsCorrect</p>
+            </div>
+            <hr />
+        }
+    </div>
 </div>
 
 @code {
+    private MassiveSearch massiveSearch = default!;
 
+    protected async override Task OnInitializedAsync()
+    {
+        massiveSearch = new MassiveSearch(dbContextFactory); 
+    }
+
+    private class MassiveSearch(IDbContextFactory<ApplicationDbContext> dbContextFactory) : IMassiveSearchAsync<SubmissionEntry>
+    {
+        public List<SubmissionEntry> Results { get; } = []; 
+
+        public async Task SearchAsync(string input, int limit = int.MaxValue)
+        {
+            using var dbContext = await dbContextFactory.CreateDbContextAsync(); 
+            
+            // take all records
+            var submissions = await dbContext.TriedWords
+                .AsNoTracking()
+                .Include(t => t.User)
+                .Select(t => new SubmissionEntry(
+                    t.User.UserName ?? "Player",
+                    t.Text, 
+                    t.TriedAtUTC,
+                    t.IsCorrect
+                ))
+                .ToListAsync(); 
+
+            // first search through usernames
+            Results.AddRange(submissions.Where(s => s.UserName.Contains(input))); 
+            // next search through words
+            Results.AddRange(submissions.Where(s => s.Word.Contains(input))); 
+            // next search through submission times
+            Results.AddRange(submissions.Where(s => s.TriedAtUtc.ToString().Contains(input)));
+            // take exactly how many we need
+            Results.Take(limit); 
+        }
+    }
+
+    private sealed record SubmissionEntry(string UserName, string Word, DateTimeOffset TriedAtUtc, bool IsCorrect);
 }
