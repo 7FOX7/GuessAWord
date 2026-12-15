@@ -107,6 +107,9 @@
     margin: 1rem 0 0;
     padding: 0;
     list-style: none;
+    overflow-y: auto;
+    scrollbar-color: #28a34a #121212;
+    max-height: var(--scroll-area-max-height);
 }
 
 .transaction-row {

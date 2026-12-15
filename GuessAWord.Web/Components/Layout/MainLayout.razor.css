@@ -1,4 +1,6 @@
 .page {
+    --scroll-area-max-height: 480px;
+
     display: flex;
     flex-direction: column;
     min-height: calc(100vh - 16px);
