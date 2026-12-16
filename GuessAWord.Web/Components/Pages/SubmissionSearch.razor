@@ -30,18 +30,23 @@
         <section class="search-results-section" aria-labelledby="search-results-heading">
             <h3 id="search-results-heading">Search Results</h3>
             <div class="search-results">
+                <p class="search-results-help">
+                    Format: username - guess | date/time | Correct: true/false.
+                </p>
                 @if (loading)
                 {
                     <p class="search-status">Please wait for a bit...</p>
                 }
                 else
                 {
-                    @foreach (var result in massiveSearch.Results)
-                    {
-                        <p class="search-result">
-                            @result.UserName - @result.Word | @result.TriedAtUtc | Correct: @result.IsCorrect
-                        </p>
-                    }
+                    <ul class="search-results-list">
+                        @foreach (var result in massiveSearch.Results)
+                        {
+                            <li class="search-result">
+                                @result.UserName - @result.Word | @result.TriedAtUtc | Correct: @result.IsCorrect
+                            </li>
+                        }
+                    </ul>
                 }
             </div>
         </section>
