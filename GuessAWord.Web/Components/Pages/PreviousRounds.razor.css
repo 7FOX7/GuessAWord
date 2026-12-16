@@ -96,3 +96,14 @@
 .dashboard-empty {
     color: #aaa;
 }
+
+::deep .submission-search-button {
+    max-width: fit-content; 
+    display: block;
+    padding: .75rem 1.25rem;
+    color: #000;
+    font-weight: 600;
+    background: #ffd800;
+    border: 0px solid #1861ac;
+    border-radius: 8px;
+}
