@@ -18,5 +18,7 @@ namespace GuessAWord.Data.Entities
         // this will be used to refer to a certain date when a word was tried
         public int DailyRoundId { get; set; }
         public virtual DailyRound DailyRound { get; set; }
+        // check configuration for Reaction entity for more details
+        public virtual ICollection<Reaction> Reactions { get; set; } = new List<Reaction>();
     }
 }

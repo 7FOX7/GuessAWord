@@ -15,6 +15,8 @@ namespace GuessAWord.Data.Entities
         public virtual ICollection<TriedWord> TriedWords { get; set; } = new List<TriedWord>();
         public virtual ICollection<DailyRound> DailyRounds { get; set; } = new List<DailyRound>(); 
         public virtual ICollection<BalanceTransaction> BalanceTransactions { get; set; } = new List<BalanceTransaction>();
+        // check configuration for Reaction entity for more details
+        public virtual ICollection<Reaction> Reactions { get; set; } = new List<Reaction>();  
         // for preventing multiple concurrent operations for the same user
         public int LockVersion { get; set; }
     }
