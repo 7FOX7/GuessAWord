@@ -173,6 +173,30 @@
                             {
                                 <span class="guess-mark correct-mark" role="img" aria-label="Correct guess">✓</span>
                             }
+
+                            <span>
+                                <!-- all reaction buttons will be displayed on each submission -->
+                                @foreach (var type in Enum.GetValues<ReactionType>())
+                                {
+                                    switch (type)
+                                    {
+                                        case ReactionType.ThumbUp:
+                                            <button>👍 - @guess.Reactions.Count(r => r.ReactionType == ReactionType.ThumbUp)</button>
+                                            break;
+                                        case ReactionType.Joy:
+                                            <button>😂 - @guess.Reactions.Count(r => r.ReactionType == ReactionType.Joy)</button>
+                                            break;
+                                        case ReactionType.Anger:
+                                            <button>😠 - @guess.Reactions.Count(r => r.ReactionType == ReactionType.Anger)</button>
+                                            break;
+                                        case ReactionType.Shock:
+                                            <button>😮 - @guess.Reactions.Count(r => r.ReactionType == ReactionType.Shock)</button>
+                                            break;
+                                        default:
+                                            break;
+                                    }
+                                }
+                            </span>
                         </li>
                     }
                 </ol>
@@ -462,6 +486,7 @@
                 guess.Text,
                 guess.TriedAtUTC,
                 guess.IsCorrect,
+                guess.Reactions,
                 guess.UserId))
             .Take(18)
             .ToListAsync();
@@ -601,7 +626,7 @@
         return reveals.ToDictionary(hint => hint.Position, hint => hint.Letter[0]);
     }
 
-    private sealed record GuessEntry(string UserName, string Word, DateTimeOffset TriedAtUtc, bool IsCorrect, string UserId);
+    private sealed record GuessEntry(string UserName, string Word, DateTimeOffset TriedAtUtc, bool IsCorrect, ICollection<Reaction> Reactions, string UserId);
 
     private sealed class InputModel
     {
