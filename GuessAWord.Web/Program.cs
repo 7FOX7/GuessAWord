@@ -66,6 +66,7 @@ builder.Services.AddSingleton<SubmissionService>();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<AttemptsService>(); 
 builder.Services.AddSingleton<BalanceService>();
+builder.Services.AddSingleton<ReactionService>(); 
 
 // IdentityRevalidatingAuthenticationStateProvider inherits from a class which inherits from AuthenticationStateProvider. So, "IdentityRevalidatingAuthenticationStateProvider" is an enhanced, 'Identity'-specific version of "AuthenticationStateProvider"
 
