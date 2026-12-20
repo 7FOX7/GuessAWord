@@ -1,5 +1,6 @@
 ﻿using GuessAWord.Data.Contexts;
 using GuessAWord.Data.Entities;
+using GuessAWord.Tests.Helpers;
 using GuessAWord.Web.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -38,17 +39,15 @@ namespace GuessAWord.Tests.Fixtures
                     // SQL Server migrations need a SQL Server database, isolated from application data.
                     var databaseName = $"GuessAWord_Test_{Guid.NewGuid():N}";
 
-                    // Environment is ubuntu machine - we're trying to access connection string from its environment. That connection string won't be available when we run tests locally
-                    string? testConString = Environment.GetEnvironmentVariable("GUESSAWORD_TEST_CONNECTION_STRING");
+                    string conString = DatabaseConnectionHelper.GetConnectionString(databaseName); 
 
-                    var conString = string.IsNullOrEmpty(testConString) ? $@"Server=(localdb)\MSSQLLocalDB;Database={databaseName};Integrated Security=true;TrustServerCertificate=true" : string.Join(";", [testConString, $"Database={databaseName}"]);
-
-                    // NOTE: keep the database for now. it'll be necessary to have one when we'll be using a UserManager service to create / login a user (those operations require a sort of database schema which is created after applying migrations)
-                    services.AddDbContext<ApplicationDbContext>(options =>
+                    // Question: with DbContextFactory registered, am I able to resolve DbContext individually (without using the factory) in my tests?
+                    // answer: yes, you can still resolve the DbContext directly in your tests. The DbContextFactory is just an additional way to create instances of the DbContext, but it doesn't prevent you from resolving the DbContext directly from the DI container. However, using the factory is recommended when you need to create multiple instances of the DbContext in a single scope or when you want to control the lifetime of the DbContext more explicitly.
+                    services.AddDbContextFactory<ApplicationDbContext>(options =>
                     {
-                        options.UseSqlServer(conString);
-                    });
-
+                        options.UseSqlServer(conString); 
+                    }); 
+                    
                     services.AddIdentityCore<ApplicationUser>(options =>
                     {
                         options.SignIn.RequireConfirmedEmail = false;
