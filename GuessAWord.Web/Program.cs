@@ -118,6 +118,7 @@ builder.Services.AddSingleton<NotifyService<DailyRound>>();
 builder.Services.AddSingleton<NotifyService<BalanceUpdateNotification>>();
 // Register a custom notify service to send a revealed letter and its position.
 builder.Services.AddSingleton<NotifyService<LetterRevealNotification>>();
+builder.Services.AddSingleton<NotifyService<ReactionUpdateNotification>>();
 builder.Services.AddSingleton<LetterRevealService>();
 
 builder.Services.AddResiliencePipeline("webResiliencePipeline", config =>
