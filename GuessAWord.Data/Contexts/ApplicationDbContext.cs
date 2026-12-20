@@ -23,6 +23,8 @@ namespace GuessAWord.Data.Contexts
 
         public DbSet<Streak> Streaks { get; set; }
 
+        public DbSet<Reaction> Reactions { get; set; }
+
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
         {
         }
