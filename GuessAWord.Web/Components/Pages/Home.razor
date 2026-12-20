@@ -11,6 +11,7 @@
 @inject NotifyService<LetterRevealNotification> NotifyLetterRevealService
 @inject SubmissionService SubmissionService
 @inject AttemptsService AttemptsService
+@inject ReactionService ReactionService
 @inject UserManager<ApplicationUser> UserManager
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject NavigationManager NavigationManager
@@ -178,23 +179,32 @@
                                 <!-- all reaction buttons will be displayed on each submission -->
                                 @foreach (var type in Enum.GetValues<ReactionType>())
                                 {
+                                    string? userId = GetUserId().Result; 
+                                    string reaction = string.Empty; 
+                                    int count = guess.Reactions.Count(r => r.ReactionType == type); 
+                                    // will determine whether a reaction will be rendered as selected
+                                    bool isSelected = guess.Reactions.Any(r => r.UserId == userId && r.TriedWordId == guess.Id && r.ReactionType == type);
+
                                     switch (type)
                                     {
                                         case ReactionType.ThumbUp:
-                                            <button>👍 - @guess.Reactions.Count(r => r.ReactionType == ReactionType.ThumbUp)</button>
+                                            reaction = "👍";
                                             break;
                                         case ReactionType.Joy:
-                                            <button>😂 - @guess.Reactions.Count(r => r.ReactionType == ReactionType.Joy)</button>
+                                            reaction = "😂"; 
                                             break;
                                         case ReactionType.Anger:
-                                            <button>😠 - @guess.Reactions.Count(r => r.ReactionType == ReactionType.Anger)</button>
+                                            reaction = "😠"; 
                                             break;
                                         case ReactionType.Shock:
-                                            <button>😮 - @guess.Reactions.Count(r => r.ReactionType == ReactionType.Shock)</button>
+                                            reaction = "😮"; 
                                             break;
                                         default:
+                                            reaction = string.Empty; 
                                             break;
                                     }
+
+                                    <button style="background-color: @(isSelected ? "blue" : "white");" @onclick="async () => await UpdateReactionAsync(type, guess.Id)">@reaction - @count</button>
                                 }
                             </span>
                         </li>
@@ -224,7 +234,7 @@
     private EditContext editContext { get; set; } = default!;
     private Timer? CountdownTimer { get; set; }
     private string? CountdownText { get; set; }
-    private int AttemptsUsed { get; set; }
+    private int AttemptsUsed { get; set; } = 0; 
     // int - letter position; char - the letter
     private Dictionary<int, char> RevealedLetters { get; set; } = [];
     private string MaskedWord => string.Join(' ', Enumerable.Range(0, WordLength).Select(index => RevealedLetters.TryGetValue(index, out var letter) ? letter.ToString() : "_"));
@@ -310,6 +320,32 @@
         finally
         {
             IsLoading = false;
+        }
+    }
+
+    private async Task UpdateReactionAsync(ReactionType type, int triedWordId)
+    {
+        try
+        {
+            if (DailyRound is not null)
+            {
+                string userId = await GetUserId() ?? throw new InvalidOperationException("Please log in to react to this submission.");
+
+                await ReactionService.UpdateReaction(type, userId, triedWordId); 
+
+                // pass user id as null to avoid attemts and 'my guesses' rerender
+                await RefreshRoundGuessesAsync(null, DailyRound.Id);
+            }
+        }
+        // our catched exceptions
+        catch (InvalidOperationException ex)
+        {
+            CustomErrorMessage = $"{ex.Message}";
+        }
+        catch (Exception ex)
+        {
+            CustomErrorMessage = "Something went wrong while trying to update a reaction"; 
+            Logger.LogError("Something went wrong while trying to add/update a reaction: {exception}", GetFormattedExceptionMessage(ex)); 
         }
     }
 
@@ -456,12 +492,8 @@
             var guesses = await GetRoundGuessesAsync(dbContext, dailyRoundId);
 
             RoundGuesses = guesses;
-            if (userId is null)
-            {
-                AttemptsUsed = 0;
-                MyGuesses = [];
-            }
-            else
+            // attempts used and my guesses stay unchanged if the user id argument is null (for example, the user is not logged in). this also gives us flexibility to refresh the round guesses only without refreshing the attempts used and my guesses
+            if (userId is not null)
             {
                 AttemptsUsed = await AttemptsService.GetAttemptsUsed(userId, dailyRoundId);
                 MyGuesses = guesses.Where(guess => guess.UserId == userId).ToList();
@@ -482,6 +514,7 @@
             .Where(guess => guess.DailyRoundId == dailyRoundId)
             .OrderByDescending(guess => guess.TriedAtUTC)
             .Select(guess => new GuessEntry(
+                guess.Id, 
                 guess.User.UserName ?? "Player",
                 guess.Text,
                 guess.TriedAtUTC,
@@ -626,7 +659,7 @@
         return reveals.ToDictionary(hint => hint.Position, hint => hint.Letter[0]);
     }
 
-    private sealed record GuessEntry(string UserName, string Word, DateTimeOffset TriedAtUtc, bool IsCorrect, ICollection<Reaction> Reactions, string UserId);
+    private sealed record GuessEntry(int Id, string UserName, string Word, DateTimeOffset TriedAtUtc, bool IsCorrect, ICollection<Reaction> Reactions, string UserId);
 
     private sealed class InputModel
     {
