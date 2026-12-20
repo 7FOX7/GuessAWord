@@ -61,6 +61,10 @@ namespace GuessAWord.Tests.Fixtures
                     // add this to be able to generate phone tokens when changing a phone number => `GenerateChangePhoneNumberTokenAsync()` will throw an error if you don't call `.AddDefaultTokenProviders()`
                     .AddDefaultTokenProviders()
                     .AddUserValidator<UniquePhoneNumberValidator>();
+
+                    // TODO: 'ReactionService' takes more than one parameter in its constructor, I have to think about how to register it properly in the DI container, so I could then test its methods
+
+                    // services.AddSingleton<ReactionService>(); 
                 });
 
                 // add authentication middlewares
