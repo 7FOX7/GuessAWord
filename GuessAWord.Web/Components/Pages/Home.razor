@@ -9,6 +9,7 @@
 @inject IServiceProvider serviceProvider
 @inject NotifyService<DailyRound> NotifyService
 @inject NotifyService<LetterRevealNotification> NotifyLetterRevealService
+@inject NotifyService<ReactionUpdateNotification> NotifyReactionService
 @inject SubmissionService SubmissionService
 @inject AttemptsService AttemptsService
 @inject ReactionService ReactionService
@@ -254,6 +255,7 @@
         editContext = new EditContext(Input);
         NotifyService.Notify += OnNotify;
         NotifyLetterRevealService.Notify += OnNotifyLetterReveal; 
+        NotifyReactionService.Notify += OnReactionUpdate;
 
         try
         {
@@ -602,10 +604,26 @@
         });
     }
 
+    private async Task OnReactionUpdate(string key, ReactionUpdateNotification notification)
+    {
+        await InvokeAsync(async () =>
+        {
+            // make sure the notification is for the current daily round
+            if (DailyRound?.Id != notification.DailyRoundId)
+            {
+                return;
+            }
+
+            await RefreshRoundGuessesAsync(null, notification.DailyRoundId);
+            StateHasChanged();
+        });
+    }
+
     public void Dispose()
     {
         NotifyService.Notify -= OnNotify;
         NotifyLetterRevealService.Notify -= OnNotifyLetterReveal; 
+        NotifyReactionService.Notify -= OnReactionUpdate;
         CountdownTimer?.Dispose();
     }
 
