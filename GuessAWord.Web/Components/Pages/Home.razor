@@ -175,7 +175,7 @@
                                 <span class="guess-mark correct-mark" role="img" aria-label="Correct guess">✓</span>
                             }
 
-                            <span>
+                            <span class="guess-reactions">
                                 <!-- all reaction buttons will be displayed on each submission -->
                                 @foreach (var type in Enum.GetValues<ReactionType>())
                                 {
@@ -204,7 +204,7 @@
                                             break;
                                     }
 
-                                    <button style="background-color: @(isSelected ? "blue" : "white");" @onclick="async () => await UpdateReactionAsync(type, guess.Id)">@reaction - @count</button>
+                                    <button class="reaction-button @(isSelected ? "reaction-button-selected" : string.Empty)" @onclick="async () => await UpdateReactionAsync(type, guess.Id)">@reaction @count</button>
                                 }
                             </span>
                         </li>
