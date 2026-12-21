@@ -5,6 +5,8 @@
 @inject ILogger<Login> Logger
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
+@inject NotifyService<OnlinePlayersNotification> NotifyOnlinePlayers
+@inject OnlinePlayersService OnlinePlayersService
 
 <PageTitle>Log in</PageTitle>
 
@@ -106,7 +108,25 @@
         if (result.Succeeded)
         {
             Logger.LogInformation("User logged in.");
-            RedirectManager.RedirectTo(ReturnUrl);
+            try
+            {
+                string userId = UserManager.GetUserId(SignInManager.Context.User) ?? throw new Exception(nameof(userId));
+                
+                await OnlinePlayersService.UpdateLastActivityAsync(userId);
+
+                int onlineCount = await OnlinePlayersService.GetOnlineCountAsync();
+
+                await NotifyOnlinePlayers.Update("online-players", new OnlinePlayersNotification(onlineCount));
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarning("Successfully logged in a user but failed to trigger an Online Players event. {exception}", GetFormattedExceptionMessage(ex));
+            }
+            // regardless of whether an event was triggered - navigate a user to the target page
+            finally
+            {
+                RedirectManager.RedirectTo(ReturnUrl);
+            }
         }
         else if (result.RequiresTwoFactor)
         {
