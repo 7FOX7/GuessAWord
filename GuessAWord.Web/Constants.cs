@@ -72,5 +72,8 @@ namespace GuessAWord.Web
         public static readonly IReadOnlyList<string> CONTRIBUTION_COLORS = ["#eff2f5", "#aceebb", "#4ac26b", "#2da44e", "#116329"];
 
         public static readonly IReadOnlyList<int> CONTRIBUTION_THRESHOLDS = [1, (MAX_ATTEMPTS / 3), (MAX_ATTEMPTS / 2), (MAX_ATTEMPTS - 1)]; 
+
+        // used to calculate online players (= currently using the app)
+        public static readonly int LAST_ACTIVITY_THRESHOLD = -10; 
     }
 }
