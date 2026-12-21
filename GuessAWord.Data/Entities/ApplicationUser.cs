@@ -19,5 +19,7 @@ namespace GuessAWord.Data.Entities
         public virtual ICollection<Reaction> Reactions { get; set; } = new List<Reaction>();  
         // for preventing multiple concurrent operations for the same user
         public int LockVersion { get; set; }
+        // will be storing a date/time when a user was last active (= making something in our app)
+        public DateTimeOffset LastActivity { get; set; }
     }
 }
