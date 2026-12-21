@@ -20,6 +20,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 
 builder.Services.AddHostedService<DailyRoundRetrieval>();
+builder.Services.AddHostedService<OnlinePlayersUpdate>(); 
 
 // Add the SQL connection string from the Aspire-managed connection.
 var connectionString = builder.Configuration.GetConnectionString("GuessAWord")
@@ -54,11 +55,11 @@ builder.Services.Configure<IdentityOptions>(options =>
 
     // user configuration
     options.User.RequireUniqueEmail = true;
-}); 
+});
 
 builder.Services.AddCascadingAuthenticationState();
 
-builder.Services.AddScoped<IdentityRedirectManager>();
+builder.Services.AddScoped<IdentityRedirectManager>(); 
 
 // register a submission service which is the main service in handling word submissions and notifying other services on winning, round completion, etc.
 builder.Services.AddSingleton<SubmissionService>();
@@ -66,7 +67,8 @@ builder.Services.AddSingleton<SubmissionService>();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<AttemptsService>(); 
 builder.Services.AddSingleton<BalanceService>();
-builder.Services.AddSingleton<ReactionService>(); 
+builder.Services.AddSingleton<ReactionService>();
+builder.Services.AddSingleton<OnlinePlayersService>(); 
 
 // IdentityRevalidatingAuthenticationStateProvider inherits from a class which inherits from AuthenticationStateProvider. So, "IdentityRevalidatingAuthenticationStateProvider" is an enhanced, 'Identity'-specific version of "AuthenticationStateProvider"
 
@@ -119,6 +121,8 @@ builder.Services.AddSingleton<NotifyService<BalanceUpdateNotification>>();
 // Register a custom notify service to send a revealed letter and its position.
 builder.Services.AddSingleton<NotifyService<LetterRevealNotification>>();
 builder.Services.AddSingleton<NotifyService<ReactionUpdateNotification>>();
+// Register a custom notify service to send the number of players online
+builder.Services.AddSingleton<NotifyService<OnlinePlayersNotification>>(); 
 builder.Services.AddSingleton<LetterRevealService>();
 
 builder.Services.AddResiliencePipeline("webResiliencePipeline", config =>
