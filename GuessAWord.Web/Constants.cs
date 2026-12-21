@@ -21,6 +21,7 @@ namespace GuessAWord.Web
         // hangfire queues
         public const string QUEUE_RETRIEVE_DAILY_ROUND = "retrieve-daily-round";
         public const string QUEUE_REVEAL_LETTER = "reveal-letter";
+        public const string QUEUE_UPDATE_ONLINE_PLAYERS = "update-online-players";
 
         // determines what country codes will be displayed when a user is registering / signing in with a phone number
         public static readonly ICollection<BitCountry> PREFERRED_COUNTRIES =
