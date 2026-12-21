@@ -13,6 +13,7 @@
 @inject SubmissionService SubmissionService
 @inject AttemptsService AttemptsService
 @inject ReactionService ReactionService
+@inject OnlinePlayersService OnlinePlayersService
 @inject UserManager<ApplicationUser> UserManager
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject NavigationManager NavigationManager
@@ -94,7 +95,7 @@
             }
             else
             {
-                <EditForm @key="editContext" EditContext="editContext" method="post" OnSubmit="VerifyAGuess" FormName="guess-form">
+                <EditForm @key="editContext" EditContext="editContext" method="post" OnSubmit="OnSubmitAsync" FormName="guess-form">
                     <ChildContent Context="formContext">
                         <DataAnnotationsValidator />
                         <fieldset disabled="@(IsSubmitting || DailyRound is null || AttemptsUsed >= MAX_ATTEMPTS)">
@@ -337,6 +338,16 @@
 
                 // pass user id as null to avoid attemts and 'my guesses' rerender
                 await RefreshRoundGuessesAsync(null, DailyRound.Id);
+
+                // update when a user was last active
+                try
+                {
+                    await OnlinePlayersService.UpdateLastActivityAsync(userId);
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogWarning("Failed to update the last activity for user id: {userId}. {exception}", userId, GetFormattedExceptionMessage(ex));
+                }
             }
         }
         // our catched exceptions
@@ -384,7 +395,7 @@
         }
     }
 
-    private async Task VerifyAGuess()
+    private async Task OnSubmitAsync()
     {
         if (IsSubmitting || IsLoading || DailyRound is null)
         {
@@ -395,7 +406,9 @@
         ResultMessage = string.Empty;
         IsCorrectGuess = null;
 
-        if (string.IsNullOrEmpty(await GetUserId()))
+        string? userId = await GetUserId(); 
+
+        if (string.IsNullOrEmpty(userId))
         {
             CustomErrorMessage = "Please log in to submit a guess.";
             return;
@@ -418,6 +431,16 @@
         }
 
         await SubmitGuessAsync();
+        
+        // update when a user was last active after performing all the validation (for example, after making sure a user is logged in and the guess was submitted successfully)
+        try
+        {
+            await OnlinePlayersService.UpdateLastActivityAsync(userId); 
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning("Failed to update the last activity for user id: {userId}. {exception}", userId, GetFormattedExceptionMessage(ex)); 
+        }
     }
 
     private async Task ContinueGuessAsync()
