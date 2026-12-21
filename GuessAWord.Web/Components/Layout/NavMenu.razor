@@ -1,6 +1,12 @@
 ﻿<script type="module" src="@Assets["Components/Layout/NavMenu.razor.js"]"></script>
 
+@rendermode InteractiveServer
+
 @implements IDisposable
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+@inject OnlinePlayersService OnlinePlayersService
+@inject ILogger<NavMenu> Logger
 
 @inject NavigationManager NavigationManager
 
@@ -83,6 +89,27 @@
     {
         currentUrl = NavigationManager.ToBaseRelativePath(e.Location);
         StateHasChanged();
+
+        var user = SignInManager.Context.User;
+        // if there's no user (for example, if user is not currently logged in)
+        if (user is null || user.Identity is null || !user.Identity.IsAuthenticated)
+        {
+            return; 
+        }
+
+        string? userId = UserManager.GetUserId(user); 
+        // update the user's last activitiy on each navigation
+        try
+        {
+            if (!string.IsNullOrEmpty(userId))
+            {
+                OnlinePlayersService.UpdateLastActivityAsync(userId).RunSynchronously(); 
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning("Failed to update the last activity during navigation for user id: {userId}. {exception}", userId, GetFormattedExceptionMessage(ex));
+        }
     }
 
     public void Dispose()
