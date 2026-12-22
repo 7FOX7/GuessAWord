@@ -1,3 +1,3 @@
 ﻿namespace GuessAWord.Web.NotificationTypes;
 
-public record OnlinePlayersNotification(int PlayersOnlineCount); 
+public record OnlinePlayersNotification(int OnlinePlayersCount); 
