@@ -7,7 +7,7 @@
 
 @inject IDbContextFactory<ApplicationDbContext> dbContextFactory
 @inject UserManager<ApplicationUser> UserManager
-@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject SignInManager<ApplicationUser> SignInManager
 @inject ILogger<PersonalStatistics> Logger
 
 <PageTitle>Personal Statistics</PageTitle>
@@ -133,10 +133,15 @@
 
     private async Task<string> GetUserId()
     {
-        var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-        string userId = UserManager.GetUserId(authenticationState.User) ?? throw new InvalidOperationException("Couldn't extract user id. Make sure user is authenticated");
+        var user = SignInManager.Context.User;
+        if (user is null || user.Identity is null || !user.Identity.IsAuthenticated)
+        {
+            throw new InvalidOperationException("Couldn't extract user id. Make sure user is authenticated");
+        }
 
-        return userId; 
+        var userId = UserManager.GetUserId(user) ?? throw new InvalidOperationException("Couldn't extract user id. Make sure user is authenticated");
+
+        return userId;
     }
 
     private interface ICalculate
