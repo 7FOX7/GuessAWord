@@ -75,6 +75,8 @@ namespace GuessAWord.Web
         public static readonly IReadOnlyList<int> CONTRIBUTION_THRESHOLDS = [1, (MAX_ATTEMPTS / 3), (MAX_ATTEMPTS / 2), (MAX_ATTEMPTS - 1)]; 
 
         // used to calculate online players (= currently using the app)
-        public static readonly int LAST_ACTIVITY_THRESHOLD = -10; 
+        public static readonly int LAST_ACTIVITY_THRESHOLD = -10;
+
+        public static readonly int FIXED_ONLINE_PLAYERS_COUNT = 2; 
     }
 }
