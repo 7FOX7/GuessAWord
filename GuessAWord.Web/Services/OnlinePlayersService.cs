@@ -15,6 +15,17 @@ namespace GuessAWord.Web.Services
             user.LastActivity = DateTimeOffset.UtcNow;
             await dbContext.SaveChangesAsync(); 
         }
+
+        public async Task UpdateLastActivityLogoutAsync(string userId)
+        {
+            using var dbContext = await dbContextFactory.CreateDbContextAsync();
+
+            var user = await dbContext.Users.SingleAsync(u => u.Id == userId);
+            // update last activity time
+            user.LastActivity = DateTimeOffset.MinValue;
+            await dbContext.SaveChangesAsync();
+        }
+
         public async Task<int> GetOnlineCountAsync()
         {
             using var dbContext = await dbContextFactory.CreateDbContextAsync();
