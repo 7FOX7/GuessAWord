@@ -77,6 +77,9 @@ namespace GuessAWord.Web
         // used to calculate online players (= currently using the app)
         public static readonly int LAST_ACTIVITY_THRESHOLD = -10;
 
-        public static readonly int FIXED_ONLINE_PLAYERS_COUNT = 2; 
+        public static readonly int FIXED_ONLINE_PLAYERS_COUNT = 2;
+
+        // how many top players to include
+        public static readonly int TOP_PLAYERS_CAP = 50; 
     }
 }
