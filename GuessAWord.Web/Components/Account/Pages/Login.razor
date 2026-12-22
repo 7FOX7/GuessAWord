@@ -114,8 +114,9 @@
                 
                 await OnlinePlayersService.UpdateLastActivityAsync(userId);
 
+                // still trigger an event, so players who are currently online but inactive see an updated number of online players
                 int onlineCount = await OnlinePlayersService.GetOnlineCountAsync();
-
+                
                 await NotifyOnlinePlayers.Update("online-players", new OnlinePlayersNotification(onlineCount));
             }
             catch (Exception ex)
