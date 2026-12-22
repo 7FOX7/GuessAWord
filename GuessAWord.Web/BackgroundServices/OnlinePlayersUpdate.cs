@@ -26,7 +26,7 @@ namespace GuessAWord.Web.BackgroundServices
             }
             catch (Exception ex)
             {
-                logger.LogWarning("Something went wrong while updating online players count: {exception}", GetFormattedExceptionMessage(ex));
+                logger.LogError("Something went wrong while updating online players count: {exception}", GetFormattedExceptionMessage(ex));
             }
         }
     }
