@@ -1,13 +1,11 @@
 ﻿<script type="module" src="@Assets["Components/Layout/NavMenu.razor.js"]"></script>
 
-@rendermode InteractiveServer
-
 @implements IDisposable
 @inject SignInManager<ApplicationUser> SignInManager
 @inject UserManager<ApplicationUser> UserManager
 @inject OnlinePlayersService OnlinePlayersService
 @inject ILogger<NavMenu> Logger
-
+@inject NotifyService<OnlinePlayersNotification> NotifyOnlinePlayers
 @inject NavigationManager NavigationManager
 
 <div class="navbar">
@@ -72,38 +70,48 @@
                     <span aria-hidden="true"></span> Privacy Policy
                 </NavLink>
             </div>
+            <span>Players online: @OnlinePlayersCount</span>
         </nav>
     </div>
 </div>
 
 @code {
-    private string? currentUrl;
+    private int OnlinePlayersCount { get; set; }
 
-    protected override void OnInitialized()
+    // the method will be called on each navigation, so, there's no point to subscribe to NavigationManager's location changed event
+    protected async override Task OnInitializedAsync()
     {
-        currentUrl = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
-        NavigationManager.LocationChanged += OnLocationChanged;
+        NotifyOnlinePlayers.Notify += OnOnlinePlayersNotify;
+
+        await UpdateLastActivityAsync(); 
+
+        // get the number of players currently online
+        try
+        {
+            OnlinePlayersCount = await OnlinePlayersService.GetOnlineCountAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning("Failed to get the number of online players. {exception}", GetFormattedExceptionMessage(ex));
+        }
     }
 
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    private async Task UpdateLastActivityAsync()
     {
-        currentUrl = NavigationManager.ToBaseRelativePath(e.Location);
-        StateHasChanged();
-
         var user = SignInManager.Context.User;
         // if there's no user (for example, if user is not currently logged in)
         if (user is null || user.Identity is null || !user.Identity.IsAuthenticated)
         {
-            return; 
+            return;
         }
 
-        string? userId = UserManager.GetUserId(user); 
+        string? userId = UserManager.GetUserId(user);
         // update the user's last activitiy on each navigation
         try
         {
             if (!string.IsNullOrEmpty(userId))
             {
-                OnlinePlayersService.UpdateLastActivityAsync(userId).RunSynchronously(); 
+                await OnlinePlayersService.UpdateLastActivityAsync(userId);
             }
         }
         catch (Exception ex)
@@ -112,8 +120,17 @@
         }
     }
 
+    public async Task OnOnlinePlayersNotify(string key, OnlinePlayersNotification notification)
+    {
+        await InvokeAsync(() =>
+        {
+            OnlinePlayersCount = notification.OnlinePlayersCount;
+            StateHasChanged(); 
+        });
+    }
+
     public void Dispose()
     {
-        NavigationManager.LocationChanged -= OnLocationChanged;
+        NotifyOnlinePlayers.Notify -= OnOnlinePlayersNotify;
     }
 }
