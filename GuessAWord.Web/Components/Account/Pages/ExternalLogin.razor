@@ -9,6 +9,8 @@
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
 @inject ILogger<ExternalLogin> Logger
+@inject OnlinePlayersService OnlinePlayersService
+@inject NotifyService<OnlinePlayersNotification> NotifyOnlinePlayers
 
 <PageTitle>Finish Authentication</PageTitle>
 
@@ -115,6 +117,23 @@
                 "{Name} logged in with {LoginProvider} provider.",
                 externalLoginInfo.Principal.Identity?.Name,
                 externalLoginInfo.LoginProvider);
+
+            try
+            {
+                var user = await UserManager.FindByLoginAsync(externalLoginInfo.LoginProvider, externalLoginInfo.ProviderKey);
+
+                if (user is null)
+                {
+                    throw new InvalidOperationException("Unable to find the user for the successful external login.");
+                }
+
+                await UpdateOnlinePlayersAsync(user);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarning("Successfully logged in a user but failed to trigger an Online Players event. {exception}", GetFormattedExceptionMessage(ex));
+            }
+
             RedirectManager.RedirectTo(ReturnUrl);
             return;
         }
@@ -173,6 +192,7 @@
                 else
                 {
                     await SignInManager.SignInAsync(user, isPersistent: false, externalLoginInfo.LoginProvider);
+                    await UpdateOnlinePlayersAsync(user);
                     RedirectManager.RedirectTo(ReturnUrl);
                 }
             }
@@ -193,6 +213,24 @@
         {
             throw new InvalidOperationException($"Can't create an instance of '{nameof(ApplicationUser)}'. " +
                 $"Ensure that '{nameof(ApplicationUser)}' is not an abstract class and has a parameterless constructor");
+        }
+    }
+
+    private async Task UpdateOnlinePlayersAsync(ApplicationUser user)
+    {
+        try
+        {
+            string userId = await UserManager.GetUserIdAsync(user);
+
+            await OnlinePlayersService.UpdateLastActivityAsync(userId);
+
+            int onlineCount = await OnlinePlayersService.GetOnlineCountAsync();
+
+            await NotifyOnlinePlayers.Update("online-players", new OnlinePlayersNotification(onlineCount));
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning("Successfully logged in a user but failed to trigger an Online Players event. {exception}", GetFormattedExceptionMessage(ex));
         }
     }
 
