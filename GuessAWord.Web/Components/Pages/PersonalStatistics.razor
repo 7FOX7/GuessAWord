@@ -104,7 +104,7 @@
     {
         try
         {
-            var userId = await GetUserId();
+            string userId = await GetUserId();
             // initialize all classes
             total = new Total(dbContextFactory); 
             streak = new Streak(dbContextFactory); 
@@ -134,7 +134,7 @@
     private async Task<string> GetUserId()
     {
         var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-        var userId = UserManager.GetUserId(authenticationState.User) ?? throw new InvalidOperationException("Couldn't extract user id. Make sure user is authenticated");
+        string userId = UserManager.GetUserId(authenticationState.User) ?? throw new InvalidOperationException("Couldn't extract user id. Make sure user is authenticated");
 
         return userId; 
     }
