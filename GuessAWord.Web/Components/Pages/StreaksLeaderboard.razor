@@ -1,14 +1,114 @@
 ﻿@page "/StreaksLeaderboard"
 
+@attribute [Authorize]
+
+@inject IDbContextFactory<ApplicationDbContext> dbContextFactory
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+@inject ILogger<StreaksLeaderboard> Logger
+
 <PageTitle>Streaks Leaderboard</PageTitle>
 
 <h1>Streaks Leaderboard</h1>
+
+<StatusMessage Message="@statusMessage" />
+
 <div>
     <!-- create a better wording -->
     <h2>Streaks Leaderboard.</h2>
     <hr />
+
+    <div>
+        @{
+            int count = playerStreak.TopPlayers.Count(); 
+            <h3>Top @count</h3>
+
+            for (int i = 0; i < count; i++)
+            {
+                var currentPlayer = playerStreak.TopPlayers[i];
+
+                <p>@(i + 1) - @currentPlayer.UserName | @currentPlayer.LongestStreak</p>
+            }
+        }
+    </div>
+
+    <div>
+        @if (playerStreak.CurrentPlayer is not null)
+        {
+            <h3>This is you</h3>
+            <p>@playerStreak.CurrentPlayer.UserName | @playerStreak.CurrentPlayer.LongestStreak</p>
+        }
+    </div>
 </div>
 
 @code {
+    private string statusMessage = string.Empty;
+    // wraps all properties used in the UI
+    private PlayerStreak playerStreak = default!;
 
+    protected async override Task OnInitializedAsync()
+    {
+        try
+        {
+            playerStreak = new PlayerStreak(dbContextFactory); 
+
+            string userId = await GetUserId(); 
+            await playerStreak.Calculate(userId); 
+        }
+        catch (InvalidOperationException ex)
+        {
+            statusMessage = "Error: Something went wrong while trying to show the content.";
+            Logger.LogWarning($"Invalid Operation Exception while trying to show the content: {GetFormattedExceptionMessage(ex)}");
+        }
+        catch (Exception ex)
+        {
+            statusMessage = "Error: Something went wrong while trying to show the content.";
+            Logger.LogError($"Something went wrong while trying to show the content: {GetFormattedExceptionMessage(ex)}");
+        }
+    }
+
+    private async Task<string> GetUserId()
+    {
+        var user = SignInManager.Context.User;
+        if (user is null || user.Identity is null || !user.Identity.IsAuthenticated)
+        {
+            throw new InvalidOperationException("Couldn't extract user id. Make sure user is authenticated");
+        }
+
+        var userId = UserManager.GetUserId(user) ?? throw new InvalidOperationException("Couldn't extract user id. Make sure user is authenticated");
+
+        return userId;
+    }
+
+    private interface ICalculate
+    {
+        Task Calculate(string userId);
+    }
+
+    private class PlayerStreak(IDbContextFactory<ApplicationDbContext> dbContextFactory) : ICalculate
+    {
+        public IReadOnlyList<Data> TopPlayers { get; private set; } = [];
+        public Data? CurrentPlayer { get; private set; } 
+
+        public async Task Calculate(string userId)
+        {
+            using var dbContext = await dbContextFactory.CreateDbContextAsync(); 
+
+            var ordered = dbContext.Streaks.AsNoTracking().Include(s => s.User).OrderByDescending(s => s.LongestStreak);   
+
+            var topPlayersQuery = ordered.Take(TOP_PLAYERS_CAP); 
+            TopPlayers = await topPlayersQuery.Select(s => new Data(s.User.UserName, s.LongestStreak)).ToListAsync();
+
+            // if the current player is NOT in the top - include them separately
+            if (!topPlayersQuery.Any(s => s.UserId == userId))
+            {
+                var currentStreak = await ordered.SingleAsync(s => s.UserId == userId);
+
+                // separately include the current player
+                CurrentPlayer = new Data(currentStreak.User.UserName, currentStreak.LongestStreak);
+            }
+        }
+    }
+
+    private record Data(string UserName, int LongestStreak); 
 }
