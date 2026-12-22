@@ -9,7 +9,13 @@
 @inject NavigationManager NavigationManager
 
 <div class="navbar">
-    <a class="navbar-brand" href="">GuessAWord</a>
+    <div class="d-flex flex-column align-items-start">
+        <a class="navbar-brand" href="">GuessAWord</a>
+        <span class="d-flex align-items-center gap-2">
+            <span class="d-inline-block rounded-circle bg-success flex-shrink-0" style="width: 0.5rem; height: 0.5rem;" aria-hidden="true"></span>
+            Players online - @(OnlinePlayersCount + FIXED_ONLINE_PLAYERS_COUNT)
+        </span>
+    </div>
     <input type="checkbox" title="Navigation menu" aria-label="Toggle navigation menu" class="navbar-toggler" />
 
     <div id="nav-scrollable" class="nav-scrollable">
@@ -70,7 +76,6 @@
                     <span aria-hidden="true"></span> Privacy Policy
                 </NavLink>
             </div>
-            <span>Players online: @OnlinePlayersCount</span>
         </nav>
     </div>
 </div>
