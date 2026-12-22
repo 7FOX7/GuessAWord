@@ -15,7 +15,7 @@
 @inject ReactionService ReactionService
 @inject OnlinePlayersService OnlinePlayersService
 @inject UserManager<ApplicationUser> UserManager
-@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject SignInManager<ApplicationUser> SignInManager
 @inject NavigationManager NavigationManager
 @inject ILogger<Home> Logger
 
@@ -670,8 +670,14 @@
 
     private async Task<string?> GetUserId()
     {
-        var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-        var userId = UserManager.GetUserId(authenticationState.User); 
+        var user = SignInManager.Context.User;
+        // if there's no user (for example, if user is not currently logged in)
+        if (user is null || user.Identity is null || !user.Identity.IsAuthenticated)
+        {
+            return null; 
+        }
+
+        string? userId = UserManager.GetUserId(user); 
 
         return userId; 
     }
