@@ -1,8 +1,8 @@
-using System.Security.Claims;
-using System.Text.Json;
 using GuessAWord.Data.Entities;
 using GuessAWord.Web.Components.Account.Pages;
 using GuessAWord.Web.Components.Account.Pages.Manage;
+using GuessAWord.Web.NotificationTypes;
+using GuessAWord.Web.Services;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -10,6 +10,9 @@ using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Primitives;
+using System.Security.Claims;
+using System.Text.Json;
+using static GuessAWord.Web.Constants; 
 
 namespace Microsoft.AspNetCore.Routing
 {
@@ -22,6 +25,8 @@ namespace Microsoft.AspNetCore.Routing
 
             // create a route group builder starting with '/Account' to which you'll be appending endpoints
             var accountGroup = endpoints.MapGroup("/Account");
+
+            var loggerFactory = endpoints.ServiceProvider.GetRequiredService<ILoggerFactory>();
 
             accountGroup.MapPost("/PerformExternalLogin", (
                 HttpContext context,
@@ -44,12 +49,34 @@ namespace Microsoft.AspNetCore.Routing
                 return TypedResults.Challenge(properties, [provider]);
             });
 
+            var logoutLogger = loggerFactory.CreateLogger("Logout"); 
+
             accountGroup.MapPost("/Logout", async (
                 ClaimsPrincipal user,
                 [FromServices] SignInManager<ApplicationUser> signInManager,
+                [FromServices] UserManager<ApplicationUser> userManager,
+                [FromServices] OnlinePlayersService onlinePlayerService,
+                [FromServices] NotifyService<OnlinePlayersNotification> notifyOnlinePlayers, 
                 [FromForm] string returnUrl) =>
             {
                 await signInManager.SignOutAsync();
+
+                try
+                {
+                    string userId = userManager.GetUserId(signInManager.Context.User) ?? throw new Exception(nameof(userId));
+
+                    await onlinePlayerService.UpdateLastActivityLogoutAsync(userId);
+
+                    // still trigger an event, so players who are currently online but inactive see an updated number of online players
+                    int onlineCount = await onlinePlayerService.GetOnlineCountAsync();
+
+                    await notifyOnlinePlayers.Update("online-players", new OnlinePlayersNotification(onlineCount));
+                }
+                catch (Exception ex)
+                {
+                    logoutLogger.LogWarning("Successfully logged out a user but failed to trigger an Online Players event. {exception}", GetFormattedExceptionMessage(ex));
+                }
+
                 return TypedResults.LocalRedirect($"~/{returnUrl}");
             });
 
@@ -111,7 +138,6 @@ namespace Microsoft.AspNetCore.Routing
                 return TypedResults.Challenge(properties, [provider]);
             });
 
-            var loggerFactory = endpoints.ServiceProvider.GetRequiredService<ILoggerFactory>();
             var downloadLogger = loggerFactory.CreateLogger("DownloadPersonalData");
 
             manageGroup.MapPost("/DownloadPersonalData", async (
