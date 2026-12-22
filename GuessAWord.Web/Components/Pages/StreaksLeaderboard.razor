@@ -14,31 +14,51 @@
 <StatusMessage Message="@statusMessage" />
 
 <div>
-    <!-- create a better wording -->
-    <h2>Streaks Leaderboard.</h2>
+    <h2>Check out where you stand compared to other players.</h2>
     <hr />
-
-    <div>
+    <section class="streaks-leaderboard-page">
         @{
-            int count = playerStreak.TopPlayers.Count(); 
-            <h3>Top @count</h3>
-
-            for (int i = 0; i < count; i++)
-            {
-                var currentPlayer = playerStreak.TopPlayers[i];
-
-                <p>@(i + 1) - @currentPlayer.UserName | @currentPlayer.LongestStreak</p>
-            }
+            int count = playerStreak.TopPlayers.Count();
         }
-    </div>
+        <h3>Top @count players</h3>
 
-    <div>
-        @if (playerStreak.CurrentPlayer is not null)
-        {
-            <h3>This is you</h3>
-            <p>@playerStreak.CurrentPlayer.UserName | @playerStreak.CurrentPlayer.LongestStreak</p>
-        }
-    </div>
+        <div class="leaderboard-table-scroll">
+            <table class="leaderboard-table">
+                <caption class="visually-hidden">Top @count players by longest streak</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Rank</th>
+                        <th scope="col">Player</th>
+                        <th scope="col">Longest streak</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < count; i++)
+                    {
+                        var currentPlayer = playerStreak.TopPlayers[i];
+
+                        <tr>
+                            <td class="leaderboard-rank">@(i + 1)</td>
+                            <td>@currentPlayer.UserName</td>
+                            <td class="leaderboard-streak">@currentPlayer.LongestStreak</td>
+                        </tr>
+                    }
+
+                    @if (playerStreak.CurrentPlayer is not null)
+                    {
+                        <tr class="leaderboard-separator" aria-hidden="true">
+                            <td colspan="3">...</td>
+                        </tr>
+                        <tr class="leaderboard-current-player">
+                            <td class="leaderboard-rank"><span class="visually-hidden">Not ranked in the top players</span></td>
+                            <td>@playerStreak.CurrentPlayer.UserName <span class="leaderboard-current-label">(current player)</span></td>
+                            <td class="leaderboard-streak">@playerStreak.CurrentPlayer.LongestStreak</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
 </div>
 
 @code {
