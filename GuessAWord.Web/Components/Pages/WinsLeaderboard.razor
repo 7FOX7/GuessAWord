@@ -16,51 +16,84 @@
 <StatusMessage Message="@statusMessage" />
 
 <div>
-    <!-- Come up with a better wording -->
-    <h2>Wins Leaderboard.</h2>
+    <h2>Check out where you stand compared to other players.</h2>
     <hr />
+    <section class="wins-leaderboard-page">
+        <div>
+            <label for="WinSelectionType">Win period</label>
+            <InputSelect @bind-Value="WinSelectionType" id="WinSelectionType" class="form-select" aria-label="Select a win period" style="max-width: 200px">
+                @foreach (var type in Enum.GetValues<WinSelectionType>())
+                {
+                    <option value="@type">@type</option>
+                }
+            </InputSelect>
+        </div>
 
-    <InputSelect @bind-Value="WinSelectionType" id="WinSelectionType" class="form-select" aria-label="Select a win type">
-        @foreach (var type in Enum.GetValues<WinSelectionType>())
-        {
-            <option value="@type">@type</option>
-        }
-    </InputSelect>
+        @{
+            PlayerWin playerWin;
+            string title = string.Empty;
 
-    @{
-        // will be storing a type of player win we want to show
-        PlayerWin playerWin;
-        string title = string.Empty; 
+            switch (WinSelectionType)
+            {
+                case WinSelectionType.Monthly:
+                    playerWin = monthlyPlayerWin;
+                    title = "monthly";
+                    break;
+                case WinSelectionType.AllTime:
+                    playerWin = allTimePlayerWin;
+                    title = "all-time";
+                    break;
+                default:
+                    throw new InvalidOperationException($"No matching type for {Enum.GetName(WinSelectionType)} was found.");
+            }
 
-        switch (WinSelectionType)
-        {
-            case WinSelectionType.Monthly:
-                playerWin = monthlyPlayerWin;
-                title = "Monthly"; 
-                break; 
-            case WinSelectionType.AllTime: 
-                playerWin = allTimePlayerWin;
-                title = "All Time";
-                break; 
-            default:
-                throw new InvalidOperationException($"No matching type for {Enum.GetName(WinSelectionType)} was found."); 
-        }
-
-        <h3>@title</h3>
-        int count = playerWin.TopPlayers.Count(); 
-
-        for (int i = 0; i < count; i++)
-        {
-            var currentPlayer = playerWin.TopPlayers[i]; 
-
-            <p>@(i + 1) @currentPlayer.UserName | @currentPlayer.WinTotal | @currentPlayer.RewardTotal</p>
+            int count = playerWin.TopPlayers.Count();
         }
 
-        if (playerWin.CurrentPlayer is not null)
-        {
-            <p>@playerWin.CurrentPlayer.UserName | @playerWin.CurrentPlayer.WinTotal | @playerWin.CurrentPlayer.RewardTotal</p>
-        }
-    }
+        <div>
+            <h3>Top @title winners</h3>
+
+            <div class="leaderboard-table-scroll">
+                <table class="leaderboard-table">
+                    <caption class="visually-hidden">Top @count players ranked by wins for @title</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Rank</th>
+                            <th scope="col">Player</th>
+                            <th scope="col">Wins</th>
+                            <th scope="col">Total rewards</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < count; i++)
+                        {
+                            var currentPlayer = playerWin.TopPlayers[i];
+
+                            <tr>
+                                <td class="leaderboard-rank">@(i + 1)</td>
+                                <td>@currentPlayer.UserName</td>
+                                <td class="leaderboard-win-total">@currentPlayer.WinTotal</td>
+                                <td class="leaderboard-reward-total">@currentPlayer.RewardTotal</td>
+                            </tr>
+                        }
+
+                        @if (playerWin.CurrentPlayer is not null)
+                        {
+                            <tr class="leaderboard-separator" aria-hidden="true">
+                                <td colspan="4">...</td>
+                            </tr>
+                            <tr class="leaderboard-current-player">
+                                <td class="leaderboard-rank"><span class="visually-hidden">Not ranked in the top players</span></td>
+                                <td>@playerWin.CurrentPlayer.UserName <span class="leaderboard-current-label">(current player)</span></td>
+                                <td class="leaderboard-win-total">@playerWin.CurrentPlayer.WinTotal</td>
+                                <td class="leaderboard-reward-total">@playerWin.CurrentPlayer.RewardTotal</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
 </div>
 
 @code {

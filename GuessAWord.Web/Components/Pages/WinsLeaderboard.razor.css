@@ -1,0 +1,90 @@
+.wins-leaderboard-page {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    color: #d4d4d4;
+}
+
+.leaderboard-table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border: 2px solid #dc7900;
+    border-radius: 14px;
+    scrollbar-color: #dc7900 #202020;
+}
+
+.leaderboard-table {
+    width: 100%;
+    min-width: 480px;
+    margin: 0;
+    color: #d4d4d4;
+    background: #202020;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.leaderboard-table th {
+    padding: 1rem;
+    color: #dc7900;
+    background: #121212;
+    border-bottom: 2px solid #dc7900;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.leaderboard-table td {
+    padding: 0.85rem 1rem;
+    background: #202020;
+    border-bottom: 1px solid #454545;
+    vertical-align: middle;
+}
+
+.leaderboard-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.leaderboard-rank {
+    width: 1%;
+    color: #aaa;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.leaderboard-win-total,
+.leaderboard-reward-total {
+    width: 1%;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.leaderboard-separator td {
+    padding: 0.45rem 1rem;
+    color: #aaa;
+    background: #121212;
+    border-bottom: 1px solid #454545;
+    letter-spacing: 0.2em;
+    text-align: center;
+}
+
+.leaderboard-current-player td {
+    background: #29231d;
+    font-weight: 700;
+}
+
+.leaderboard-current-label {
+    color: #dc7900;
+    font-size: 0.85em;
+    font-weight: 600;
+}
