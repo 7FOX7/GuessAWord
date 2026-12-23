@@ -73,7 +73,7 @@
             playerStreak = new PlayerStreak(dbContextFactory); 
 
             string userId = await GetUserId(); 
-            await playerStreak.Calculate(userId); 
+            await playerStreak.PopulateAsync(userId);
         }
         catch (InvalidOperationException ex)
         {
@@ -100,17 +100,12 @@
         return userId;
     }
 
-    private interface ICalculate
-    {
-        Task Calculate(string userId);
-    }
-
-    private class PlayerStreak(IDbContextFactory<ApplicationDbContext> dbContextFactory) : ICalculate
+    private class PlayerStreak(IDbContextFactory<ApplicationDbContext> dbContextFactory) : IDataPopulation<string>
     {
         public IReadOnlyList<Data> TopPlayers { get; private set; } = [];
         public Data? CurrentPlayer { get; private set; } 
 
-        public async Task Calculate(string userId)
+        public async Task PopulateAsync(string userId)
         {
             using var dbContext = await dbContextFactory.CreateDbContextAsync(); 
 

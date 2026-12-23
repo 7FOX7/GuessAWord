@@ -121,7 +121,7 @@
             // reset all values before making calculations, so we start clean
             Reset();
             ArgumentNullException.ThrowIfNull(dateTimeOffset);
-            await previousDailyRound.Calculate(DateOnly.FromDateTime(dateTimeOffset.Value.DateTime));
+            await previousDailyRound.PopulateAsync(DateOnly.FromDateTime(dateTimeOffset.Value.DateTime));
         }
         catch (ArgumentNullException)
         {
@@ -145,7 +145,7 @@
         previousDailyRound.Reset();
     }
 
-    private interface IPreviousDailyRound
+    private interface IPreviousDailyRound : IDataPopulation<DateOnly>
     {
         // a daily round date
         DateOnly? Date { get; }
@@ -155,9 +155,6 @@
         string? WinnerUserName { get; }
         // total submissions from ALL players
         int? TotalSubmissions { get; }
-
-        // calculate values based on the date selected 
-        Task Calculate(DateOnly date); 
         // reset values to their default values
         void Reset(); 
     }
@@ -171,7 +168,7 @@
         public string? WinnerUserName { get; private set; } 
         public int? TotalSubmissions { get; private set; }
 
-        public async Task Calculate(DateOnly date)
+        public async Task PopulateAsync(DateOnly date)
         {
             using var dbContext = await dbContextFactory.CreateDbContextAsync();
 

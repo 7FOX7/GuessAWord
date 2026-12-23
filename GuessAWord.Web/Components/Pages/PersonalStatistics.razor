@@ -113,10 +113,10 @@
 
             // because for each calculation a new instance of dbcontext is created, we don't need to worry about exceptions where operations on the same dbcontext are executing in parallel
             await Task.WhenAll([ 
-                total.Calculate(userId), 
-                streak.Calculate(userId), 
-                fastestVictory.Calculate(userId),
-                contribution.Calculate(userId)
+                total.PopulateAsync(userId),
+                streak.PopulateAsync(userId),
+                fastestVictory.PopulateAsync(userId),
+                contribution.PopulateAsync(userId)
             ]); 
         }
         catch (InvalidOperationException ex)
@@ -144,18 +144,13 @@
         return userId;
     }
 
-    private interface ICalculate
-    {
-        Task Calculate(string userId); 
-    }
-
-    private class Total(IDbContextFactory<ApplicationDbContext> dbContextFactory) : ICalculate
+    private class Total(IDbContextFactory<ApplicationDbContext> dbContextFactory) : IDataPopulation<string>
     {
         public int RoundsPlayed { get; private set; }
         public int RoundsWon { get; private set; }
         public int RewardsEarned { get; private set; }
 
-        public async Task Calculate(string userId)
+        public async Task PopulateAsync(string userId)
         {
             using var dbContext = await dbContextFactory.CreateDbContextAsync();
 
@@ -168,14 +163,14 @@
         }
     }
 
-    private class Streak(IDbContextFactory<ApplicationDbContext> dbContextFactory) : ICalculate
+    private class Streak(IDbContextFactory<ApplicationDbContext> dbContextFactory) : IDataPopulation<string>
     {
         // current streak
         public int Current { get; private set; }
         // longest streak
         public int Longest { get; private set; }
 
-        public async Task Calculate(string userId)
+        public async Task PopulateAsync(string userId)
         {
             using var dbContext = await dbContextFactory.CreateDbContextAsync();
 
@@ -189,13 +184,13 @@
         }
     }
 
-    private class FastestVictory(IDbContextFactory<ApplicationDbContext> dbContextFactory) : ICalculate
+    private class FastestVictory(IDbContextFactory<ApplicationDbContext> dbContextFactory) : IDataPopulation<string>
     {
         public string Word { get; private set; } = string.Empty; 
         public int AttemptsCount { get; private set; }
         public DateOnly RoundDateUTC { get; private set; }
 
-        public async Task Calculate(string userId)
+        public async Task PopulateAsync(string userId)
         {
             using var dbContext = await dbContextFactory.CreateDbContextAsync();
 
@@ -212,13 +207,13 @@
         }
     }
 
-    private class Contribution(IDbContextFactory<ApplicationDbContext> dbContextFactory) : ICalculate
+    private class Contribution(IDbContextFactory<ApplicationDbContext> dbContextFactory) : IDataPopulation<string>
     {
         public IEnumerable<ContributionDay> ContributionData { get; private set; } = []; 
         // will be used to set the end date of the contribution heatmap. The end date will be set to the current date in UTC.
         public DateOnly EndDate { get; } = DateOnly.FromDateTime(DateTimeOffset.UtcNow.Date);
 
-        public async Task Calculate(string userId)
+        public async Task PopulateAsync(string userId)
         {
             var dbContext = await dbContextFactory.CreateDbContextAsync();
 
