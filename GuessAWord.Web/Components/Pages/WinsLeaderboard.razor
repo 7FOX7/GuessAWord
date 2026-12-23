@@ -113,8 +113,8 @@
 
             // because for each calculation a new instance of dbcontext is created, we don't need to worry about exceptions where operations on the same dbcontext are executing in parallel
             await Task.WhenAll([
-                monthlyPlayerWin.Calculate(userId), 
-                allTimePlayerWin.Calculate(userId)
+                monthlyPlayerWin.PopulateAsync(userId),
+                allTimePlayerWin.PopulateAsync(userId)
             ]); 
         }
         catch (InvalidOperationException ex)
@@ -142,18 +142,13 @@
         return userId;
     }
 
-    private interface ICalculate
-    {
-        Task Calculate(string userId);
-    }
-
     // a base class to then determine whether we're showing all time or monthly player win data or
-    private abstract class PlayerWin : ICalculate
+    private abstract class PlayerWin : IDataPopulation<string>
     {
         public IReadOnlyList<WinData> TopPlayers { get; protected set; } = [];
         public WinData? CurrentPlayer { get; protected set; }
 
-        public abstract Task Calculate(string userId);
+        public abstract Task PopulateAsync(string userId);
     }
 
     private class MonthlyPlayerWin(IDbContextFactory<ApplicationDbContext> dbContextFactory) : PlayerWin
@@ -162,7 +157,7 @@
         private int CurrentMonth { get; } = DateTimeOffset.UtcNow.Month; 
         private int CurrentYear { get; } = DateTimeOffset.UtcNow.Year;
 
-        public async override Task Calculate(string userId)
+        public async override Task PopulateAsync(string userId)
         {
             using var dbContext = await dbContextFactory.CreateDbContextAsync();
 
@@ -190,7 +185,7 @@
 
     private class AllTimePlayerWin(IDbContextFactory<ApplicationDbContext> dbContextFactory) : PlayerWin
     {
-        public async override Task Calculate(string userId)
+        public async override Task PopulateAsync(string userId)
         {
             using var dbContext = await dbContextFactory.CreateDbContextAsync();
 
