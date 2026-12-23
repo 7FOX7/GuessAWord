@@ -80,6 +80,8 @@ namespace GuessAWord.Web
         public static readonly int FIXED_ONLINE_PLAYERS_COUNT = 2;
 
         // how many top players to include
-        public static readonly int TOP_PLAYERS_CAP = 50; 
+        public static readonly int TOP_PLAYERS_CAP = 50;
+
+        public static readonly string DAILY_ROUND_RETRIEVAL_NOTIFY_KEY = "dailyRoundRetrieval"; 
     }
 }
