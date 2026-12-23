@@ -2,15 +2,186 @@
 
 @attribute [Authorize]
 
+@rendermode InteractiveServer
+
+@inject IDbContextFactory<ApplicationDbContext> dbContextFactory
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+@inject ILogger<WinsLeaderboard> Logger
+
 <PageTitle>Wins Leaderboard</PageTitle>
 
 <h1>Wins Leaderboard</h1>
+
+<StatusMessage Message="@statusMessage" />
+
 <div>
     <!-- Come up with a better wording -->
     <h2>Wins Leaderboard.</h2>
     <hr />
+
+    <InputSelect @bind-Value="WinSelectionType" id="WinSelectionType" class="form-select" aria-label="Select a win type">
+        @foreach (var type in Enum.GetValues<WinSelectionType>())
+        {
+            <option value="@type">@type</option>
+        }
+    </InputSelect>
+
+    @{
+        // will be storing a type of player win we want to show
+        PlayerWin playerWin;
+        string title = string.Empty; 
+
+        switch (WinSelectionType)
+        {
+            case WinSelectionType.Monthly:
+                playerWin = monthlyPlayerWin;
+                title = "Monthly"; 
+                break; 
+            case WinSelectionType.AllTime: 
+                playerWin = allTimePlayerWin;
+                title = "All Time";
+                break; 
+            default:
+                throw new InvalidOperationException($"No matching type for {Enum.GetName(WinSelectionType)} was found."); 
+        }
+
+        <h3>@title</h3>
+        int count = playerWin.TopPlayers.Count(); 
+
+        for (int i = 0; i < count; i++)
+        {
+            var currentPlayer = playerWin.TopPlayers[i]; 
+
+            <p>@(i + 1) @currentPlayer.UserName | @currentPlayer.WinTotal | @currentPlayer.RewardTotal</p>
+        }
+
+        if (playerWin.CurrentPlayer is not null)
+        {
+            <p>@playerWin.CurrentPlayer.UserName | @playerWin.CurrentPlayer.WinTotal | @playerWin.CurrentPlayer.RewardTotal</p>
+        }
+    }
 </div>
 
 @code {
+    private string statusMessage = string.Empty;
+    private WinSelectionType WinSelectionType { get; set; }
+    private MonthlyPlayerWin monthlyPlayerWin = default!;
+    private AllTimePlayerWin allTimePlayerWin = default!; 
 
+    protected async override Task OnInitializedAsync()
+    {
+        try
+        {
+            string userId = await GetUserId();
+            // initialize all classes
+            monthlyPlayerWin = new MonthlyPlayerWin(dbContextFactory);
+            allTimePlayerWin = new AllTimePlayerWin(dbContextFactory); 
+
+            // because for each calculation a new instance of dbcontext is created, we don't need to worry about exceptions where operations on the same dbcontext are executing in parallel
+            await Task.WhenAll([
+                monthlyPlayerWin.Calculate(userId), 
+                allTimePlayerWin.Calculate(userId)
+            ]); 
+        }
+        catch (InvalidOperationException ex)
+        {
+            statusMessage = "Error: Something went wrong while trying to show the content.";
+            Logger.LogWarning($"Invalid Operation Exception while trying to show the content: {GetFormattedExceptionMessage(ex)}");
+        }
+        catch (Exception ex)
+        {
+            statusMessage = "Error: Something went wrong while trying to show the content.";
+            Logger.LogError($"Something went wrong while trying to show the content: {GetFormattedExceptionMessage(ex)}");
+        }
+    }
+
+    private async Task<string> GetUserId()
+    {
+        var user = SignInManager.Context.User;
+        if (user is null || user.Identity is null || !user.Identity.IsAuthenticated)
+        {
+            throw new InvalidOperationException("Couldn't extract user id. Make sure user is authenticated");
+        }
+
+        var userId = UserManager.GetUserId(user) ?? throw new InvalidOperationException("Couldn't extract user id. Make sure user is authenticated");
+
+        return userId;
+    }
+
+    private interface ICalculate
+    {
+        Task Calculate(string userId);
+    }
+
+    // a base class to then determine whether we're showing all time or monthly player win data or
+    private abstract class PlayerWin : ICalculate
+    {
+        public IReadOnlyList<WinData> TopPlayers { get; protected set; } = [];
+        public WinData? CurrentPlayer { get; protected set; }
+
+        public abstract Task Calculate(string userId);
+    }
+
+    private class MonthlyPlayerWin(IDbContextFactory<ApplicationDbContext> dbContextFactory) : PlayerWin
+    {
+        // readonly properties for the current month and year used to filter data like balance transactions
+        private int CurrentMonth { get; } = DateTimeOffset.UtcNow.Month; 
+        private int CurrentYear { get; } = DateTimeOffset.UtcNow.Year;
+
+        public async override Task Calculate(string userId)
+        {
+            using var dbContext = await dbContextFactory.CreateDbContextAsync();
+
+            var monthlyWinsSorted = dbContext.BalanceTransactions.AsNoTracking().Include(b => b.User).Where(t => t.CreatedAtUTC.Month == CurrentMonth && t.CreatedAtUTC.Year == CurrentYear && t.OperationType == OperationType.Deposit).GroupBy(t => new { t.UserId, t.User.UserName }).Select(g => new 
+                {
+                    g.Key.UserId,
+                    g.Key.UserName,
+                    WinTotal = g.Count(),
+                    RewardTotal = g.Sum(t => t.Amount)
+                }).OrderByDescending(v => v.WinTotal).ThenByDescending(v => v.RewardTotal);
+
+            var topPlayersQuery = monthlyWinsSorted.Take(TOP_PLAYERS_CAP);
+            TopPlayers = await topPlayersQuery.Select(p => new WinData(p.UserName, p.WinTotal, p.RewardTotal)).ToListAsync();
+
+            // if the current player is NOT in the top - include them separately
+            if (!topPlayersQuery.Any(p => p.UserId == userId))
+            {
+                var currentWin = await monthlyWinsSorted.SingleOrDefaultAsync(w => w.UserId == userId);
+
+                // separately include the current player
+                CurrentPlayer = currentWin is null ? null : new WinData(currentWin.UserName, currentWin.WinTotal, currentWin.RewardTotal);
+            }
+        }
+    }
+
+    private class AllTimePlayerWin(IDbContextFactory<ApplicationDbContext> dbContextFactory) : PlayerWin
+    {
+        public async override Task Calculate(string userId)
+        {
+            using var dbContext = await dbContextFactory.CreateDbContextAsync();
+
+            var winsSorted = dbContext.BalanceTransactions.AsNoTracking().Include(b => b.User).Where(t => t.OperationType == OperationType.Deposit).GroupBy(t => new { t.UserId, t.User.UserName }).Select(g => new
+            {
+                g.Key.UserId,
+                g.Key.UserName,
+                WinTotal = g.Count(),
+                RewardTotal = g.Sum(t => t.Amount)
+            }).OrderByDescending(v => v.WinTotal).ThenByDescending(v => v.RewardTotal);
+
+            var topPlayersQuery = winsSorted.Take(TOP_PLAYERS_CAP);
+            TopPlayers = await topPlayersQuery.Select(p => new WinData(p.UserName, p.WinTotal, p.RewardTotal)).ToListAsync();
+
+            // if the current player is NOT in the top - include them separately
+            if (!topPlayersQuery.Any(p => p.UserId == userId))
+            {
+                var currentWin = await winsSorted.SingleOrDefaultAsync(w => w.UserId == userId);
+
+                // separately include the current player
+                CurrentPlayer = currentWin is null ? null : new WinData(currentWin.UserName, currentWin.WinTotal, currentWin.RewardTotal);
+            }
+        }
+    }
+
+    private record WinData(string UserName, int WinTotal, decimal RewardTotal);
 }
