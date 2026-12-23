@@ -274,29 +274,7 @@
                 return dailyRound;
             });
 
-            int wordLength = await GetWordLengthAsync(dbContext, dailyRound);
-            string wordCategory = await GetWordCategoryAsync(dbContext, dailyRound); 
-
-            DailyRound = dailyRound;
-            CountdownTimer = new Timer(async (d) => await RefreshCountdown(dailyRound), null, TimeSpan.Zero, TimeSpan.FromSeconds(1));
-            RoundDate = dailyRound.RoundDateUTC.ToShortDateString();
-            WordLength = wordLength;
-            WordCategory = wordCategory; 
-            RevealedLetters = await GetRevealedLettersAsync(dbContext, dailyRound);
-            await RefreshRoundGuessesAsync(userId, dailyRound.Id);
-
-            // if we have a winner (for example, the event was triggered after we determined a winner for the current daily round), then display the winner info
-            if (dailyRound.WinnerUserId != null && dailyRound.WonAtUTC != null)
-            {
-                // display the winner user name, time they won and disable the form
-                WinnerUserName = await GetWinnerUserNameAsync(dbContext, dailyRound);
-                // NOTE: in theory ```dailyRound.WonAtUTC``` should not be null here. copiler is complaining for no reason, that's why we're using a fall back
-                WonAt = FormatUtc(dailyRound.WonAtUTC ?? DateTimeOffset.UtcNow);
-                GuessedWord = await GetGuessedWordAsync(dbContext, dailyRound);
-
-                // disable the form by setting the current Daily Round to null
-                DailyRound = null;
-            }
+            await UpdateDailyRoundUiAsync(dbContext, dailyRound, userId, resetRoundUi: false, restartCountdown: true, showRewardModal: false);
 
             // display custom warnings (the ones that will appear at the top)
             try
@@ -425,7 +403,7 @@
         }
 
         await SubmitGuessAsync();
-        
+
         // update when a user was last active after performing all the validation (for example, after making sure a user is logged in and the guess was submitted successfully)
         try
         {
@@ -559,49 +537,73 @@
     public async Task OnNotify(string key, DailyRound dailyRound)
     {
         using var dbContext = await dbContextFactory.CreateDbContextAsync();
-        int wordLength = await GetWordLengthAsync(dbContext, dailyRound);
-        string wordCategory = await GetWordCategoryAsync(dbContext, dailyRound); 
-        var guesses = await GetRoundGuessesAsync(dbContext, dailyRound.Id);
-        var revealedLetters = await GetRevealedLettersAsync(dbContext, dailyRound);
         var currentUserId = await GetUserId();
+        bool isDailyRoundRetrieval = string.Equals(key, DAILY_ROUND_RETRIEVAL_NOTIFY_KEY, StringComparison.OrdinalIgnoreCase);
 
-        await InvokeAsync(async () =>
+        if (isDailyRoundRetrieval)
         {
-            // reset all the UI
-            ResultMessage = string.Empty;
-            IsCorrectGuess = null;
-            CustomErrorMessage = string.Empty;
-            Input.Guess = string.Empty;
-            editContext = new EditContext(Input);
+            await InvokeAsync(() => UpdateDailyRoundUiAsync(dbContext, dailyRound, currentUserId, resetRoundUi: true, restartCountdown: true, showRewardModal: true));
+        }
+        else
+        {
+            await InvokeAsync(() => UpdateDailyRoundUiAsync(dbContext, dailyRound, currentUserId, resetRoundUi: true, restartCountdown: false, showRewardModal: true));
+        }
+    }
 
-            DailyRound = dailyRound;
-            RoundDate = dailyRound.RoundDateUTC.ToShortDateString();
-            WordLength = wordLength;
-            WordCategory = wordCategory; 
-            RevealedLetters = revealedLetters;
-            RoundGuesses = guesses;
-            MyGuesses = currentUserId is null ? [] : guesses.Where(guess => guess.UserId == currentUserId).ToList();
-            GuessHistoryErrorMessage = string.Empty;
+    private async Task UpdateDailyRoundUiAsync(ApplicationDbContext dbContext, DailyRound dailyRound, string? userId, bool resetRoundUi, bool restartCountdown, bool showRewardModal)
+    {
+        int wordLength = await GetWordLengthAsync(dbContext, dailyRound);
+        string wordCategory = await GetWordCategoryAsync(dbContext, dailyRound);
+        var revealedLetters = await GetRevealedLettersAsync(dbContext, dailyRound);
 
-            // if we have a winner (for example, the event was triggered after we determined a winner for the current daily round), then display the winner info
-            if (dailyRound.WinnerUserId != null && dailyRound.WonAtUTC != null)
-            {
-                // get the current user
-                // make sure the reward modal window is shown only to a user who gussed the word correctly - other users should not see the reward window
-                ShowRewardModalWindow = currentUserId is not null && dailyRound.WinnerUserId == currentUserId;
+        if (resetRoundUi)
+        {
+            ResetRoundUi();
+        }
 
-                // display the winner user name, time they won and disable the form
-                WinnerUserName = await GetWinnerUserNameAsync(dbContext, dailyRound);
-                // NOTE: in theory ```dailyRound.WonAtUTC``` should not be null here. copiler is complaining for no reason, that's why we're using a fall back 
-                WonAt = FormatUtc(dailyRound.WonAtUTC ?? DateTimeOffset.UtcNow); 
-                GuessedWord = await GetGuessedWordAsync(dbContext, dailyRound); 
+        DailyRound = dailyRound;
+        RoundDate = dailyRound.RoundDateUTC.ToShortDateString();
+        WordLength = wordLength;
+        WordCategory = wordCategory;
+        RevealedLetters = revealedLetters;
 
-                // disable the form by setting the current Daily Round to null
-                DailyRound = null; 
-            }
+        if (userId is null)
+        {
+            AttemptsUsed = 0;
+            MyGuesses = [];
+        }
 
-            StateHasChanged();
-        });
+        await RefreshRoundGuessesAsync(userId, dailyRound.Id);
+
+        if (restartCountdown)
+        {
+            CountdownTimer?.Dispose();
+            CountdownTimer = new Timer(async _ => await RefreshCountdown(dailyRound), null, TimeSpan.Zero, TimeSpan.FromSeconds(1));
+        }
+
+        if (dailyRound.WinnerUserId != null && dailyRound.WonAtUTC != null)
+        {
+            ShowRewardModalWindow = showRewardModal && userId is not null && dailyRound.WinnerUserId == userId;
+            WinnerUserName = await GetWinnerUserNameAsync(dbContext, dailyRound);
+            WonAt = FormatUtc(dailyRound.WonAtUTC.Value);
+            GuessedWord = await GetGuessedWordAsync(dbContext, dailyRound);
+            DailyRound = null;
+        }
+
+        StateHasChanged();
+    }
+
+    private void ResetRoundUi()
+    {
+        ResultMessage = string.Empty;
+        IsCorrectGuess = null;
+        CustomErrorMessage = string.Empty;
+        Input.Guess = string.Empty;
+        editContext = new EditContext(Input);
+        WinnerUserName = string.Empty;
+        WonAt = string.Empty;
+        GuessedWord = string.Empty;
+        ShowRewardModalWindow = false;
     }
 
     public async Task OnNotifyLetterReveal(string key, LetterRevealNotification notification)
@@ -681,7 +683,7 @@
 
             for (int i = 0; i < guessedWord.Length; i++)
             {
-                letters[i] = guessedWord[i];     
+                letters[i] = guessedWord[i];
             }
 
             return letters; 
