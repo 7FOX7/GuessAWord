@@ -330,24 +330,18 @@
     {
         try
         {
-            if (DailyRound is not null)
+            string userId = await GetUserId() ?? throw new InvalidOperationException("Please log in to react to this submission.");
+
+            await ReactionService.UpdateReaction(type, userId, triedWordId); 
+
+            // update when a user was last active
+            try
             {
-                string userId = await GetUserId() ?? throw new InvalidOperationException("Please log in to react to this submission.");
-
-                await ReactionService.UpdateReaction(type, userId, triedWordId); 
-
-                // pass user id as null to avoid attemts and 'my guesses' rerender
-                await RefreshRoundGuessesAsync(null, DailyRound.Id);
-
-                // update when a user was last active
-                try
-                {
-                    await OnlinePlayersService.UpdateLastActivityAsync(userId);
-                }
-                catch (Exception ex)
-                {
-                    Logger.LogWarning("Failed to update the last activity for user id: {userId}. {exception}", userId, GetFormattedExceptionMessage(ex));
-                }
+                await OnlinePlayersService.UpdateLastActivityAsync(userId);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarning("Failed to update the last activity for user id: {userId}. {exception}", userId, GetFormattedExceptionMessage(ex));
             }
         }
         // our catched exceptions
@@ -631,12 +625,7 @@
     {
         await InvokeAsync(async () =>
         {
-            // make sure the notification is for the current daily round
-            if (DailyRound?.Id != notification.DailyRoundId)
-            {
-                return;
-            }
-
+            // pass user id as null to avoid attemts and 'my guesses' rerender
             await RefreshRoundGuessesAsync(null, notification.DailyRoundId);
             StateHasChanged();
         });
