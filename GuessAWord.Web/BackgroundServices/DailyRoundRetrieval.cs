@@ -35,7 +35,7 @@ namespace GuessAWord.Web.BackgroundServices
                 var notifyService = serviceProvider.GetRequiredService<NotifyService<DailyRound>>();
                 dailyRound = await GetDailyRoundAsync();
                 // call the Update() method and pass a new daily round
-                await notifyService.Update("dailyRoundRetrieval", dailyRound);
+                await notifyService.Update(DAILY_ROUND_RETRIEVAL_NOTIFY_KEY, dailyRound);
             }
             catch (Exception ex)
             {
