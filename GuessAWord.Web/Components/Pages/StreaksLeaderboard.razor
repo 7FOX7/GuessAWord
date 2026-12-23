@@ -122,10 +122,10 @@
             // if the current player is NOT in the top - include them separately
             if (!topPlayersQuery.Any(s => s.UserId == userId))
             {
-                var currentStreak = await ordered.SingleAsync(s => s.UserId == userId);
+                var currentStreak = await ordered.SingleOrDefaultAsync(s => s.UserId == userId);
 
                 // separately include the current player
-                CurrentPlayer = new Data(currentStreak.User.UserName, currentStreak.LongestStreak);
+                CurrentPlayer = currentStreak is null ? null : new Data(currentStreak.User.UserName, currentStreak.LongestStreak);
             }
         }
     }
