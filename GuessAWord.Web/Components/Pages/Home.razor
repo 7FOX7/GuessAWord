@@ -245,8 +245,6 @@
     private InputModel Input { get; set; } = default!;
 
     private string WinnerUserName { get; set; } = string.Empty; 
-    private string WonAt { get; set; } = string.Empty; 
-    private string GuessedWord { get; set; } = string.Empty; 
 
     private bool ShowRewardModalWindow { get; set; } = false; 
 
@@ -585,8 +583,6 @@
         {
             ShowRewardModalWindow = showRewardModal && userId is not null && dailyRound.WinnerUserId == userId;
             WinnerUserName = await GetWinnerUserNameAsync(dbContext, dailyRound);
-            WonAt = FormatUtc(dailyRound.WonAtUTC.Value);
-            GuessedWord = await GetGuessedWordAsync(dbContext, dailyRound);
             DailyRound = null;
         }
 
@@ -601,8 +597,6 @@
         Input.Guess = string.Empty;
         editContext = new EditContext(Input);
         WinnerUserName = string.Empty;
-        WonAt = string.Empty;
-        GuessedWord = string.Empty;
         ShowRewardModalWindow = false;
     }
 
